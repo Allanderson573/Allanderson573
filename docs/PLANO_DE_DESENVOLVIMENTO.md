@@ -45,7 +45,7 @@ O projeto permanece em desenvolvimento e **não deve ser colocado online** até 
 ### Segurança e administração
 22. **Sistema de segurança:** alertas, bloqueio temporário, confirmação de ações sensíveis, limites de uso, prevenção de fraude e trilha de auditoria.
 23. **Painel administrativo:** configurações, permissões, economia, relatórios, auditoria e ferramentas de moderação.
-24. **Ranking e relatórios administrativos:** visões públicas resumidas e relatórios privados para administradores; evitar exposição de saldos privados sem necessidade.
+24. **Relatórios econômicos administrativos:** painéis privados com receitas, despesas, taxas, impostos, atividade comercial e indicadores agregados; evitar exposição de dados individuais sem necessidade.
 
 ## Como os sistemas se integram
 
