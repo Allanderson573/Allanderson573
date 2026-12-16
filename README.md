@@ -15,13 +15,13 @@ Bot de Discord em Python com uma economia fictícia inspirada no universo bruxo 
 
 ## Comandos dos clientes
 - `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/statement`
-- `/savings`, `/savings_deposit`, `/savings_withdraw`
-- `/loan valor parcelas`, `/my_credit`, `/pay_loan`, `/credit_limit`
+- `/savings`, `/savingsdeposit`, `/savingswithdraw`
+- `/loan valor parcelas`, `/mycredit`, `/payloan`, `/creditlimit`
 
-- `/daily_reward`, `/jobs`, `/choose_job`, `/work`\n- `/open_vault`, `/vaults`, `/vault_deposit`, `/vault_withdraw`\n\n## Comandos exclusivos do Diretor-Geral
-- `/pending_loans` e `/decide_loan`
-- `/treasury` e `/fund_treasury`
-- `/adjust_balance`
+- `/dailyreward`, `/jobs`, `/choosejob`, `/work`\n- `/openvault`, `/vaults`, `/vaultdeposit`, `/vaultwithdraw`\n\n## Comandos exclusivos do Diretor-Geral
+- `/pendingloans` e `/decideloan`
+- `/treasury` e `/fundtreasury`
+- `/adjustbalance`
 
 O Diretor-Geral é identificado como proprietário do servidor Discord. Administradores auxiliares não aprovam empréstimos nem realizam ajustes extraordinários de saldo.
 
