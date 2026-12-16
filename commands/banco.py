@@ -248,16 +248,16 @@ class Banco(commands.Cog):
         from vaults import move_to_vault
         try:
             value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value)
-            await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vault_id}**.",ephemeral=True)
+            await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
     @app_commands.command(name="vaultwithdraw", description="Resgate Galeões de um cofre para sua conta bancária.")
-    async def vault_withdraw_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
+    async def vault_withdraw_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import withdraw_from_vault
         try:
             value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value)
-            await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vault_id}**.",ephemeral=True)
+            await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
