@@ -69,8 +69,10 @@ async def daily_reward(uid):
           (uid,now.isoformat(),amount))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
                          (uid,"daily_reward",amount,"Recompensa diária"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-                         (f"daily:{uid}:{now.date().isoformat()}","treasury.daily_rewards",amount,"debit","Recompensa diária"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+            (f"daily:{uid}:{now.date().isoformat()}","treasury.daily_rewards",amount,"debit","Recompensa diária"),
+            (f"daily:{uid}:{now.date().isoformat()}",f"customer.wallet.{uid}",amount,"credit","Recompensa diária"),
+        ])
         await db.commit()
     return amount
 
@@ -99,7 +101,9 @@ async def work_shift(uid):
         await db.execute("UPDATE employment SET last_work_at=? WHERE user_id=?",(now.isoformat(),uid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
                          (uid,"job_salary",salary,f"Expediente: {JOBS[code]['title']}"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-                         (f"work:{uid}:{now.isoformat()}","treasury.payroll",salary,"debit",f"Salário: {JOBS[code]['title']}"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+            (f"work:{uid}:{now.isoformat()}","treasury.payroll",salary,"debit",f"Salário: {JOBS[code]['title']}"),
+            (f"work:{uid}:{now.isoformat()}",f"customer.wallet.{uid}",salary,"credit",f"Salário: {JOBS[code]['title']}"),
+        ])
         await db.commit()
     return JOBS[code],salary
