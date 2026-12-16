@@ -63,6 +63,20 @@ async def init_db():
             description TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS credit_contracts(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL,
+          principal INTEGER NOT NULL, total_due INTEGER NOT NULL, remaining INTEGER NOT NULL,
+          installment_count INTEGER NOT NULL, status TEXT NOT NULL, requested_at TEXT NOT NULL,
+          approved_by INTEGER, approved_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS credit_installments(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, contract_id INTEGER NOT NULL, installment_no INTEGER NOT NULL,
+          amount INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, due_at TEXT NOT NULL,
+          late_fee INTEGER NOT NULL DEFAULT 0, penalty_applied INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'open', UNIQUE(contract_id,installment_no)
+        );
+        CREATE INDEX IF NOT EXISTS idx_credit_user ON credit_contracts(user_id,status);
+        CREATE INDEX IF NOT EXISTS idx_credit_due ON credit_installments(status,due_at);
         CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id, id DESC);
         CREATE INDEX IF NOT EXISTS idx_ledger_event ON ledger_entries(event_id);
         """)
