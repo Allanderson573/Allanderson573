@@ -134,3 +134,61 @@ Definir antes de ativar cada módulo: juros da poupança e periodicidade; recomp
 - Token apenas em variável de ambiente; nunca no Git.
 - Backup e instruções de restauração do SQLite.
 - Nenhum serviço externo ou publicação automática ativado sem autorização do administrador.
+
+
+## Administração, autonomia e manutenção — regras aprovadas
+
+### Administração
+- O proprietário do projeto/servidor é o **administrador principal**, com autoridade máxima sobre configurações, economia, permissões, manutenção e auditoria.
+- Poderão existir **administradores auxiliares**, mas todas as permissões serão concedidas individualmente pelo administrador principal.
+- As permissões auxiliares devem ser granulares (por exemplo: atendimento, moderação, consulta de relatórios ou gestão de eventos), sem conceder acesso total por padrão.
+- Administradores auxiliares não podem elevar as próprias permissões, conceder a si mesmos novos acessos, alterar o administrador principal nem remover/bloquear o proprietário.
+- Ações administrativas relevantes devem registrar autor, data, ação, valores anteriores e novos valores, motivo e resultado.
+- O administrador principal poderá revogar permissões auxiliares imediatamente.
+
+### Autonomia configurável
+- O comportamento padrão será **automático**, conforme regras e limites previamente configurados.
+- O painel administrativo permitirá escolher, por módulo, entre:
+  - **Automático:** o sistema executa operações válidas conforme as regras ativas.
+  - **Semiautomático:** o sistema calcula e prepara a operação, aguardando aprovação quando a regra exigir.
+  - **Manual:** o sistema não executa a operação até uma ação autorizada da administração.
+  - **Desativado:** o módulo não aceita novas operações, respeitando a segurança de operações já iniciadas.
+- A mudança de modo deve ser feita pelo painel, sem alteração de código, e ficar registrada na auditoria.
+- Exemplos de módulos configuráveis: salários, recompensa diária, juros da poupança, impostos, cobranças de empréstimos, multas, leilões, eventos e seguros.
+- A autonomia nunca pode ultrapassar limites financeiros, permissões, regras de saldo, validações ou proteções contra duplicidade.
+
+### Aprovação de alto impacto
+- Operações rotineiras e previamente autorizadas podem ocorrer automaticamente.
+- Operações de alto impacto devem exigir aprovação explícita do administrador principal antes de serem efetivadas.
+- Exemplos: criação ou destruição administrativa de moeda, ajustes extraordinários de saldo, alterações relevantes nas regras econômicas, movimentações extraordinárias da tesouraria, reversões financeiras e ações administrativas irreversíveis.
+- A lista de operações que exigem aprovação deve ser configurável; limites monetários e critérios exatos serão definidos antes da implementação.
+- Pedidos de aprovação devem mostrar resumo, valor, contas/usuários afetados, motivo e consequências; registrar aprovação, recusa ou expiração.
+- Uma operação pendente não pode movimentar dinheiro ou itens. A aprovação deve ser validada novamente no momento da execução para evitar mudanças de saldo, permissões ou condições.
+- Administradores auxiliares não podem aprovar operações reservadas ao administrador principal.
+
+### Manutenção seletiva
+- O administrador principal poderá pausar e reativar módulos individualmente, sem desligar todo o bot.
+- A manutenção poderá ser aplicada, por exemplo, a transferências, empréstimos, poupança, loja, mercado, leilões, empregos, recompensas, impostos, eventos, torneios e seguros.
+- Módulos não afetados continuam disponíveis, desde que não dependam do módulo pausado.
+- Ao pausar um módulo, novas operações serão bloqueadas com uma mensagem clara; operações já iniciadas devem ser concluídas com segurança ou canceladas/liberadas sem perda de fundos ou itens.
+- O painel deve mostrar o estado de cada módulo, motivo da pausa, responsável e horário da alteração.
+- Deve existir também uma **pausa geral de emergência** para interromper imediatamente novas movimentações financeiras em caso de suspeita de falha ou fraude, preservando saldos e registros.
+- A retomada deve verificar operações pendentes e consistência dos saldos antes de reabrir o módulo.
+
+### Painel administrativo
+O comando administrativo abrirá áreas separadas para:
+1. Visão geral e estado dos módulos.
+2. Economia e regras financeiras.
+3. Autonomia por módulo.
+4. Aprovações pendentes.
+5. Permissões dos administradores auxiliares.
+6. Manutenção seletiva e pausa de emergência.
+7. Relatórios econômicos.
+8. Segurança, auditoria e histórico de alterações.
+
+### Regras de implementação e testes
+- Permissões devem ser verificadas no servidor em cada comando/ação; ocultar botões não é proteção suficiente.
+- Mudanças de configuração devem ser persistidas no banco de dados e aplicadas sem reiniciar o bot sempre que tecnicamente seguro.
+- Operações pendentes devem usar identificadores únicos, expiração e proteção contra execução duplicada.
+- Testar tentativas de escalada de privilégio por auxiliares, aprovação por pessoa não autorizada, pausa durante transações, retomada com operações pendentes e falhas no meio de pagamentos.
+- O modo automático não elimina auditoria: toda operação financeira deve gerar lançamentos no ledger e recibo rastreável.
