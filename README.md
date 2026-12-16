@@ -14,18 +14,18 @@ Bot de Discord em Python com uma economia fictícia inspirada no universo bruxo 
 - Valores guardados em Nuques inteiros: 1 Galeão = 17 Sicles = 493 Nuques.
 
 ## Comandos dos clientes
-- `/saldo`, `/depositar`, `/sacar`, `/transferir`, `/extrato`
-- `/poupanca`, `/depositar_poupanca`, `/resgatar_poupanca`
-- `/emprestimo valor parcelas`, `/meu_credito`, `/pagar_emprestimo`, `/limite_credito`
+- `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/statement`
+- `/savings`, `/savings_deposit`, `/savings_withdraw`
+- `/loan valor parcelas`, `/my_credit`, `/pay_loan`, `/credit_limit`
 
-## Comandos exclusivos do Diretor-Geral
-- `/pedidos_credito` e `/decidir_credito`
-- `/tesouraria` e `/capitalizar_tesouraria`
-- `/ajustar_saldo`
+- `/daily_reward`, `/jobs`, `/choose_job`, `/work`\n\n## Comandos exclusivos do Diretor-Geral
+- `/pending_loans` e `/decide_loan`
+- `/treasury` e `/fund_treasury`
+- `/adjust_balance`
 
 O Diretor-Geral é identificado como proprietário do servidor Discord. Administradores auxiliares não aprovam empréstimos nem realizam ajustes extraordinários de saldo.
 
-## Regras do crédito
+## Recompensas e profissões\n- Recompensa diária aleatória de 1 a 3 Galeões, com intervalo de 24 horas.\n- Profissões disponíveis: fabricante de varinhas, curandeiro, auror, herbologista, magizoologista e comerciante.\n- Salários por expediente variam de 2 a 5 Galeões, com intervalo de 20 horas.\n- Recompensas e salários são pagos pela Tesouraria; se não houver fundos, a operação não é realizada.\n\n## Regras do crédito
 - Juros de 10% cobrados uma única vez sobre o principal.
 - De uma a três parcelas com vencimentos em intervalos de 30 dias.
 - Multa de 5% aplicada uma única vez à parcela vencida.
