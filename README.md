@@ -18,14 +18,14 @@ Bot de Discord em Python com uma economia fictícia inspirada no universo bruxo 
 - `/savings`, `/savings_deposit`, `/savings_withdraw`
 - `/loan valor parcelas`, `/my_credit`, `/pay_loan`, `/credit_limit`
 
-- `/daily_reward`, `/jobs`, `/choose_job`, `/work`\n\n## Comandos exclusivos do Diretor-Geral
+- `/daily_reward`, `/jobs`, `/choose_job`, `/work`\n- `/open_vault`, `/vaults`, `/vault_deposit`, `/vault_withdraw`\n\n## Comandos exclusivos do Diretor-Geral
 - `/pending_loans` e `/decide_loan`
 - `/treasury` e `/fund_treasury`
 - `/adjust_balance`
 
 O Diretor-Geral é identificado como proprietário do servidor Discord. Administradores auxiliares não aprovam empréstimos nem realizam ajustes extraordinários de saldo.
 
-## Recompensas e profissões\n- Recompensa diária aleatória de 1 a 3 Galeões, com intervalo de 24 horas.\n- Profissões disponíveis: fabricante de varinhas, curandeiro, auror, herbologista, magizoologista e comerciante.\n- Salários por expediente variam de 2 a 5 Galeões, com intervalo de 20 horas.\n- Recompensas e salários são pagos pela Tesouraria; se não houver fundos, a operação não é realizada.\n\n## Regras do crédito
+## Cofres pessoais\n- Cada cliente pode abrir até três cofres: padrão, reforçado ou encantado.\n- Cofres têm saldos separados, depósitos a partir da conta bancária e resgates de volta à conta.\n- Não há tarifas nem rendimento automático nos cofres nesta etapa.\n- Os saldos são privados e somente o proprietário pode movimentá-los.\n\n## Recompensas e profissões\n- Recompensa diária aleatória de 1 a 3 Galeões, com intervalo de 24 horas.\n- Profissões disponíveis: fabricante de varinhas, curandeiro, auror, herbologista, magizoologista e comerciante.\n- Salários por expediente variam de 2 a 5 Galeões, com intervalo de 20 horas.\n- Recompensas e salários são pagos pela Tesouraria; se não houver fundos, a operação não é realizada.\n\n## Regras do crédito
 - Juros de 10% cobrados uma única vez sobre o principal.
 - De uma a três parcelas com vencimentos em intervalos de 30 dias.
 - Multa de 5% aplicada uma única vez à parcela vencida.
