@@ -220,6 +220,47 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
+    @app_commands.command(name="open_vault", description="Abra um cofre pessoal em Gringotes.")
+    @app_commands.choices(vault_type=[
+        app_commands.Choice(name="Standard Vault",value="standard"),
+        app_commands.Choice(name="Reinforced Vault",value="reinforced"),
+        app_commands.Choice(name="Enchanted Vault",value="enchanted")
+    ])
+    async def open_vault_command(self, interaction: discord.Interaction, name: str, vault_type: app_commands.Choice[str]):
+        from vaults import open_vault
+        try:
+            vault_id,details=await open_vault(interaction.user.id,name,vault_type.value)
+            await interaction.response.send_message(f"🔐 O cofre **{name}** foi aberto. Registro nº **{vault_id}**. Tipo: **{details['title']}**. Proteção: {details['security']}.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="vaults", description="Consulte seus cofres e respectivos saldos.")
+    async def vaults_command(self, interaction: discord.Interaction):
+        from vaults import list_vaults, VAULT_TYPES
+        rows=await list_vaults(interaction.user.id)
+        if not rows:
+            await interaction.response.send_message("Você ainda não possui cofres. Use /open_vault para abrir o primeiro.",ephemeral=True); return
+        lines=[f"**#{vid} — {name}** | {VAULT_TYPES[kind]['title']} | Saldo: **{fmt(balance)}**" for vid,name,kind,balance,created in rows]
+        await interaction.response.send_message("**Registro de Cofres de Gringotes**\\n"+"\\n".join(lines),ephemeral=True)
+
+    @app_commands.command(name="vault_deposit", description="Deposite Galeões da conta bancária em um cofre.")
+    async def vault_deposit_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
+        from vaults import move_to_vault
+        try:
+            value=parse_amount(amount); await move_to_vault(interaction.user.id,vault_id,value)
+            await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vault_id}**.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="vault_withdraw", description="Resgate Galeões de um cofre para sua conta bancária.")
+    async def vault_withdraw_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
+        from vaults import withdraw_from_vault
+        try:
+            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vault_id,value)
+            await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vault_id}**.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
