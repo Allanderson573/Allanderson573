@@ -51,7 +51,7 @@ async def move_to_vault(uid,vault_id,amount):
     await init_vaults()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
-        cur=await db.execute("SELECT balance FROM accounts WHERE user_id=?",(uid,))
+        cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount:
             await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
         cur=await db.execute("SELECT id FROM personal_vaults WHERE id=? AND user_id=?",(vault_id,uid))
