@@ -81,8 +81,10 @@ async def request_credit(uid,amount,count=3):
             await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(amount,uid))
             await db.execute("UPDATE credit_contracts SET approved_at=? WHERE id=?",(datetime.now(timezone.utc).isoformat(),cid))
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'emprestimo_liberado',amount,f"Contrato #{cid}; total {total} Nuques"))
-            await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-                             (f"credit:{rid}","treasury.loan_reserve",amount,"debit","Liberação automática de crédito"))
+            await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+                (f"credit:{rid}","treasury.loan_reserve",amount,"debit","Liberação automática de crédito"),
+                (f"credit:{rid}",f"customer.wallet.{uid}",amount,"credit","Crédito liberado ao cliente"),
+            ])
             await _parts(db,cid,total,count)
         await db.commit()
     return {"id":cid,"status":"active" if auto else "pending","principal":amount,"total":total,"limit":limit,"parts":count}
@@ -111,8 +113,10 @@ async def decide_credit(cid,director,approve):
         await db.execute("UPDATE credit_contracts SET status='active',approved_by=?,approved_at=? WHERE id=?",
                          (director,datetime.now(timezone.utc).isoformat(),cid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'emprestimo_liberado',principal,f"Contrato #{cid}; total {total} Nuques"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-                         (f"credit:{rid}","treasury.loan_reserve",principal,"debit","Crédito aprovado pela Diretoria"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+            (f"credit:{rid}","treasury.loan_reserve",principal,"debit","Crédito aprovado pela Diretoria"),
+            (f"credit:{rid}",f"customer.wallet.{uid}",principal,"credit","Crédito liberado ao cliente"),
+        ])
         await _parts(db,cid,total,count); await db.commit()
         return {"approved":True,"user":uid,"principal":principal,"total":total}
 
@@ -170,7 +174,11 @@ async def pay_credit(uid,amount):
         if rem and await cur.fetchone(): status='overdue'
         await db.execute("UPDATE credit_contracts SET remaining=?,status=? WHERE id=?",(rem,status,cid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'pagamento_credito',amount,f"Contrato #{cid}; restante {rem} Nuques"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",(f"credit-payment:{uuid.uuid4().hex}","treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito"))
+        event_id=f"credit-payment:{uuid.uuid4().hex}"
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+            (event_id,f"customer.wallet.{uid}",amount,"debit","Pagamento de contrato de crédito"),
+            (event_id,"treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito"),
+        ])
         await db.commit()
     return rem
 
@@ -189,4 +197,9 @@ async def fund_treasury(uid,amount):
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?",(amount,uid))
         await db.execute("UPDATE treasury SET balance=balance+? WHERE id=1",(amount,))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'aporte_tesouraria',amount,'Aporte do Diretor-Geral'))
+        event_id=f"treasury-fund:{uuid.uuid4().hex}"
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+            (event_id,f"customer.bank.{uid}",amount,"debit","Aporte à Tesouraria"),
+            (event_id,"treasury.reserve",amount,"credit","Aporte à Tesouraria"),
+        ])
         await db.commit()
