@@ -49,7 +49,7 @@ async def credit_limit(uid):
         cur=await db.execute("SELECT COUNT(*) FROM credit_contracts WHERE user_id=? AND status='paid'",(uid,))
         paid=(await cur.fetchone())[0]
         cur=await db.execute("""SELECT COALESCE(SUM(amount),0) FROM transactions WHERE user_id=?
-          AND kind IN ('transferencia_recebida','salario','recompensa_missao','recompensa_diaria')""",(uid,))
+          AND kind IN ('transferencia_recebida','job_salary','daily_reward','recompensa_missao')""",(uid,))
         income=(await cur.fetchone())[0]
     return min(ABSOLUTE_CAP,10*GALEAO+paid*15*GALEAO+income//20)
 
