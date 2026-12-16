@@ -246,7 +246,7 @@ class Banco(commands.Cog):
             amount = parse_amount(amount)
             await adjust(
                 i.user.id, member.id, account,
-                amount if operation == "add" else -amount, motivo
+                amount if operation == "add" else -amount, reason
             )
             await i.response.send_message(
                 f"Ajuste registrado para {member.mention}. Consulte a auditoria para os detalhes.",
