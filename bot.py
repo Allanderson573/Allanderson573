@@ -1,12 +1,15 @@
 import os
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 from dotenv import load_dotenv
+
 from database import init_db
+from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
+
 
 class GringotesBot(commands.Bot):
     async def setup_hook(self):
@@ -19,11 +22,41 @@ class GringotesBot(commands.Bot):
         else:
             await self.tree.sync()
 
+
 bot = GringotesBot(command_prefix="!", intents=discord.Intents.default())
+
+
+@tasks.loop(hours=24)
+async def savings_interest_scheduler():
+    try:
+        result = await accrue_monthly_interest(DEFAULT_RATE_BPS)
+        if result["status"] == "paid":
+            print(
+                f"[Gringotes] Rendimento da poupança processado: "
+                f"{result['period']} — {result['paid']} Nuques para "
+                f"{result['customers']} clientes."
+            )
+        elif result["status"] == "insufficient_treasury":
+            print(
+                f"[Gringotes] Rendimento {result['period']} adiado: "
+                f"tesouraria insuficiente (necessário {result['required']}, "
+                f"disponível {result['available']} Nuques)."
+            )
+    except Exception as exc:
+        print(f"[Gringotes] Falha no processamento da poupança: {exc}")
+
+
+@savings_interest_scheduler.before_loop
+async def before_savings_interest_scheduler():
+    await bot.wait_until_ready()
+
 
 @bot.event
 async def on_ready():
+    if not savings_interest_scheduler.is_running():
+        savings_interest_scheduler.start()
     print(f"Gringotes conectado como {bot.user}.")
+
 
 if __name__ == "__main__":
     if not TOKEN or TOKEN == "COLOQUE_SEU_TOKEN_AQUI":
