@@ -1,12 +1,14 @@
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import discord
 from discord.ext import commands, tasks
-from dotenv import load_dotenv
 
 from database import init_db
 from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
 
-load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
 
