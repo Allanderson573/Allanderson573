@@ -135,6 +135,7 @@ async def apply_overdue_fines():
         for iid,amount in rows:
             fine=(amount*FINE+99)//100
             await db.execute("UPDATE credit_installments SET late_fee=?,penalty_applied=1 WHERE id=?",(fine,iid))
+            await db.execute("UPDATE credit_contracts SET remaining=remaining+? WHERE id=(SELECT contract_id FROM credit_installments WHERE id=?)",(fine,iid))
             await db.execute("UPDATE credit_contracts SET status='overdue' WHERE id=(SELECT contract_id FROM credit_installments WHERE id=?)",(iid,))
         await db.commit()
     return len(rows)
@@ -169,6 +170,7 @@ async def pay_credit(uid,amount):
         if rem and await cur.fetchone(): status='overdue'
         await db.execute("UPDATE credit_contracts SET remaining=?,status=? WHERE id=?",(rem,status,cid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'pagamento_credito',amount,f"Contrato #{cid}; restante {rem} Nuques"))
+        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",(f"credit-payment:{uuid.uuid4().hex}","treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito"))
         await db.commit()
     return rem
 
