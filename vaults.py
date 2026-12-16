@@ -61,7 +61,7 @@ async def move_to_vault(uid,vault_id,amount):
         await db.execute("UPDATE personal_vaults SET balance=balance+? WHERE id=?",(amount,vault_id))
         event=uuid.uuid4().hex
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,"vault_deposit",amount,f"Depósito no cofre #{vault_id}"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",(f"vault:{event}","customer.vault",amount,"credit",f"Depósito no cofre #{vault_id}"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[(f"vault:{event}",f"customer.bank.{uid}",amount,"debit",f"Depósito no cofre #{vault_id}"),(f"vault:{event}",f"customer.vault.{vault_id}",amount,"credit",f"Depósito no cofre #{vault_id}")])
         await db.commit()
     return amount
 
@@ -80,6 +80,6 @@ async def withdraw_from_vault(uid,vault_id,amount):
         await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?",(amount,uid))
         event=uuid.uuid4().hex
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,"vault_withdraw",amount,f"Resgate do cofre #{vault_id}"))
-        await db.execute("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",(f"vault:{event}","customer.vault",amount,"debit",f"Resgate do cofre #{vault_id}"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[(f"vault:{event}",f"customer.vault.{vault_id}",amount,"debit",f"Resgate do cofre #{vault_id}"),(f"vault:{event}",f"customer.bank.{uid}",amount,"credit",f"Resgate do cofre #{vault_id}")])
         await db.commit()
     return amount
