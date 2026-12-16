@@ -1,5 +1,6 @@
 import aiosqlite
 from pathlib import Path
+import uuid
 
 DB = Path(__file__).with_name("gringotes.db")
 GALEAO, SICLE = 493, 29
@@ -91,6 +92,13 @@ async def ensure(db, uid):
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (uid, "bonus_inicial", 100*GALEAO, "Abertura: 100 Galeões")
         )
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            [
+                (f"initial:{uid}", "customer.bank", 100*GALEAO, "credit", "Saldo inicial de 100 Galeões"),
+                (f"initial:{uid}", "monetary_issuance", 100*GALEAO, "debit", "Emissão inicial autorizada"),
+            ]
+        )
 
 
 async def balances(uid):
@@ -116,6 +124,14 @@ async def move(uid, amount, source, dest, kind):
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount) VALUES(?,?,?)",
             (uid, kind, amount)
+        )
+        event_id = f"move:{uuid.uuid4().hex}"
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            [
+                (event_id, f"customer.{source}", amount, "debit", f"Movimentação: {kind}"),
+                (event_id, f"customer.{dest}", amount, "credit", f"Movimentação: {kind}"),
+            ]
         )
         await db.commit()
 
@@ -144,11 +160,14 @@ async def transfer(sender, recipient, amount, fee_pct):
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (recipient, "transferencia_recebida", amount, f"De {sender}")
         )
-        if fee:
-            await db.execute(
-                "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência")
-            )
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            [
+                (event_id, f"customer.bank.{sender}", amount + fee, "debit", "Transferência enviada"),
+                (event_id, f"customer.bank.{recipient}", amount, "credit", "Transferência recebida"),
+                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência"),
+            ]
+        )
         await db.commit()
     return fee
 
@@ -237,6 +256,20 @@ async def adjust(admin, target, account, delta, reason):
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (target, "ajuste_administrativo", delta, reason)
+        )
+        event_id = f"admin-adjust:{uuid.uuid4().hex}"
+        entries = (
+            [
+                (event_id, "admin_adjustments", delta, "debit", f"Ajuste autorizado: {reason}"),
+                (event_id, f"customer.{account}.{target}", delta, "credit", reason),
+            ] if delta > 0 else [
+                (event_id, f"customer.{account}.{target}", -delta, "debit", reason),
+                (event_id, "admin_adjustments", -delta, "credit", f"Recolhimento autorizado: {reason}"),
+            ]
+        )
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            entries
         )
         await db.commit()
 
