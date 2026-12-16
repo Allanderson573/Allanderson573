@@ -84,7 +84,7 @@ class Banco(commands.Cog):
             ephemeral=True
         )
 
-    @app_commands.command(name="savings_deposit", description="Transfira Galeões da conta bancária para a poupança.")
+    @app_commands.command(name="savingsdeposit", description="Transfira Galeões da conta bancária para a poupança.")
     async def depositar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
@@ -98,7 +98,7 @@ class Banco(commands.Cog):
         except ValueError as e:
             await i.response.send_message(str(e), ephemeral=True)
 
-    @app_commands.command(name="savings_withdraw", description="Transfira Galeões da poupança para sua conta bancária.")
+    @app_commands.command(name="savingswithdraw", description="Transfira Galeões da poupança para sua conta bancária.")
     async def resgatar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
@@ -122,7 +122,7 @@ class Banco(commands.Cog):
             await i.response.send_message(msg,ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
-    @app_commands.command(name="my_credit", description="Consulte contratos, parcelas e vencimentos.")
+    @app_commands.command(name="mycredit", description="Consulte contratos, parcelas e vencimentos.")
     async def meu_credito(self,i:discord.Interaction):
         rows=await credit_statement(i.user.id)
         if not rows:
@@ -134,18 +134,18 @@ class Banco(commands.Cog):
             if no is not None: lines.append(f"Parcela {no}: {fmt(amount+fine)} | pago {fmt(paid)} | vence {due[:10]} | {status_i}")
         await i.response.send_message("\n".join(lines),ephemeral=True)
 
-    @app_commands.command(name="pay_loan", description="Pague parcelas ou quite seu contrato.")
+    @app_commands.command(name="payloan", description="Pague parcelas ou quite seu contrato.")
     async def pagar_emprestimo(self,i:discord.Interaction,amount:str):
         try:
             rem=await pay_credit(i.user.id,parse_amount(amount))
             await i.response.send_message(f"Pagamento registrado. Saldo devedor: **{fmt(rem)}**.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
-    @app_commands.command(name="credit_limit", description="Consulte seu limite estimado.")
+    @app_commands.command(name="creditlimit", description="Consulte seu limite estimado.")
     async def limite_credito(self,i:discord.Interaction):
         await i.response.send_message(f"Seu limite calculado pelo histórico é **{fmt(await credit_limit(i.user.id))}**. Aprovação automática limitada a 50 Galeões.",ephemeral=True)
 
-    @app_commands.command(name="pending_loans", description="Diretoria-Geral: veja pedidos pendentes.")
+    @app_commands.command(name="pendingloans", description="Diretoria-Geral: veja pedidos pendentes.")
     async def pedidos_credito(self,i:discord.Interaction):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Acesso exclusivo do Diretor-Geral.",ephemeral=True); return
@@ -153,7 +153,7 @@ class Banco(commands.Cog):
         msg="\n".join([f"#{cid} — <@{uid}> — {fmt(principal)} — total {fmt(total)} — {parts} parcela(s)" for cid,uid,principal,total,parts,date in rows])
         await i.response.send_message(msg or "Não há pedidos pendentes.",ephemeral=True)
 
-    @app_commands.command(name="decide_loan", description="Diretor-Geral: aprove ou recuse um pedido.")
+    @app_commands.command(name="decideloan", description="Diretor-Geral: aprove ou recuse um pedido.")
     async def decidir_credito(self,i:discord.Interaction,contract_id:int,decision:str):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Decisão exclusiva do Diretor-Geral.",ephemeral=True); return
@@ -169,7 +169,7 @@ class Banco(commands.Cog):
             await i.response.send_message("Acesso exclusivo do Diretor-Geral.",ephemeral=True); return
         await i.response.send_message(f"Reserva da Tesouraria: **{fmt(await treasury_balance())}**.",ephemeral=True)
 
-    @app_commands.command(name="fund_treasury", description="Diretor-Geral: transfira saldo próprio à reserva.")
+    @app_commands.command(name="fundtreasury", description="Diretor-Geral: transfira saldo próprio à reserva.")
     async def capitalizar_tesouraria(self,i:discord.Interaction,amount:str):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Aporte exclusivo do Diretor-Geral.",ephemeral=True); return
@@ -178,7 +178,7 @@ class Banco(commands.Cog):
             await i.response.send_message(f"Aporte realizado. Reserva: **{fmt(await treasury_balance())}**.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
-    @app_commands.command(name="daily_reward", description="Resgate sua recompensa diária de Gringotes.")
+    @app_commands.command(name="dailyreward", description="Resgate sua recompensa diária de Gringotes.")
     async def daily_reward_command(self, interaction: discord.Interaction):
         from economy import daily_reward
         try:
@@ -194,7 +194,7 @@ class Banco(commands.Cog):
         message="**Quadro de profissões de Gringotes**\n"+ "\n".join(f"**{code}** — {title}: {fmt(salary)} por expediente" for code,title,salary in rows)
         await interaction.response.send_message(message,ephemeral=True)
 
-    @app_commands.command(name="choose_job", description="Registre sua primeira profissão.")
+    @app_commands.command(name="choosejob", description="Registre sua primeira profissão.")
     @app_commands.choices(profession=[
         app_commands.Choice(name="Wandmaker",value="wandmaker"),
         app_commands.Choice(name="St. Mungo's Healer",value="healer"),
@@ -220,7 +220,7 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
-    @app_commands.command(name="open_vault", description="Abra um cofre pessoal em Gringotes.")
+    @app_commands.command(name="openvault", description="Abra um cofre pessoal em Gringotes.")
     @app_commands.choices(vault_type=[
         app_commands.Choice(name="Standard Vault",value="standard"),
         app_commands.Choice(name="Reinforced Vault",value="reinforced"),
@@ -243,7 +243,7 @@ class Banco(commands.Cog):
         lines=[f"**#{vid} — {name}** | {VAULT_TYPES[kind]['title']} | Saldo: **{fmt(balance)}**" for vid,name,kind,balance,created in rows]
         await interaction.response.send_message("**Registro de Cofres de Gringotes**\n"+"\n".join(lines),ephemeral=True)
 
-    @app_commands.command(name="vault_deposit", description="Deposite Galeões da conta bancária em um cofre.")
+    @app_commands.command(name="vaultdeposit", description="Deposite Galeões da conta bancária em um cofre.")
     async def vault_deposit_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
         from vaults import move_to_vault
         try:
@@ -252,7 +252,7 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
-    @app_commands.command(name="vault_withdraw", description="Resgate Galeões de um cofre para sua conta bancária.")
+    @app_commands.command(name="vaultwithdraw", description="Resgate Galeões de um cofre para sua conta bancária.")
     async def vault_withdraw_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
         from vaults import withdraw_from_vault
         try:
@@ -271,7 +271,7 @@ class Banco(commands.Cog):
                  for kind, amount, fee, note, date in rows]
         await i.response.send_message("\n".join(lines), ephemeral=True)
 
-    @app_commands.command(name="adjust_balance", description="Diretoria: registre um ajuste administrativo.")
+    @app_commands.command(name="adjustbalance", description="Diretoria: registre um ajuste administrativo.")
     async def ajustar_saldo(
         self, i: discord.Interaction, member: discord.Member,
         account: str, operation: str, amount: str, reason: str
