@@ -192,3 +192,18 @@ O comando administrativo abrirá áreas separadas para:
 - Operações pendentes devem usar identificadores únicos, expiração e proteção contra execução duplicada.
 - Testar tentativas de escalada de privilégio por auxiliares, aprovação por pessoa não autorizada, pausa durante transações, retomada com operações pendentes e falhas no meio de pagamentos.
 - O modo automático não elimina auditoria: toda operação financeira deve gerar lançamentos no ledger e recibo rastreável.
+
+
+## Emissão e distribuição de Galeões pelo banco — regra aprovada
+
+- A criação e distribuição de moeda será realizada pelo próprio Banco de Gringotes, por meio de operações automáticas autorizadas e regras configuradas no painel.
+- O banco poderá emitir recompensas para atividades como salários, recompensa diária, missões, eventos e torneios, desde que cada programa esteja habilitado e tenha valor, frequência, limites e orçamento definidos.
+- A emissão será registrada no ledger com origem contábil própria (emissão monetária), destino, quantidade, motivo, módulo responsável, data e identificador único.
+- Transferências entre jogadores, depósitos, saques e pagamentos com dinheiro já existente apenas movimentam moeda; não criam Galeões novos.
+- Taxas, impostos, juros e multas devem ter destinos contábeis explícitos. Não serão tratados automaticamente como moeda nova.
+- O painel deve exibir total emitido, total em circulação, saldos da tesouraria, entradas e saídas por origem, além de relatórios por período.
+- Para evitar inflação descontrolada, cada fonte de emissão terá limites e orçamento configuráveis. Ao atingir o limite, o sistema deve bloquear ou encaminhar a emissão para aprovação, conforme o modo de autonomia.
+- Emissões extraordinárias, ajustes de saldo que criem moeda e alterações dos limites globais exigem aprovação do administrador principal.
+- O sistema deve impedir emissões duplicadas em tentativas repetidas, falhas ou execuções concorrentes.
+- O saldo inicial de 100 Galeões na conta bancária de cada novo jogador deve ser contabilizado como emissão inicial, com registro e regra de elegibilidade.
+- Os valores dos limites, orçamentos e metas de circulação ainda serão definidos antes da ativação da economia.
