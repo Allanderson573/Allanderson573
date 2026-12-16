@@ -257,3 +257,17 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 - A taxa de 1% é o padrão inicial de desenvolvimento e deverá ser exposta em configuração administrativa antes da produção.
 - Ainda faltam testes automatizados, gestão de configurações no painel, alertas no Discord e relatórios completos da Tesouraria.
 - O módulo de empréstimos existente ainda não implementa parcelas, vencimentos, multa, aprovação híbrida nem bloqueio por inadimplência; essas regras estão aprovadas no planejamento, mas não devem ser consideradas implementadas.
+
+
+## Departamento de Crédito — implementação inicial
+- Juros únicos de 10%; até três parcelas, com vencimentos em ciclos de 30 dias.
+- Multa única de 5% sobre a parcela vencida, aplicada por rotina automática diária.
+- Limite calculado pelo histórico: 10 Galeões de base, +15 por contrato quitado e +5% das entradas verificadas, limitado a 200 Galeões.
+- Aprovação automática limitada ao menor valor entre o limite pessoal e 50 Galeões; pedidos superiores aguardam o Diretor-Geral.
+- Novo pedido bloqueado enquanto existir pedido pendente ou contrato ativo/em atraso.
+- Crédito só é liberado se a Tesouraria possuir reserva. O principal é debitado da reserva; pagamentos retornam à Tesouraria.
+- Comandos: /emprestimo, /meu_credito, /pagar_emprestimo, /limite_credito, /pedidos_credito, /decidir_credito, /tesouraria e /capitalizar_tesouraria.
+- A aprovação é exclusiva do proprietário do servidor Discord; auxiliares não podem aprovar.
+- A cobrança automática aplica multa e atualiza estado, mas não retira dinheiro da carteira sem autorização do cliente.
+- O módulo antigo loans permanece preservado; novos contratos usam credit_contracts e credit_installments.
+- Os testes de integração, concorrência e migração ainda precisam ser executados antes de produção.
