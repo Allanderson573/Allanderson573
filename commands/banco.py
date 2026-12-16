@@ -16,15 +16,8 @@ ADMIN_ROLE = os.getenv("ADMIN_ROLE_ID")
 
 
 def bank_admin(i):
-    if not i.guild:
-        return False
-    if i.user.guild_permissions.administrator:
-        return True
-    return bool(
-        ADMIN_ROLE
-        and isinstance(i.user, discord.Member)
-        and any(r.id == int(ADMIN_ROLE) for r in i.user.roles)
-    )
+    # Ajustes diretos de saldo são operações extraordinárias: somente o proprietário.
+    return bool(i.guild and i.user.id == i.guild.owner_id)
 
 
 class Banco(commands.Cog):
