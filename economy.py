@@ -82,7 +82,7 @@ async def work_shift(uid):
         cur=await db.execute("SELECT job_code,last_work_at FROM employment WHERE user_id=?",(uid,))
         row=await cur.fetchone()
         if not row:
-            await db.rollback(); raise ValueError("Você ainda não possui profissão. Consulte /jobs e use /choose_job.")
+            await db.rollback(); raise ValueError("Você ainda não possui profissão. Consulte /jobs e use /choosejob.")
         code,last=row
         if code not in JOBS:
             await db.rollback(); raise ValueError("Seu registro profissional está inválido. Procure o atendimento dos duendes.")
