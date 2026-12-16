@@ -7,7 +7,8 @@ import discord
 from discord.ext import commands, tasks
 
 from database import init_db
-from savings import accrue_monthly_interest, DEFAULT_RATE_BPS\nfrom credit import apply_overdue_fines
+from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
+from credit import apply_overdue_fines
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -71,6 +72,8 @@ async def before_savings_interest_scheduler():
 async def on_ready():
     if not savings_interest_scheduler.is_running():
         savings_interest_scheduler.start()
+    if not credit_collection_scheduler.is_running():
+        credit_collection_scheduler.start()
     print(f"Gringotes conectado como {bot.user}.")
 
 
