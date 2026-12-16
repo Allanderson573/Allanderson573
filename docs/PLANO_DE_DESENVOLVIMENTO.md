@@ -1,6 +1,6 @@
-# Banco de Gringotes — Plano de desenvolvimento
+# Banco de Gringotes — Plano integrado de desenvolvimento
 
-Este documento organiza a expansão do bot. O projeto permanece em desenvolvimento e **não deve ser colocado online** até que os testes e a configuração sejam aprovados.
+O projeto permanece em desenvolvimento e **não deve ser colocado online** até que os testes, a configuração e a aprovação do administrador sejam concluídos.
 
 ## Regras já definidas
 - Saldo inicial: 100 Galeões na conta bancária.
@@ -8,72 +8,129 @@ Este documento organiza a expansão do bot. O projeto permanece em desenvolvimen
 - Transferências entre bruxos: taxa de 5%.
 - Conversão: 1 Galeão = 17 Sicles = 493 Nuques; 1 Sicle = 29 Nuques.
 - Valores financeiros armazenados como Nuques inteiros.
-- Juros de empréstimo atualmente configurados em 10%; revisar limites, prazos e multas antes de ativar o sistema avançado.
+- Juros de empréstimo atualmente configurados em 10%; limites, prazos, parcelas e multas ainda precisam de configuração.
+- Nenhuma taxa, imposto ou pagamento pode desaparecer: todo movimento deve ter origem e destino contábil.
 
-## Funcionalidades escolhidas
+## Catálogo de funcionalidades — 24 sistemas
 
+### Banco e serviços financeiros
 1. **Poupança:** depósitos, resgates, saldo separado e juros periódicos configuráveis.
-2. **Empregos mágicos:** catálogo de profissões, requisitos, expediente e pagamento.
-3. **Recompensa diária:** resgate com intervalo controlado, histórico e prevenção de repetição.
-4. **Ranking:** classificação por patrimônio, com regras claras sobre quais contas entram no cálculo.
-5. **Loja mágica:** catálogo de produtos, estoque, preços e compras.
-6. **Propriedades:** compra, venda e administração de casas, terrenos e estabelecimentos.
-7. **Empréstimos avançados:** limite por usuário, prazo, juros, parcelas e multas configuráveis.
-8. **Cofres pessoais:** armazenamento separado e regras de acesso.
-9. **Transferências:** confirmação, taxa de 5%, recibos, histórico e proteção contra auto transferência.
-10. **Painel administrativo:** configurações, auditoria, ajustes e ferramentas de moderação econômica.
-11. **Níveis:** XP, progressão e desbloqueios.
-12. **Missões:** tarefas, objetivos, prazo e recompensas.
+2. **Cofres pessoais e especiais:** cofres com categorias, níveis de segurança, capacidade e benefícios. Os cofres especiais podem exigir nível, missão ou pagamento; as regras não podem bloquear indevidamente o acesso ao dinheiro.
+3. **Transferências:** envio entre bruxos, taxa de 5%, confirmação, recibos, histórico e proteção contra auto transferência.
+4. **Cartão bancário:** cartão virtual do servidor, vinculado à conta, com ativação, bloqueio, limites e histórico. Não armazenar dados reais de cartões.
+5. **Empréstimos avançados:** limite por usuário, prazo, juros, parcelas, vencimentos e multas configuráveis.
 
-## Ordem de implementação
+### Economia e tributação
+6. **Empregos mágicos:** catálogo de profissões, requisitos, expediente e pagamento.
+7. **Recompensa diária:** resgate com intervalo controlado, histórico e prevenção de repetição.
+8. **Impostos mágicos:** taxas configuráveis por tipo de operação, com transparência, recibo e destino para a tesouraria. Não aplicar cobrança retroativa.
+9. **Ranking:** classificação por patrimônio, com regra explícita sobre quais saldos e ativos entram no cálculo.
 
-### Etapa 1 — Fundação financeira
-- Criar ledger de lançamentos para que toda entrada, saída e taxa tenha contrapartida.
-- Criar tesouraria do banco para receber taxas e pagamentos, sem dinheiro desaparecer.
+### Comércio e patrimônio
+10. **Loja mágica:** catálogo, estoque, preços e compras.
+11. **Mercado entre jogadores:** anúncios, ofertas, compra, cancelamento, expiração e liquidação segura.
+12. **Leilões:** lances, prazo, incremento mínimo, encerramento automático e liquidação protegida contra lances inválidos.
+13. **Propriedades:** compra, venda e administração de casas, terrenos e estabelecimentos.
+14. **Seguro patrimonial:** apólices para itens e propriedades elegíveis, prêmio, cobertura, validade, franquia e análise de sinistros. Regras e limites devem ser públicos.
+
+### Progressão e comunidade
+15. **Níveis:** XP, progressão e desbloqueios.
+16. **Missões:** tarefas, objetivos, prazo e recompensas.
+17. **Conquistas:** medalhas por atividades verificáveis, sem premiar ações repetidas abusivamente.
+18. **Sistema de reputação:** avaliações vinculadas a negócios concluídos, limites contra avaliações falsas e mecanismo de contestação.
+19. **Atendimento dos duendes:** central de ajuda com serviços, consultas e encaminhamento para a equipe; ações sensíveis exigem confirmação e permissão.
+20. **Profeta Diário:** boletim automático com eventos, novidades e estatísticas agregadas, sem expor dados bancários privados.
+21. **Eventos e torneios:** inscrições, regras, calendário, pontuação e premiações controladas.
+
+### Segurança e administração
+22. **Sistema de segurança:** alertas, bloqueio temporário, confirmação de ações sensíveis, limites de uso, prevenção de fraude e trilha de auditoria.
+23. **Painel administrativo:** configurações, permissões, economia, relatórios, auditoria e ferramentas de moderação.
+24. **Ranking e relatórios administrativos:** visões públicas resumidas e relatórios privados para administradores; evitar exposição de saldos privados sem necessidade.
+
+## Como os sistemas se integram
+
+- **Ledger e tesouraria são o núcleo:** transferências, salários, recompensas, compras, impostos, juros, seguros, empréstimos e premiações geram lançamentos rastreáveis.
+- **Inventário é compartilhado:** loja, mercado, leilões, propriedades e seguros consultam a mesma fonte de propriedade dos itens e ativos.
+- **Identidade e permissões são centralizadas:** cartão, atendimento dos duendes, painel e segurança usam o mesmo sistema de autorização.
+- **Progressão é baseada em eventos confirmados:** missões, XP, níveis e conquistas são atualizados após operações efetivamente concluídas.
+- **Reputação depende de negócios concluídos:** compras canceladas ou lances não liquidados não geram avaliações.
+- **Profeta Diário usa dados agregados:** publica movimentações gerais e eventos, nunca extratos, saldos individuais ou informações privadas.
+- **Eventos e torneios usam a tesouraria:** prêmios são reservados e pagos uma única vez, com registro.
+- **Seguro protege ativos registrados:** apólices verificam propriedade e histórico para evitar cobertura duplicada ou fraude.
+- **Impostos e taxas têm destino definido:** cada cobrança aparece no recibo e é creditada na conta contábil correspondente.
+
+## Ordem recomendada de implementação
+
+### Etapa 1 — Fundação financeira e segurança
+- Criar ledger de lançamentos imutáveis e tesouraria.
 - Separar banco, carteira, poupança e cofres.
-- Padronizar transações atômicas e validação de saldos.
-- Garantir idempotência e proteção contra comandos repetidos.
+- Padronizar transações atômicas, idempotência e prevenção de saldo negativo.
+- Criar permissões, auditoria, limites de uso e confirmações para ações sensíveis.
+- Planejar migrações do SQLite sem apagar dados existentes.
 
-### Etapa 2 — Economia diária
-- Recompensa diária.
-- Empregos e salários.
-- Ranking de patrimônio.
+### Etapa 2 — Economia básica
+- Recompensa diária, empregos e salários.
+- Impostos configuráveis e relatórios.
+- Ranking de patrimônio e extrato ampliado.
 
-### Etapa 3 — Comércio e patrimônio
-- Loja, inventário e compras.
-- Propriedades, compra e venda.
+### Etapa 3 — Cofres e serviços bancários
+- Cofres especiais.
+- Poupança e juros.
+- Cartão virtual com bloqueio, limites e histórico.
+- Atendimento dos duendes integrado aos serviços e permissões.
 
-### Etapa 4 — Progressão
-- XP e níveis.
-- Missões e recompensas.
+### Etapa 4 — Loja, mercado e leilões
+- Inventário compartilhado e loja.
+- Mercado entre jogadores com escrow: reservar dinheiro/itens durante a negociação.
+- Leilões com reserva de lance, prazo e liquidação única.
+- Reputação apenas após negócios concluídos.
 
-### Etapa 5 — Crédito e administração
-- Empréstimos com prazos e multas.
-- Painel administrativo e auditoria ampliada.
+### Etapa 5 — Patrimônio e seguros
+- Propriedades e titularidade.
+- Apólices, prêmios, coberturas e sinistros com auditoria.
+
+### Etapa 6 — Progressão e comunidade
+- XP, níveis, missões e conquistas.
+- Eventos e torneios com premiação controlada.
+- Profeta Diário com dados públicos agregados.
+
+### Etapa 7 — Crédito avançado e painel final
+- Empréstimos com prazos, parcelas, limites e multas.
+- Painel administrativo completo, relatórios e ferramentas de segurança.
+- Testes integrados de toda a economia.
 
 ## Estrutura de dados planejada
 - accounts: banco e carteira por usuário.
-- savings: saldo e configurações de poupança.
-- vaults: cofres pessoais e seus saldos.
-- ledger_entries: lançamentos contábeis imutáveis.
+- ledger_accounts, ledger_entries: plano de contas e lançamentos financeiros imutáveis.
+- treasury: tesouraria e saldos de destino de taxas/impostos.
+- savings, vaults: poupança e cofres.
 - transactions: recibos e histórico legível.
-- treasury: saldo do banco e destino de taxas/pagamentos.
-- jobs, job_shifts: profissões e períodos trabalhados.
-- daily_claims: controle de recompensas.
-- shop_items, inventory, purchases: loja e itens.
+- jobs, job_shifts, daily_claims: empregos e recompensas.
+- tax_rules, tax_records: regras e cobranças de impostos.
+- shop_items, inventory, purchases: loja e inventário.
+- market_listings, market_orders: anúncios e negociações.
+- auctions, auction_bids: leilões e lances.
 - properties, property_ownership: imóveis.
+- insurance_policies, insurance_claims: apólices e sinistros.
+- virtual_cards, card_events: cartões virtuais e eventos de segurança.
 - loans, loan_installments: empréstimos e parcelas.
-- user_progress: XP e níveis.
-- missions, user_missions: missões e progresso.
-- admin_audit: trilha de auditoria administrativa.
+- user_progress, missions, user_missions, achievements: progressão.
+- reputation_reviews: avaliações verificadas.
+- events, tournaments, registrations, prizes: eventos e torneios.
+- support_tickets: atendimentos encaminhados à equipe.
+- news_posts: boletins do Profeta Diário.
+- security_events, admin_audit: segurança e auditoria.
+- guild_settings, roles_permissions: configurações e permissões do servidor.
 
-## Decisões que devem ser configuráveis
-Não fixar valores sem validação do administrador do servidor: recompensa diária, salários, juros da poupança, periodicidade dos juros, limites de empréstimo, prazo, multa, catálogo, preços, XP e recompensas de missões.
+## Configurações que precisam de aprovação
+Definir antes de ativar cada módulo: juros da poupança e periodicidade; recompensas e salários; impostos e isenções; limites e tarifas do cartão; limites, juros e prazos de empréstimo; preços, estoque e taxas do mercado; regras de leilão; critérios de reputação; coberturas e prêmios de seguro; XP, níveis, missões e prêmios de eventos.
 
 ## Critérios mínimos antes de colocar online
-- Testes de depósito, saque, transferência, taxas, poupança, empréstimos e compras.
-- Testes simultâneos para impedir saldo negativo e duplicação de recompensas.
-- Migrações de banco de dados sem apagar dados existentes.
-- Permissões administrativas verificadas no servidor.
+- Testes de depósito, saque, transferência, taxa, imposto, juros, compra, venda, leilão, empréstimo e seguro.
+- Testes concorrentes para impedir saldo negativo, duplicação de recompensas, lances e pagamentos.
+- Testes de permissões para comandos administrativos e atendimento.
+- Privacidade: extratos e dados financeiros individuais apenas para o titular e equipe autorizada.
+- Migrações reversíveis ou com backup, sem apagar dados existentes.
 - Token apenas em variável de ambiente; nunca no Git.
 - Backup e instruções de restauração do SQLite.
+- Nenhum serviço externo ou publicação automática ativado sem autorização do administrador.
