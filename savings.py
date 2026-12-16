@@ -51,6 +51,14 @@ async def deposit_savings(user_id: int, amount: int) -> int:
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (user_id, "deposito_poupanca", amount, "Transferência da conta bancária para a poupança")
         )
+        event_id = f"savings-deposit:{user_id}:{datetime.now(timezone.utc).timestamp()}"
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            [
+                (event_id, f"customer.bank.{user_id}", amount, "debit", "Depósito na poupança"),
+                (event_id, f"savings:{user_id}", amount, "credit", "Depósito na poupança"),
+            ]
+        )
         await db.commit()
     return await savings_balance(user_id)
 
@@ -80,6 +88,14 @@ async def withdraw_savings(user_id: int, amount: int) -> int:
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (user_id, "resgate_poupanca", amount, "Transferência da poupança para a conta bancária")
+        )
+        event_id = f"savings-withdraw:{user_id}:{datetime.now(timezone.utc).timestamp()}"
+        await db.executemany(
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            [
+                (event_id, f"savings:{user_id}", amount, "debit", "Resgate da poupança"),
+                (event_id, f"customer.bank.{user_id}", amount, "credit", "Resgate da poupança"),
+            ]
         )
         await db.commit()
     return await savings_balance(user_id)
