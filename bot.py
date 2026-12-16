@@ -7,7 +7,7 @@ import discord
 from discord.ext import commands, tasks
 
 from database import init_db
-from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
+from savings import accrue_monthly_interest, DEFAULT_RATE_BPS\nfrom credit import apply_overdue_fines
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -46,6 +46,20 @@ async def savings_interest_scheduler():
             )
     except Exception as exc:
         print(f"[Gringotes] Falha no processamento da poupança: {exc}")
+
+
+@tasks.loop(hours=24)
+async def credit_collection_scheduler():
+    try:
+        n=await apply_overdue_fines()
+        if n: print(f"[Gringotes] Multas aplicadas em {n} parcela(s).")
+    except Exception as exc:
+        print(f"[Gringotes] Falha na verificação de crédito: {exc}")
+
+
+@credit_collection_scheduler.before_loop
+async def before_credit_collection_scheduler():
+    await bot.wait_until_ready()
 
 
 @savings_interest_scheduler.before_loop
