@@ -241,7 +241,7 @@ class Banco(commands.Cog):
         if not rows:
             await interaction.response.send_message("Você ainda não possui cofres. Use /open_vault para abrir o primeiro.",ephemeral=True); return
         lines=[f"**#{vid} — {name}** | {VAULT_TYPES[kind]['title']} | Saldo: **{fmt(balance)}**" for vid,name,kind,balance,created in rows]
-        await interaction.response.send_message("**Registro de Cofres de Gringotes**\\n"+"\\n".join(lines),ephemeral=True)
+        await interaction.response.send_message("**Registro de Cofres de Gringotes**\n"+"\n".join(lines),ephemeral=True)
 
     @app_commands.command(name="vault_deposit", description="Deposite Galeões da conta bancária em um cofre.")
     async def vault_deposit_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
