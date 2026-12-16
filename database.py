@@ -4,115 +4,256 @@ from pathlib import Path
 DB = Path(__file__).with_name("gringotes.db")
 GALEAO, SICLE = 493, 29
 
+
 async def init_db():
     async with aiosqlite.connect(DB) as db:
         await db.executescript("""
-        CREATE TABLE IF NOT EXISTS accounts(user_id INTEGER PRIMARY KEY, bank INTEGER NOT NULL DEFAULT 0 CHECK(bank>=0), wallet INTEGER NOT NULL DEFAULT 0 CHECK(wallet>=0));
-        CREATE TABLE IF NOT EXISTS transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,fee INTEGER NOT NULL DEFAULT 0,note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-        CREATE TABLE IF NOT EXISTS loans(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,principal INTEGER NOT NULL,due INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active');
-        CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,admin_id INTEGER NOT NULL,target_id INTEGER NOT NULL,account TEXT NOT NULL,delta INTEGER NOT NULL,reason TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS accounts(
+            user_id INTEGER PRIMARY KEY,
+            bank INTEGER NOT NULL DEFAULT 0 CHECK(bank>=0),
+            wallet INTEGER NOT NULL DEFAULT 0 CHECK(wallet>=0)
+        );
+        CREATE TABLE IF NOT EXISTS transactions(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            fee INTEGER NOT NULL DEFAULT 0,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS loans(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            principal INTEGER NOT NULL,
+            due INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active'
+        );
+        CREATE TABLE IF NOT EXISTS audit(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER NOT NULL,
+            target_id INTEGER NOT NULL,
+            account TEXT NOT NULL,
+            delta INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS treasury(
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0)
+        );
+        INSERT OR IGNORE INTO treasury(id, balance) VALUES(1, 0);
+        CREATE TABLE IF NOT EXISTS savings_accounts(
+            user_id INTEGER PRIMARY KEY,
+            balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS savings_interest_runs(
+            period TEXT PRIMARY KEY,
+            rate_basis_points INTEGER NOT NULL,
+            total_paid INTEGER NOT NULL,
+            processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS ledger_entries(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_id TEXT NOT NULL,
+            account_code TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            direction TEXT NOT NULL CHECK(direction IN ('credit','debit')),
+            description TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id, id DESC);
+        CREATE INDEX IF NOT EXISTS idx_ledger_event ON ledger_entries(event_id);
         """)
         await db.commit()
+
 
 async def ensure(db, uid):
     cur = await db.execute("SELECT 1 FROM accounts WHERE user_id=?", (uid,))
     if not await cur.fetchone():
         await db.execute("INSERT INTO accounts(user_id,bank) VALUES(?,?)", (uid, 100*GALEAO))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)", (uid,"bonus_inicial",100*GALEAO,"Abertura: 100 Galeões"))
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+            (uid, "bonus_inicial", 100*GALEAO, "Abertura: 100 Galeões")
+        )
+
 
 async def balances(uid):
     async with aiosqlite.connect(DB) as db:
-        await ensure(db,uid); await db.commit()
-        cur=await db.execute("SELECT bank,wallet FROM accounts WHERE user_id=?",(uid,))
+        await ensure(db, uid)
+        await db.commit()
+        cur = await db.execute("SELECT bank,wallet FROM accounts WHERE user_id=?", (uid,))
         return await cur.fetchone()
 
+
 async def move(uid, amount, source, dest, kind):
-    if amount<=0 or source not in ("bank","wallet") or dest not in ("bank","wallet"): raise ValueError("Valor ou conta inválida.")
+    if amount <= 0 or source not in ("bank", "wallet") or dest not in ("bank", "wallet"):
+        raise ValueError("Valor ou conta inválida.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
-        cur=await db.execute(f"SELECT {source} FROM accounts WHERE user_id=?",(uid,))
-        if (await cur.fetchone())[0]<amount: await db.rollback(); raise ValueError("Saldo insuficiente.")
-        await db.execute(f"UPDATE accounts SET {source}={source}-? WHERE user_id=?",(amount,uid))
-        await db.execute(f"UPDATE accounts SET {dest}={dest}+? WHERE user_id=?",(amount,uid))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount) VALUES(?,?,?)",(uid,kind,amount))
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure(db, uid)
+        cur = await db.execute(f"SELECT {source} FROM accounts WHERE user_id=?", (uid,))
+        if (await cur.fetchone())[0] < amount:
+            await db.rollback()
+            raise ValueError("Saldo insuficiente.")
+        await db.execute(f"UPDATE accounts SET {source}={source}-? WHERE user_id=?", (amount, uid))
+        await db.execute(f"UPDATE accounts SET {dest}={dest}+? WHERE user_id=?", (amount, uid))
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount) VALUES(?,?,?)",
+            (uid, kind, amount)
+        )
         await db.commit()
 
+
 async def transfer(sender, recipient, amount, fee_pct):
-    if sender==recipient or amount<=0: raise ValueError("Destinatário ou valor inválido.")
-    fee=(amount*fee_pct+99)//100
+    if sender == recipient or amount <= 0:
+        raise ValueError("Destinatário ou valor inválido.")
+    fee = (amount * fee_pct + 99) // 100
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,sender); await ensure(db,recipient)
-        cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(sender,))
-        if (await cur.fetchone())[0]<amount+fee: await db.rollback(); raise ValueError("Saldo bancário insuficiente para valor e taxa.")
-        await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?",(amount+fee,sender))
-        await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?",(amount,recipient))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,fee,note) VALUES(?,?,?,?,?)",(sender,"transferencia_enviada",amount,fee,f"Para {recipient}"))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(recipient,"transferencia_recebida",amount,f"De {sender}"))
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure(db, sender)
+        await ensure(db, recipient)
+        cur = await db.execute("SELECT bank FROM accounts WHERE user_id=?", (sender,))
+        if (await cur.fetchone())[0] < amount + fee:
+            await db.rollback()
+            raise ValueError("Saldo bancário insuficiente para valor e taxa.")
+        await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (amount + fee, sender))
+        await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?", (amount, recipient))
+        await db.execute("UPDATE treasury SET balance=balance+? WHERE id=1", (fee,))
+        event_id = f"transfer:{sender}:{recipient}:{__import__('uuid').uuid4().hex}"
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,fee,note) VALUES(?,?,?,?,?)",
+            (sender, "transferencia_enviada", amount, fee, f"Para {recipient}")
+        )
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+            (recipient, "transferencia_recebida", amount, f"De {sender}")
+        )
+        if fee:
+            await db.execute(
+                "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência")
+            )
         await db.commit()
     return fee
 
+
 async def loan(uid, amount, interest):
-    if amount<=0: raise ValueError("Valor inválido.")
-    due=amount+(amount*interest+99)//100
+    if amount <= 0:
+        raise ValueError("Valor inválido.")
+    due = amount + (amount * interest + 99) // 100
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
-        cur=await db.execute("SELECT 1 FROM loans WHERE user_id=? AND status='active'",(uid,))
-        if await cur.fetchone(): await db.rollback(); raise ValueError("Você já tem empréstimo em aberto.")
-        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(amount,uid))
-        await db.execute("INSERT INTO loans(user_id,principal,due) VALUES(?,?,?)",(uid,amount,due))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,"emprestimo",amount,f"Total a pagar: {due} nuques"))
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure(db, uid)
+        cur = await db.execute("SELECT 1 FROM loans WHERE user_id=? AND status='active'", (uid,))
+        if await cur.fetchone():
+            await db.rollback()
+            raise ValueError("Você já tem empréstimo em aberto.")
+        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?", (amount, uid))
+        await db.execute(
+            "INSERT INTO loans(user_id,principal,due) VALUES(?,?,?)",
+            (uid, amount, due)
+        )
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+            (uid, "emprestimo", amount, f"Total a pagar: {due} nuques")
+        )
         await db.commit()
     return due
 
+
 async def pay_loan(uid, amount):
-    if amount<=0: raise ValueError("Valor inválido.")
+    if amount <= 0:
+        raise ValueError("Valor inválido.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
-        cur=await db.execute("SELECT id,due FROM loans WHERE user_id=? AND status='active' ORDER BY id LIMIT 1",(uid,))
-        row=await cur.fetchone()
-        if not row: await db.rollback(); raise ValueError("Você não tem empréstimo ativo.")
-        lid,due=row
-        cur=await db.execute("SELECT wallet FROM accounts WHERE user_id=?",(uid,))
-        if (await cur.fetchone())[0]<amount or amount>due: await db.rollback(); raise ValueError("Carteira insuficiente ou pagamento maior que a dívida.")
-        remaining=due-amount
-        await db.execute("UPDATE accounts SET wallet=wallet-? WHERE user_id=?",(amount,uid))
-        await db.execute("UPDATE loans SET due=?,status=? WHERE id=?",(remaining,"paid" if remaining==0 else "active",lid))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,"pagamento_emprestimo",amount,f"Restante: {remaining} nuques"))
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure(db, uid)
+        cur = await db.execute(
+            "SELECT id,due FROM loans WHERE user_id=? AND status='active' ORDER BY id LIMIT 1",
+            (uid,)
+        )
+        row = await cur.fetchone()
+        if not row:
+            await db.rollback()
+            raise ValueError("Você não tem empréstimo ativo.")
+        lid, due = row
+        cur = await db.execute("SELECT wallet FROM accounts WHERE user_id=?", (uid,))
+        if (await cur.fetchone())[0] < amount or amount > due:
+            await db.rollback()
+            raise ValueError("Carteira insuficiente ou pagamento maior que a dívida.")
+        remaining = due - amount
+        await db.execute("UPDATE accounts SET wallet=wallet-? WHERE user_id=?", (amount, uid))
+        await db.execute(
+            "UPDATE loans SET due=?,status=? WHERE id=?",
+            (remaining, "paid" if remaining == 0 else "active", lid)
+        )
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+            (uid, "pagamento_emprestimo", amount, f"Restante: {remaining} nuques")
+        )
         await db.commit()
     return remaining
 
+
 async def history(uid):
     async with aiosqlite.connect(DB) as db:
-        cur=await db.execute("SELECT kind,amount,fee,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 10",(uid,))
+        cur = await db.execute(
+            "SELECT kind,amount,fee,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 10",
+            (uid,)
+        )
         return await cur.fetchall()
 
+
 async def adjust(admin, target, account, delta, reason):
-    if account not in ("bank","wallet") or delta==0 or not reason.strip(): raise ValueError("Dados do ajuste inválidos.")
+    if account not in ("bank", "wallet") or delta == 0 or not reason.strip():
+        raise ValueError("Dados do ajuste inválidos.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,target)
-        cur=await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?",(target,))
-        if (await cur.fetchone())[0]+delta<0: await db.rollback(); raise ValueError("O saldo não pode ficar negativo.")
-        await db.execute(f"UPDATE accounts SET {account}={account}+? WHERE user_id=?",(delta,target))
-        await db.execute("INSERT INTO audit(admin_id,target_id,account,delta,reason) VALUES(?,?,?,?,?)",(admin,target,account,delta,reason))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(target,"ajuste_administrativo",delta,reason))
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure(db, target)
+        cur = await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?", (target,))
+        if (await cur.fetchone())[0] + delta < 0:
+            await db.rollback()
+            raise ValueError("O saldo não pode ficar negativo.")
+        await db.execute(f"UPDATE accounts SET {account}={account}+? WHERE user_id=?", (delta, target))
+        await db.execute(
+            "INSERT INTO audit(admin_id,target_id,account,delta,reason) VALUES(?,?,?,?,?)",
+            (admin, target, account, delta, reason)
+        )
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+            (target, "ajuste_administrativo", delta, reason)
+        )
         await db.commit()
 
+
 def parse_amount(raw):
-    total=0
+    total = 0
     for part in raw.lower().split():
-        unit, number=part[-1],part[:-1]
-        if not number.isdigit(): raise ValueError("Use formato como 2g 3s 4n.")
-        if unit=="g": total+=int(number)*GALEAO
-        elif unit=="s": total+=int(number)*SICLE
-        elif unit=="n": total+=int(number)
-        else: raise ValueError("Use g, s ou n.")
-    if total<=0: raise ValueError("Informe um valor positivo.")
+        unit, number = part[-1], part[:-1]
+        if not number.isdigit():
+            raise ValueError("Use formato como 2g 3s 4n.")
+        if unit == "g":
+            total += int(number) * GALEAO
+        elif unit == "s":
+            total += int(number) * SICLE
+        elif unit == "n":
+            total += int(number)
+        else:
+            raise ValueError("Use g, s ou n.")
+    if total <= 0:
+        raise ValueError("Informe um valor positivo.")
     return total
 
+
 def fmt(value):
-    g,rem=divmod(value,GALEAO); s,n=divmod(rem,SICLE)
-    out=[]
-    if g: out.append(f"{g} Galeões")
-    if s: out.append(f"{s} Sicles")
-    if n or not out: out.append(f"{n} Nuques")
+    g, rem = divmod(value, GALEAO)
+    s, n = divmod(rem, SICLE)
+    out = []
+    if g:
+        out.append(f"{g} Galeões")
+    if s:
+        out.append(f"{s} Sicles")
+    if n or not out:
+        out.append(f"{n} Nuques")
     return ", ".join(out)
