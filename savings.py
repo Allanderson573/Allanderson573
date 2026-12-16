@@ -5,11 +5,12 @@ quando a Tesouraria possui fundos suficientes para pagar todos os clientes
 e o ciclo mensal ainda não foi processado.
 """
 from datetime import datetime, timezone
+import os
 import aiosqlite
 
 from database import DB, ensure, fmt
 
-DEFAULT_RATE_BPS = 100  # 1,00% ao mês
+DEFAULT_RATE_BPS = int(os.getenv('SAVINGS_RATE_BPS', '100'))  # 1,00% ao mês por padrão
 
 
 async def savings_balance(user_id: int) -> int:
