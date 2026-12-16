@@ -191,7 +191,7 @@ class Banco(commands.Cog):
     async def jobs_command(self, interaction: discord.Interaction):
         from economy import available_jobs
         rows=await available_jobs()
-        message="**Quadro de profissões de Gringotes**\\n"+ "\\n".join(f"**{code}** — {title}: {fmt(salary)} por expediente" for code,title,salary in rows)
+        message="**Quadro de profissões de Gringotes**\n"+ "\n".join(f"**{code}** — {title}: {fmt(salary)} por expediente" for code,title,salary in rows)
         await interaction.response.send_message(message,ephemeral=True)
 
     @app_commands.command(name="choose_job", description="Registre sua primeira profissão.")
