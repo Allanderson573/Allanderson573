@@ -116,7 +116,7 @@ class Banco(commands.Cog):
         try:
             r=await request_credit(i.user.id,parse_amount(amount),installments)
             if r["status"]=="active":
-                msg=f"📜 **Contrato nº {r['id']} aprovado automaticamente.**\nLiberado: {fmt(r['principal'])}\nTotal com juros únicos de 10%: {fmt(r['total'])}\nParcelas: {r['parts']}. Consulte /meu_credito."
+                msg=f"📜 **Contrato nº {r['id']} aprovado automaticamente.**\nLiberado: {fmt(r['principal'])}\nTotal com juros únicos de 10%: {fmt(r['total'])}\nParcelas: {r['parts']}. Consulte /my_credit."
             else:
                 msg=f"📜 Pedido nº **{r['id']}** encaminhado à Diretoria-Geral. Nenhum valor foi liberado. Valor: {fmt(r['principal'])}."
             await i.response.send_message(msg,ephemeral=True)
@@ -135,7 +135,7 @@ class Banco(commands.Cog):
         await i.response.send_message("\n".join(lines),ephemeral=True)
 
     @app_commands.command(name="pay_loan", description="Pague parcelas ou quite seu contrato.")
-    async def pagar_emprestimo(self,i:discord.Interaction,valor:str):
+    async def pagar_emprestimo(self,i:discord.Interaction,amount:str):
         try:
             rem=await pay_credit(i.user.id,parse_amount(amount))
             await i.response.send_message(f"Pagamento registrado. Saldo devedor: **{fmt(rem)}**.",ephemeral=True)
@@ -158,8 +158,8 @@ class Banco(commands.Cog):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Decisão exclusiva do Diretor-Geral.",ephemeral=True); return
         try:
-            if decision.lower() not in ("aprovar","recusar"): raise ValueError("Use aprovar ou recusar.")
-            result=await decide_credit(contrato,i.user.id,decision.lower()=="aprovar")
+            if decision.lower() not in ("approve","reject"): raise ValueError("Use approve or reject.")
+            result=await decide_credit(contract_id,i.user.id,decision.lower()=="approve")
             await i.response.send_message("Pedido aprovado e crédito liberado." if result["approved"] else "Pedido recusado; nenhum valor foi liberado.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
@@ -170,7 +170,7 @@ class Banco(commands.Cog):
         await i.response.send_message(f"Reserva da Tesouraria: **{fmt(await treasury_balance())}**.",ephemeral=True)
 
     @app_commands.command(name="fund_treasury", description="Diretor-Geral: transfira saldo próprio à reserva.")
-    async def capitalizar_tesouraria(self,i:discord.Interaction,valor:str):
+    async def capitalizar_tesouraria(self,i:discord.Interaction,amount:str):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Aporte exclusivo do Diretor-Geral.",ephemeral=True); return
         try:
@@ -239,17 +239,17 @@ class Banco(commands.Cog):
             await i.response.send_message("Esta operação é reservada à Diretoria autorizada.", ephemeral=True)
             return
         try:
-            account = conta.lower()
-            operation = operacao.lower()
+            account = account.lower()
+            operation = operation.lower()
             if account not in ("bank", "wallet") or operation not in ("adicionar", "retirar"):
-                raise ValueError("Conta: bank ou wallet. Operação: adicionar ou retirar.")
+                raise ValueError("Account: bank or wallet. Operation: add or remove.")
             amount = parse_amount(amount)
             await adjust(
                 i.user.id, member.id, account,
-                amount if operation == "adicionar" else -amount, motivo
+                amount if operation == "add" else -amount, motivo
             )
             await i.response.send_message(
-                f"Ajuste registrado para {usuario.mention}. Consulte a auditoria para os detalhes.",
+                f"Ajuste registrado para {member.mention}. Consulte a auditoria para os detalhes.",
                 ephemeral=True
             )
         except ValueError as e:
