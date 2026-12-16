@@ -1,0 +1,72 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import aiosqlite
+import database
+
+
+class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.tempdir.name) / "test.db"
+        self.db_patch = patch.object(database, "DB", self.db_path)
+        self.db_patch.start()
+        await database.init_db()
+
+    async def asyncTearDown(self):
+        self.db_patch.stop()
+        self.tempdir.cleanup()
+
+    async def ledger_totals(self, event_id):
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT direction,COALESCE(SUM(amount),0) FROM ledger_entries "
+                "WHERE event_id=? GROUP BY direction",
+                (event_id,),
+            )
+            return dict(await cur.fetchall())
+
+    async def test_initial_balance_is_recorded_as_issuance(self):
+        bank, wallet = await database.balances(101)
+        self.assertEqual(bank, 100 * database.GALEAO)
+        self.assertEqual(wallet, 0)
+        totals = await self.ledger_totals("initial:101")
+        self.assertEqual(totals, {"credit": 100 * database.GALEAO, "debit": 100 * database.GALEAO})
+
+    async def test_internal_move_has_balanced_ledger(self):
+        await database.balances(102)
+        await database.move(102, 500, "bank", "wallet", "withdraw")
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT event_id FROM ledger_entries WHERE description='Movimentação: withdraw' LIMIT 1"
+            )
+            event_id = (await cur.fetchone())[0]
+        self.assertEqual(await self.ledger_totals(event_id), {"credit": 500, "debit": 500})
+
+    async def test_transfer_fee_is_fully_accounted(self):
+        await database.balances(103)
+        await database.balances(104)
+        fee = await database.transfer(103, 104, 1000, 5)
+        self.assertEqual(fee, 50)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT event_id FROM ledger_entries WHERE description='Transferência enviada' LIMIT 1"
+            )
+            event_id = (await cur.fetchone())[0]
+        self.assertEqual(await self.ledger_totals(event_id), {"credit": 1050, "debit": 1050})
+
+    async def test_admin_adjustment_has_balanced_ledger(self):
+        await database.balances(105)
+        await database.adjust(999, 105, "wallet", 250, "Correção autorizada")
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT event_id FROM ledger_entries WHERE description='Correção autorizada' LIMIT 1"
+            )
+            event_id = (await cur.fetchone())[0]
+        self.assertEqual(await self.ledger_totals(event_id), {"credit": 250, "debit": 250})
+
+
+if __name__ == "__main__":
+    unittest.main()
