@@ -207,3 +207,19 @@ O comando administrativo abrirá áreas separadas para:
 - O sistema deve impedir emissões duplicadas em tentativas repetidas, falhas ou execuções concorrentes.
 - O saldo inicial de 100 Galeões na conta bancária de cada novo jogador deve ser contabilizado como emissão inicial, com registro e regra de elegibilidade.
 - Os valores dos limites, orçamentos e metas de circulação ainda serão definidos antes da ativação da economia.
+
+
+## Modelo econômico escolhido — economia híbrida
+
+O modelo oficial de emissão e distribuição de Galeões será **híbrido**, priorizando automação com controle administrativo e prevenção da inflação.
+
+- Atividades comuns (salários, recompensa diária, missões, eventos e torneios) poderão distribuir Galeões automaticamente, desde que estejam habilitadas e respeitem orçamento, frequência, limites por usuário e limite global configurados.
+- Cada fonte de emissão terá orçamento próprio e período de renovação configurável. O painel mostrará orçamento disponível, utilizado e restante.
+- Ao atingir um limite, a emissão será interrompida ou encaminhada para aprovação, conforme a regra definida para aquela atividade. O sistema nunca ultrapassará o limite silenciosamente.
+- O administrador principal poderá autorizar emissões extraordinárias, definir exceções e ajustar orçamentos e limites globais. Essas ações exigem confirmação explícita e registro de auditoria.
+- Administradores auxiliares não poderão autorizar emissões extraordinárias nem alterar limites globais, salvo futura delegação expressa e limitada pelo administrador principal; por padrão, essas ações ficam reservadas ao principal.
+- O painel econômico apresentará moeda total emitida, moeda em circulação, tesouraria, emissão por atividade, orçamento e consumo por período, além de alertas de concentração ou crescimento acelerado.
+- Relatórios e alertas devem apoiar decisões administrativas, sem alterar automaticamente regras econômicas.
+- Os valores iniciais dos orçamentos, limites por jogador, limites globais e períodos de renovação permanecem pendentes de configuração antes da ativação.
+- A economia deve ser testada com simulações de uso normal, alta demanda, tentativas de abuso e esgotamento de orçamento antes de entrar em produção.
+
