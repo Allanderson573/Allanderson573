@@ -116,7 +116,7 @@ class Banco(commands.Cog):
         try:
             r=await request_credit(i.user.id,parse_amount(amount),installments)
             if r["status"]=="active":
-                msg=f"📜 **Contrato nº {r['id']} aprovado automaticamente.**\nLiberado: {fmt(r['principal'])}\nTotal com juros únicos de 10%: {fmt(r['total'])}\nParcelas: {r['parts']}. Consulte /my_credit."
+                msg=f"📜 **Contrato nº {r['id']} aprovado automaticamente.**\nLiberado: {fmt(r['principal'])}\nTotal com juros únicos de 10%: {fmt(r['total'])}\nParcelas: {r['parts']}. Consulte /mycredit."
             else:
                 msg=f"📜 Pedido nº **{r['id']}** encaminhado à Diretoria-Geral. Nenhum valor foi liberado. Valor: {fmt(r['principal'])}."
             await i.response.send_message(msg,ephemeral=True)
@@ -154,12 +154,12 @@ class Banco(commands.Cog):
         await i.response.send_message(msg or "Não há pedidos pendentes.",ephemeral=True)
 
     @app_commands.command(name="decideloan", description="Diretor-Geral: aprove ou recuse um pedido.")
-    async def decidir_credito(self,i:discord.Interaction,contract_id:int,decision:str):
+    async def decidir_credito(self,i:discord.Interaction,contractid:int,decision:str):
         if not i.guild or i.user.id!=i.guild.owner_id:
             await i.response.send_message("Decisão exclusiva do Diretor-Geral.",ephemeral=True); return
         try:
             if decision.lower() not in ("approve","reject"): raise ValueError("Use approve or reject.")
-            result=await decide_credit(contract_id,i.user.id,decision.lower()=="approve")
+            result=await decide_credit(contractid,i.user.id,decision.lower()=="approve")
             await i.response.send_message("Pedido aprovado e crédito liberado." if result["approved"] else "Pedido recusado; nenhum valor foi liberado.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
@@ -239,15 +239,15 @@ class Banco(commands.Cog):
         from vaults import list_vaults, VAULT_TYPES
         rows=await list_vaults(interaction.user.id)
         if not rows:
-            await interaction.response.send_message("Você ainda não possui cofres. Use /open_vault para abrir o primeiro.",ephemeral=True); return
+            await interaction.response.send_message("Você ainda não possui cofres. Use /openvault para abrir o primeiro.",ephemeral=True); return
         lines=[f"**#{vid} — {name}** | {VAULT_TYPES[kind]['title']} | Saldo: **{fmt(balance)}**" for vid,name,kind,balance,created in rows]
         await interaction.response.send_message("**Registro de Cofres de Gringotes**\n"+"\n".join(lines),ephemeral=True)
 
     @app_commands.command(name="vaultdeposit", description="Deposite Galeões da conta bancária em um cofre.")
-    async def vault_deposit_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
+    async def vault_deposit_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import move_to_vault
         try:
-            value=parse_amount(amount); await move_to_vault(interaction.user.id,vault_id,value)
+            value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value)
             await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vault_id}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -256,7 +256,7 @@ class Banco(commands.Cog):
     async def vault_withdraw_command(self, interaction: discord.Interaction, vault_id: int, amount: str):
         from vaults import withdraw_from_vault
         try:
-            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vault_id,value)
+            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value)
             await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vault_id}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -272,17 +272,21 @@ class Banco(commands.Cog):
         await i.response.send_message("\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="adjustbalance", description="Diretoria: registre um ajuste administrativo.")
+    @app_commands.choices(operation=[
+        app_commands.Choice(name="Add", value="add"),
+        app_commands.Choice(name="Remove", value="remove"),
+    ])
     async def ajustar_saldo(
         self, i: discord.Interaction, member: discord.Member,
-        account: str, operation: str, amount: str, reason: str
+        account: str, operation: app_commands.Choice[str], amount: str, reason: str
     ):
         if not bank_admin(i):
             await i.response.send_message("Esta operação é reservada à Diretoria autorizada.", ephemeral=True)
             return
         try:
             account = account.lower()
-            operation = operation.lower()
-            if account not in ("bank", "wallet") or operation not in ("adicionar", "retirar"):
+            operation = operation.value
+            if account not in ("bank", "wallet") or operation not in ("add", "remove"):
                 raise ValueError("Account: bank or wallet. Operation: add or remove.")
             amount = parse_amount(amount)
             await adjust(
