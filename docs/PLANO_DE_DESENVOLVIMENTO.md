@@ -223,3 +223,37 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 - Os valores iniciais dos orçamentos, limites por jogador, limites globais e períodos de renovação permanecem pendentes de configuração antes da ativação.
 - A economia deve ser testada com simulações de uso normal, alta demanda, tentativas de abuso e esgotamento de orçamento antes de entrar em produção.
 
+
+
+## Implementação inicial da poupança automática — dezembro de 2026
+
+### Decisões operacionais adotadas
+- Poupança comum integrada à conta bancária do cliente.
+- Depósitos e resgates gratuitos, movimentando dinheiro já existente entre conta bancária e poupança.
+- Rendimento padrão de 1% ao mês, calculado em Nuques inteiros.
+- Crédito de rendimento mensal, com no máximo um processamento por competência (mês UTC).
+- O rendimento só será pago quando a Tesouraria tiver fundos suficientes para cobrir integralmente todos os rendimentos calculados no ciclo. Se faltar saldo, o ciclo não será parcialmente pago e poderá ser reavaliado após nova capitalização da Tesouraria.
+- As tarifas de transferência de 5% passam a ser creditadas na Tesouraria, em vez de desaparecerem.
+- A rotina automática verifica o ciclo diariamente; a chave única do mês impede pagamento duplicado após reinícios.
+- A poupança não cria moeda. Juros pagos são uma despesa da Tesouraria e um crédito na poupança do cliente.
+
+### Comandos iniciais implementados
+- /poupanca: consulta saldo e condições.
+- /depositar_poupanca: transfere da conta bancária para a poupança.
+- /resgatar_poupanca: transfere da poupança para a conta bancária.
+- /saldo: passa a exibir banco, carteira e poupança.
+- /transferir: informa a tarifa e direciona a arrecadação à Tesouraria.
+
+### Proteções técnicas
+- Tabelas criadas com CREATE TABLE IF NOT EXISTS, sem apagar os dados existentes.
+- Operações de poupança e transferência usam transações SQLite com BEGIN IMMEDIATE.
+- Saldos não podem ficar negativos.
+- O processamento mensal é idempotente por competência.
+- Rendimentos são calculados e pagos em lote, apenas se houver cobertura integral na Tesouraria.
+- Registros de transações e lançamentos contábeis são mantidos para auditoria.
+
+### Limitações ainda abertas antes da produção
+- A rotina automática depende do bot estar executando; não é serviço hospedado nem garantia de disponibilidade 24/7.
+- A taxa de 1% é o padrão inicial de desenvolvimento e deverá ser exposta em configuração administrativa antes da produção.
+- Ainda faltam testes automatizados, gestão de configurações no painel, alertas no Discord e relatórios completos da Tesouraria.
+- O módulo de empréstimos existente ainda não implementa parcelas, vencimentos, multa, aprovação híbrida nem bloqueio por inadimplência; essas regras estão aprovadas no planejamento, mas não devem ser consideradas implementadas.
