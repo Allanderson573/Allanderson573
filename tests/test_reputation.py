@@ -33,6 +33,7 @@ class ReputationTests(unittest.IsolatedAsyncioTestCase):
             await reputation.review_trade(1803,listing,5,"Não participei desta negociação.")
     async def test_review_rejected_for_uncompleted_trade(self):
         await database.balances(1801)
+        await database.move(1801,database.GALEAO,"bank","wallet","withdraw")
         await shop.buy_item(1801,"quill",1)
         listing=await market.create_listing(1801,"quill",1,database.GALEAO)
         with self.assertRaisesRegex(ValueError,"concluídos"):
