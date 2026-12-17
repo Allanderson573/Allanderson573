@@ -67,3 +67,11 @@ O GitHub Actions executa os testes e a compilação na branch de desenvolvimento
 ## Estado do projeto
 
 O bot permanece offline e não está liberado para produção. Ainda são necessários testes ampliados de concorrência e integração, revisão de todas as operações financeiras, backup e restauração, revisão final de permissões, documentação de implantação e hospedagem. A branch principal não deve ser alterada sem autorização.
+
+### Mercado Bruxo
+- `/marketplace`: veja anúncios ativos.
+- `/sellitem`: reserve artigos do inventário e publique um anúncio.
+- `/buylisting`: compre um anúncio; o pagamento é transferido ao vendedor.
+- `/cancellisting`: cancele seu anúncio e recupere os artigos reservados.
+
+O mercado não permite comprar o próprio anúncio, vender itens que não possui ou concluir duas compras do mesmo anúncio. O módulo pode ser suspenso pela Diretoria usando o controle de departamentos.
