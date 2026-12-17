@@ -41,6 +41,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Aprovação híbrida de empréstimos com fila pendente, decisão exclusiva do proprietário e registro no extrato.
 - Relatório de oferta monetária, dívida ativa e taxas; consulta do livro de auditoria.
 - Validação de valores e variáveis de ambiente com limites; cores de painéis configuráveis por comando.
+- Chaves de idempotência derivadas do ID de interação do Discord em depósitos, saques, transferências, empréstimos, pagamentos e ajustes.
 - Períodos UTC: dia UTC, semana ISO e mês UTC.
 - Resgate único por usuário/tipo/período garantido por restrição UNIQUE e transação `BEGIN IMMEDIATE`.
 - Sequência diária consecutiva com bônus incremental limitado por configuração.
