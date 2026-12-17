@@ -75,3 +75,10 @@ O bot permanece offline e não está liberado para produção. Ainda são necess
 - `/cancellisting`: cancele seu anúncio e recupere os artigos reservados.
 
 O mercado não permite comprar o próprio anúncio, vender itens que não possui ou concluir duas compras do mesmo anúncio. O módulo pode ser suspenso pela Diretoria usando o controle de departamentos.
+
+### Propriedades Bruxas
+- `/properties`: catálogo de imóveis.
+- `/buyproperty`: aquisição debitada da conta bancária.
+- `/myproperties`: consulta das escrituras registradas.
+
+Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e registrada no livro-razão; não há venda ou aluguel automático nesta primeira versão.
