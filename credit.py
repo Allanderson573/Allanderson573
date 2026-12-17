@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 import aiosqlite
-from database import DB, ensure, GALEAO, assert_operation_allowed
+from database import DB, ensure, GALEAO, assert_operation_allowed, require_director
 
 AUTO_CAP=50*GALEAO
 ABSOLUTE_CAP=200*GALEAO
@@ -100,6 +100,7 @@ async def decide_credit(cid,director,approve):
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         await assert_operation_allowed(db,"credit")
+        require_director(director)
         cur=await db.execute("SELECT request_id,user_id,principal,total_due,installment_count,status FROM credit_contracts WHERE id=?",(cid,))
         row=await cur.fetchone()
         if not row or row[5]!='pending': await db.rollback(); raise ValueError("Pedido inexistente ou já decidido.")
@@ -205,7 +206,7 @@ async def treasury_balance():
 async def fund_treasury(uid,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"treasury"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"treasury"); require_director(uid); await ensure(db,uid)
         cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount: await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?",(amount,uid))
