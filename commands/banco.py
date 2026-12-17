@@ -6,6 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from presentation import embed_color
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
     pending_loans, decide_loan, parse_amount, fmt, GALEAO,
@@ -38,7 +39,7 @@ class Banco(commands.Cog):
         embed = discord.Embed(
             title="🏦 Câmara de Contas de Gringotes",
             description="Seu patrimônio está protegido nos registros da contabilidade central.",
-            color=discord.Color.gold(),
+            color=embed_color("BALANCE_PANEL_COLOR", discord.Color.gold()),
         )
         embed.add_field(name="Cofre bancário", value=f"**{fmt(bank)}**", inline=False)
         embed.add_field(name="Carteira", value=f"**{fmt(wallet)}**", inline=False)
@@ -134,7 +135,7 @@ class Banco(commands.Cog):
         embed = discord.Embed(
             title="📖 Livro-caixa pessoal",
             description="As dez movimentações mais recentes registradas pela contabilidade.",
-            color=discord.Color.blurple(),
+            color=embed_color("STATEMENT_PANEL_COLOR", discord.Color.blurple()),
         )
         for kind, amount, fee, note, created in rows:
             detail = f"Valor: **{fmt(amount)}**"
@@ -154,7 +155,7 @@ class Banco(commands.Cog):
         if not rows:
             await interaction.response.send_message("📜 Não há solicitações aguardando análise.", ephemeral=True)
             return
-        embed = discord.Embed(title="📜 Solicitações de crédito", color=discord.Color.gold())
+        embed = discord.Embed(title="📜 Solicitações de crédito", color=embed_color("LOAN_ADMIN_PANEL_COLOR", discord.Color.gold()))
         for loan_id, user_id, principal, due, requested_at in rows[:20]:
             embed.add_field(
                 name=f"Solicitação #{loan_id} • <@{user_id}>",
