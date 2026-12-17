@@ -47,7 +47,7 @@ A autoridade máxima é a identidade Discord configurada em `DIRECTOR_USER_ID`, 
 
 - Recompensa diária, expediente e cooldowns semelhantes são globais por usuário, não por servidor.
 - Limites de crédito consideram o histórico global, contratos ativos e capacidade da Tesouraria.
-- Transferências entre clientes funcionam independentemente do servidor em que cada um está.
+- Transferências entre clientes funcionam independentemente do servidor em que cada um está; o comando aceita ID Discord ou menção e valida o destinatário globalmente.
 - Eventos locais não devem duplicar recompensas globais ao permitir participação em vários servidores.
 - A mesma operação deve ter uma chave de idempotência global, impedindo resgates ou pagamentos repetidos por chamadas concorrentes.
 - O contexto do servidor de origem deve ser guardado como metadado de auditoria, não como proprietário dos fundos.
@@ -96,6 +96,7 @@ Não executar múltiplas cópias independentes de SQLite esperando que compartil
 
 - A estrutura atual de contas usa o ID do usuário como chave, sem particionar saldo por servidor.
 - A autorização da Diretoria foi ajustada para usar `DIRECTOR_USER_ID`, em vez de depender do proprietário do servidor atual.
+- O comando `/transfer` foi ajustado para receber um ID Discord/menção, validar o usuário globalmente e permitir transferências entre servidores.
 - O exemplo de configuração inclui `DIRECTOR_USER_ID`.
 - A migração completa para arquitetura distribuída, PostgreSQL, tarefas distribuídas e testes de integração multi-servidor permanece pendente.
 - O bot continua offline. Não houve deploy nem autorização para ativação.
