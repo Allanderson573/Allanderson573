@@ -24,6 +24,7 @@ from events import create_event, list_events, join_event, leave_event, close_eve
 from reputation import review_trade, get_reputation
 from taxes import OPERATIONS, configure_tax, tax_status
 from cards import issue_card, card_details, set_card_locked, set_card_limit, pay_with_card
+from insurance import configure_insurance, insurance_settings, buy_policy, my_policies, file_claim, pending_claims, decide_claim
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -854,6 +855,109 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
+    @app_commands.command(name="insuranceconfig", description="Diretoria-Geral: configure prêmio, cobertura e validade dos seguros.")
+    async def insurance_config_command(
+        self, interaction: discord.Interaction,
+        premiumbps: app_commands.Range[int,1,10000],
+        coveragebps: app_commands.Range[int,1,10000],
+        durationdays: app_commands.Range[int,30,3650],
+    ):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Configuração de seguros exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            data=await configure_insurance(interaction.user.id,premiumbps,coveragebps,durationdays)
+            await interaction.response.send_message(
+                f"Seguro configurado: prêmio **{data['premium_bps']/100:.2f}%**, "
+                f"cobertura **{data['coverage_bps']/100:.2f}%** do valor de aquisição e validade de **{durationdays} dias**. "
+                "A configuração vale apenas para novas apólices.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="insuranceinfo", description="Diretoria-Geral: consulte as condições atuais dos seguros.")
+    async def insurance_info_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Consulta exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        premium,coverage,duration,admin,updated=await insurance_settings()
+        state="Configurado" if premium>0 and coverage>0 else "Desativado até configuração"
+        await interaction.response.send_message(
+            f"🛡️ **Departamento de Seguros — {state}**\n"
+            f"Prêmio: **{premium/100:.2f}%** | Cobertura: **{coverage/100:.2f}%**\n"
+            f"Validade: **{duration} dias**\nAs indenizações dependem de análise e reserva suficiente na Tesouraria.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="insureproperty", description="Contrate uma apólice para uma propriedade que você possui.")
+    @app_commands.choices(property=[
+        app_commands.Choice(name="Country Cottage",value="cottage"),
+        app_commands.Choice(name="Wizard Townhouse",value="townhouse"),
+        app_commands.Choice(name="Enchanted Manor",value="manor"),
+    ])
+    async def insure_property_command(self, interaction: discord.Interaction, property: app_commands.Choice[str]):
+        try:
+            policy=await buy_policy(interaction.user.id,property.value)
+            await interaction.response.send_message(
+                f"🛡️ Apólice **#{policy['id']}** emitida para {property.name}. "
+                f"Prêmio pago: **{fmt(policy['premium'])}**; cobertura máxima: **{fmt(policy['coverage'])}**; "
+                f"validade até {policy['expires_at']}.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="mypolicies", description="Consulte suas apólices de seguro patrimonial.")
+    async def my_policies_command(self, interaction: discord.Interaction):
+        rows=await my_policies(interaction.user.id)
+        if not rows:
+            await interaction.response.send_message("Você ainda não possui apólices de seguro.",ephemeral=True)
+            return
+        lines=[f"**#{pid} — {code}** | valor protegido {fmt(value)} | prêmio {fmt(premium)} | cobertura {fmt(coverage)} | {status} | vence {expires}" for pid,code,value,premium,coverage,expires,status in rows]
+        await interaction.response.send_message("🛡️ **Apólices de Gringotes**\n"+"\n".join(lines)[:1900],ephemeral=True)
+
+    @app_commands.command(name="fileclaim", description="Registre um pedido de indenização para análise da Diretoria.")
+    async def file_claim_command(self, interaction: discord.Interaction, policyid: app_commands.Range[int,1,2147483647], amount: str, description: str):
+        try:
+            claim_id=await file_claim(interaction.user.id,policyid,parse_amount(amount),description)
+            await interaction.response.send_message(
+                f"📜 Sinistro **#{claim_id}** registrado e encaminhado para análise. "
+                "Nenhum pagamento será liberado antes da decisão da Diretoria.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="pendingclaims", description="Diretoria-Geral: consulte os sinistros pendentes.")
+    async def pending_claims_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Consulta exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        rows=await pending_claims()
+        if not rows:
+            await interaction.response.send_message("Não há sinistros aguardando análise.",ephemeral=True)
+            return
+        lines=[f"**#{cid}** | apólice #{pid} | cliente <@{uid}> | pedido {fmt(amount)}\n{description[:180]}" for cid,pid,uid,amount,description,created in rows]
+        await interaction.response.send_message("📋 **Sinistros Pendentes**\n\n"+"\n\n".join(lines)[:1900],ephemeral=True)
+
+    @app_commands.command(name="decideclaim", description="Diretoria-Geral: aprove ou recuse um pedido de indenização.")
+    @app_commands.choices(decision=[
+        app_commands.Choice(name="Approve",value="approve"),
+        app_commands.Choice(name="Reject",value="reject"),
+    ])
+    async def decide_claim_command(self, interaction: discord.Interaction, claimid: app_commands.Range[int,1,2147483647], decision: app_commands.Choice[str], reason: str):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Decisão de sinistros exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            result=await decide_claim(claimid,interaction.user.id,decision.value=="approve",reason)
+            message=f"Sinistro **#{claimid}** {('aprovado' if result['status']=='approved' else 'recusado')}."
+            if result["status"]=="approved": message+=f" Indenização de **{fmt(result['amount'])}** creditada à conta bancária."
+            await interaction.response.send_message(message,ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -914,6 +1018,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Reputation", value="reputation"),
         app_commands.Choice(name="Magical Taxes", value="taxes"),
         app_commands.Choice(name="Virtual Cards", value="cards"),
+        app_commands.Choice(name="Property Insurance", value="insurance"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
