@@ -1,6 +1,6 @@
 """Configuração de impostos mágicos; taxa inicial zero até decisão da Diretoria."""
 import aiosqlite
-from database import DB, assert_operation_allowed
+from database import DB, assert_operation_allowed, require_director
 
 OPERATIONS={"market":"venda no Mercado Bruxo","auction":"venda em leilão"}
 
@@ -33,6 +33,7 @@ async def get_tax_rate(db,operation):
     return row[0] if row else 0
 
 async def configure_tax(admin_id,operation,rate_bps):
+    require_director(admin_id)
     if operation not in OPERATIONS or not isinstance(rate_bps,int) or not 0<=rate_bps<=10000:
         raise ValueError("Informe uma operação válida e uma taxa entre 0 e 10.000 pontos-base.")
     await init_taxes()
