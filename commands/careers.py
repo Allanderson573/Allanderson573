@@ -11,6 +11,7 @@ from discord.ext import commands
 
 from database import DB, ensure as ensure_account, fmt
 from presentation import embed_color
+from config import env_int
 
 DEPARTMENTS = {
     "banking": {
@@ -47,8 +48,8 @@ REQUIREMENTS = {
     2: (250, 10), 3: (650, 25), 4: (1300, 45), 5: (2300, 75),
     6: (3700, 115), 7: (5600, 165), 8: (8000, 230),
 }
-COOLDOWN_HOURS = 4
-OWNER_ID = int(os.getenv("BOT_OWNER_ID", "0") or 0)
+COOLDOWN_HOURS = env_int("CAREER_COOLDOWN_HOURS", 4, 1, 168)
+OWNER_ID = env_int("BOT_OWNER_ID", 0, 0, 9_223_372_036_854_775_807)
 
 
 async def init_career_db():
