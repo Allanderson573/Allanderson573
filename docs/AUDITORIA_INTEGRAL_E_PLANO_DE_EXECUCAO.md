@@ -45,6 +45,7 @@ O README descrevia o Diretor-Geral como proprietário do servidor. Isso está de
 ### Atualização de implementação — 17/12/2026
 
 - Transferências agora aceitam chave de idempotência, usam o ID da interação Discord no comando e rejeitam reutilização da chave com parâmetros diferentes.
+- Depósitos/resgates de poupança, depósitos/retiradas de cofres e compras da loja também passaram a usar a chave compartilhada de idempotência, alimentada pelo ID da interação Discord. Repetições retornam o resultado anterior sem repetir movimentação; reutilização com parâmetros diferentes é recusada. Foram incluídos testes para repetição e conflito.
 - A atribuição de origem por guild_id foi implementada e coberta por testes nos fluxos de transferências, recompensas diárias, folha de pagamento, poupança, cofres, compras da loja, compras do mercado, lances/liquidações de leilão e operações de crédito iniciadas/decididas no servidor.
 - O esquema do ledger recebe migração compatível para a coluna guild_id; operações automáticas globais (por exemplo, rendimento mensal e liquidação acionada pelo scheduler) permanecem sem guild de origem e são identificadas como tarefas do sistema.
 - Foram adicionados testes para idempotência concorrente de transferências, conflito de chave, migração, tarifa zero e atribuição de servidor em diversos módulos.
