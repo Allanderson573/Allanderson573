@@ -9,9 +9,12 @@ class MagicalTaxTests(unittest.IsolatedAsyncioTestCase):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"taxes.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(taxes,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db();await taxes.init_taxes()
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
     async def test_tax_rates_start_at_zero_and_are_audited(self):
         rows=await taxes.tax_status()
