@@ -90,4 +90,15 @@ class AuctionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await database.ledger_integrity(),[])
 
 
+    async def test_replayed_auction_creation_and_bid_are_idempotent(self):
+        await self.seed()
+        auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1,idempotency_key="auction:create:1")
+        replay_auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1,idempotency_key="auction:create:1")
+        self.assertEqual(auction,replay_auction)
+        first=await auctions.place_bid(1002,auction["id"],2*database.GALEAO,idempotency_key="auction:bid:1")
+        replay=await auctions.place_bid(1002,auction["id"],2*database.GALEAO,idempotency_key="auction:bid:1")
+        self.assertEqual(first,replay)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+
 if __name__=="__main__":unittest.main()
