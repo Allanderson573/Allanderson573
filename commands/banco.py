@@ -22,6 +22,7 @@ from prophet import daily_bulletin
 from monitoring import database_health
 from events import create_event, list_events, join_event, leave_event, close_event
 from reputation import review_trade, get_reputation
+from taxes import OPERATIONS, configure_tax, tax_status
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -751,6 +752,37 @@ class Banco(commands.Cog):
             ephemeral=True,
         )
 
+    @app_commands.command(name="taxconfig", description="Diretoria-Geral: configure o imposto mágico em pontos-base.")
+    @app_commands.choices(operation=[
+        app_commands.Choice(name="Marketplace Sales",value="market"),
+        app_commands.Choice(name="Auction Sales",value="auction"),
+    ])
+    async def tax_config_command(
+        self, interaction: discord.Interaction, operation: app_commands.Choice[str],
+        ratebasispoints: app_commands.Range[int,0,10000],
+    ):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Configuração tributária exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            old,new=await configure_tax(interaction.user.id,operation.value,ratebasispoints)
+            await interaction.response.send_message(
+                f"Imposto de {OPERATIONS[operation.value]} atualizado de **{old/100:.2f}%** para **{new/100:.2f}%**. "
+                "A nova taxa só vale para vendas futuras; nenhuma cobrança retroativa será feita.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="taxstatus", description="Diretoria-Geral: consulte as taxas mágicas vigentes.")
+    async def tax_status_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Consulta tributária exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        rows=await tax_status()
+        lines=[f"**{OPERATIONS[operation]}:** {rate/100:.2f}%" for operation,rate,admin,updated in rows]
+        await interaction.response.send_message("📜 **Livro de Tributos Mágicos**\n"+"\n".join(lines)+"\nTaxas iniciais: 0%. Alterações não são retroativas.",ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -809,6 +841,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Goblin Support", value="support"),
         app_commands.Choice(name="Events and Tournaments", value="events"),
         app_commands.Choice(name="Reputation", value="reputation"),
+        app_commands.Choice(name="Magical Taxes", value="taxes"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
