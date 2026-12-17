@@ -45,7 +45,7 @@ async def list_shop():
         )
         return await cur.fetchall()
 
-async def buy_item(uid, code, quantity=1):
+async def buy_item(uid, code, quantity=1, guild_id=None):
     if code not in CATALOG or not isinstance(quantity, int) or not 1 <= quantity <= 10:
         raise ValueError("Artigo ou quantidade inválida. Escolha de 1 a 10 unidades.")
     await init_shop()
@@ -84,11 +84,11 @@ async def buy_item(uid, code, quantity=1):
         )
         event = f"shop:{uuid.uuid4().hex}"
         await db.executemany(
-            """INSERT INTO ledger_entries(event_id,account_code,amount,direction,description)
-               VALUES(?,?,?,?,?)""",
+            """INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id)
+               VALUES(?,?,?,?,?,?)""",
             [
-                (event, f"customer.wallet.{uid}", total, "debit", f"Compra: {quantity}x {name}"),
-                (event, "shop.revenue", total, "credit", f"Venda: {quantity}x {name}"),
+                (event, f"customer.wallet.{uid}", total, "debit", f"Compra: {quantity}x {name}", guild_id),
+                (event, "shop.revenue", total, "credit", f"Venda: {quantity}x {name}", guild_id),
             ],
         )
         await db.commit()
