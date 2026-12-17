@@ -123,7 +123,7 @@ class Banco(commands.Cog):
     async def depositar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            balance = await deposit_savings(i.user.id, amount, guild_id=i.guild_id)
+            balance = await deposit_savings(i.user.id, amount, guild_id=i.guild_id, idempotency_key=str(i.id))
             await i.response.send_message(
                 f"Depósito de **{fmt(amount)}** efetuado.\n"
                 f"Novo saldo da poupança: **{fmt(balance)}**.\n"
@@ -137,7 +137,7 @@ class Banco(commands.Cog):
     async def resgatar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            balance = await withdraw_savings(i.user.id, amount, guild_id=i.guild_id)
+            balance = await withdraw_savings(i.user.id, amount, guild_id=i.guild_id, idempotency_key=str(i.id))
             await i.response.send_message(
                 f"Resgate de **{fmt(amount)}** concluído.\n"
                 f"Saldo restante na poupança: **{fmt(balance)}**.",
@@ -282,7 +282,7 @@ class Banco(commands.Cog):
     async def vault_deposit_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import move_to_vault
         try:
-            value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id)
+            value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id,idempotency_key=str(interaction.id))
             await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -291,7 +291,7 @@ class Banco(commands.Cog):
     async def vault_withdraw_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import withdraw_from_vault
         try:
-            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id)
+            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id,idempotency_key=str(interaction.id))
             await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -326,7 +326,7 @@ class Banco(commands.Cog):
         quantity: app_commands.Range[int, 1, 10] = 1,
     ):
         try:
-            result = await buy_item(interaction.user.id, item.value, quantity, guild_id=interaction.guild_id)
+            result = await buy_item(interaction.user.id, item.value, quantity, guild_id=interaction.guild_id, idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"🧾 Compra concluída: **{result['quantity']}x {result['name']}**. "
                 f"Total debitado: **{fmt(result['total'])}**. O artigo foi registrado em /inventory.",
