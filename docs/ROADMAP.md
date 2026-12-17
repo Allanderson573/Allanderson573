@@ -33,7 +33,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Ações de advertência, suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`; advertências reduzem desempenho e expedientes válidos recuperam um ponto por vez.
 - Disciplina automática de presença: advertência após sete dias sem expediente e suspensão após quatorze dias, com limiares configuráveis.
 - Justificativa de ausência de 1 a 14 dias, limitada a uma a cada 30 dias e registrada no histórico; reintegração reinicia o período de acompanhamento.
-- Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`, `/loanrequests`, `/approveloan`, `/rejectloan`, `/auditlog` e `/economyreport`.
+- Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/loanstatus`, `/statement`, `/adjustbalance`, `/loanrequests`, `/approveloan`, `/rejectloan`, `/auditlog` e `/economyreport`.
 - `/adjustbalance` restrito ao ID global do proprietário configurado; permissões de administrador de servidor não concedem acesso financeiro.
 - Recompensas diária, semanal e mensal implementadas na extensão `commands/rewards.py`.
 - Comandos `/rewards`, `/dailyreward`, `/weeklyreward` e `/monthlyreward`.
