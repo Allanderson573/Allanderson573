@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import os
 import aiosqlite
 
-from database import DB, ensure, fmt
+from database import DB, ensure, fmt, assert_operation_allowed
 
 DEFAULT_RATE_BPS = int(os.getenv('SAVINGS_RATE_BPS', '100'))  # 1,00% ao mês por padrão
 
@@ -33,6 +33,7 @@ async def deposit_savings(user_id: int, amount: int) -> int:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "savings")
         await ensure(db, user_id)
         await db.execute(
             "INSERT OR IGNORE INTO savings_accounts(user_id,balance) VALUES(?,0)",
@@ -68,6 +69,7 @@ async def withdraw_savings(user_id: int, amount: int) -> int:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "savings")
         await ensure(db, user_id)
         await db.execute(
             "INSERT OR IGNORE INTO savings_accounts(user_id,balance) VALUES(?,0)",
@@ -109,6 +111,7 @@ async def accrue_monthly_interest(rate_bps: int = DEFAULT_RATE_BPS) -> dict:
     period = now.strftime("%Y-%m")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "savings")
         cur = await db.execute(
             "SELECT 1 FROM savings_interest_runs WHERE period=?",
             (period,)
