@@ -13,9 +13,12 @@ class BankControlTests(unittest.IsolatedAsyncioTestCase):
         self.db_path = Path(self.tempdir.name) / "controls.db"
         self.patch = patch.object(database, "DB", self.db_path)
         self.patch.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db()
 
     async def asyncTearDown(self):
+        self.env_patch.stop()
         self.patch.stop()
         self.tempdir.cleanup()
 
