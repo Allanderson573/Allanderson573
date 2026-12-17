@@ -22,6 +22,7 @@ from monitoring import database_health
 from events import init_events
 from reputation import init_reputation
 from taxes import init_taxes
+from cards import init_cards
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -41,6 +42,7 @@ class GringotesBot(commands.Bot):
         await init_events()
         await init_reputation()
         await init_taxes()
+        await init_cards()
         try:
             result = await create_backup()
             print(f"[Gringotes] Backup inicial criado: {result['size_bytes']} bytes.")
