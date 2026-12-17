@@ -66,7 +66,7 @@ class SavingsVaultIntegrationTests(unittest.IsolatedAsyncioTestCase):
         await savings.deposit_savings(101, 10_000)
         await savings.deposit_savings(202, 20_000)
         async with aiosqlite.connect(self.db_path) as db:
-            await db.execute("UPDATE treasury SET balance=1000 WHERE id=1")
+            await db.execute("UPDATE treasury SET balance=5000 WHERE id=1")
             await db.commit()
         first = await savings.accrue_monthly_interest(1000)
         second = await savings.accrue_monthly_interest(1000)
