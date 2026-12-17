@@ -341,17 +341,21 @@ class Careers(commands.Cog):
         app_commands.Choice(name="Advertir", value="warn"),
     ])
     async def staffdiscipline(
-        self, interaction: discord.Interaction, member: discord.Member,
+        self, interaction: discord.Interaction, member: discord.User,
         department: app_commands.Choice[str], action: app_commands.Choice[str], reason: str,
     ):
         if not OWNER_ID or interaction.user.id != OWNER_ID:
             await interaction.response.send_message("Apenas o proprietário configurado pode administrar vínculos profissionais.", ephemeral=True)
             return
-        await change_status(interaction.user.id, member.id, department.value, action.value, reason)
-        await interaction.response.send_message(
-            f"Registro profissional de {member.mention} atualizado: **{action.name}**. Motivo: {reason}",
-            ephemeral=True,
-        )
+        try:
+            await change_status(interaction.user.id, member.id, department.value, action.value, reason)
+            await interaction.response.send_message(
+                f"Registro profissional de {member.mention} atualizado: **{action.name}**. Motivo: {reason}",
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
 
 
 async def setup(bot: commands.Bot):
