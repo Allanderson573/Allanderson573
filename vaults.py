@@ -1,7 +1,7 @@
 """Cofres pessoais de Gringotes. Saldos ficam separados da conta bancária."""
 import uuid
 import aiosqlite
-from database import DB, ensure, GALEAO, fmt, assert_operation_allowed
+from database import DB, ensure, GALEAO, fmt, assert_operation_allowed, idempotency_lookup, idempotency_store
 
 VAULT_TYPES={
  "standard":{"title":"Cofre Padrão","security":"Fechadura encantada"},
@@ -29,7 +29,12 @@ async def open_vault(uid,name,vault_type):
     if not name or len(name)>32: raise ValueError("O nome do cofre deve ter entre 1 e 32 caracteres.")
     if vault_type not in VAULT_TYPES: raise ValueError("Tipo de cofre inválido.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db,idempotency_key,"vault_deposit",{"user_id":uid,"vault_id":vault_id,"amount":amount})
+        if replay is not None:
+            await db.rollback()
+            return int(replay["amount"])
+        await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT COUNT(*) FROM personal_vaults WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]>=MAX_VAULTS:
             await db.rollback(); raise ValueError("Cada cliente pode manter até três cofres.")
@@ -46,11 +51,16 @@ async def list_vaults(uid):
         cur=await db.execute("SELECT id,name,vault_type,balance,created_at FROM personal_vaults WHERE user_id=? ORDER BY id",(uid,))
         return await cur.fetchall()
 
-async def move_to_vault(uid,vault_id,amount,guild_id=None):
+async def move_to_vault(uid,vault_id,amount,guild_id=None,idempotency_key=None):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await init_vaults()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db,idempotency_key,"vault_withdraw",{"user_id":uid,"vault_id":vault_id,"amount":amount})
+        if replay is not None:
+            await db.rollback()
+            return int(replay["amount"])
+        await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount:
             await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
@@ -62,10 +72,12 @@ async def move_to_vault(uid,vault_id,amount,guild_id=None):
         event=uuid.uuid4().hex
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,"vault_deposit",amount,f"Depósito no cofre #{vault_id}"))
         await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[(f"vault:{event}",f"customer.bank.{uid}",amount,"debit",f"Depósito no cofre #{vault_id}",guild_id),(f"vault:{event}",f"customer.vault.{vault_id}",amount,"credit",f"Depósito no cofre #{vault_id}",guild_id)])
+        await idempotency_store(db,idempotency_key,"vault_deposit",{"user_id":uid,"vault_id":vault_id,"amount":amount},{"amount":amount})
+        await idempotency_store(db,idempotency_key,"vault_withdraw",{"user_id":uid,"vault_id":vault_id,"amount":amount},{"amount":amount})
         await db.commit()
     return amount
 
-async def withdraw_from_vault(uid,vault_id,amount,guild_id=None):
+async def withdraw_from_vault(uid,vault_id,amount,guild_id=None,idempotency_key=None):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await init_vaults()
     async with aiosqlite.connect(DB) as db:
