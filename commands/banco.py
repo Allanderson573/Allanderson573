@@ -515,8 +515,8 @@ class Banco(commands.Cog):
         lines = []
         for quest in rows:
             status = "Resgatada" if quest["claimed"] else ("Concluída — use /claimquest" if quest["completed"] else "Pendente")
-            lines.append(f"**{quest['title']}** — {quest['xp']} XP\\n{quest['description']}\\nEstado: {status}")
-        await interaction.response.send_message("🧭 **Quadro de Missões Diárias**\\n\\n" + "\\n\\n".join(lines), ephemeral=True)
+            lines.append(f"**{quest['title']}** — {quest['xp']} XP\n{quest['description']}\nEstado: {status}")
+        await interaction.response.send_message("🧭 **Quadro de Missões Diárias**\n\n" + "\n\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="claimquest", description="Resgate a experiência de uma missão concluída.")
     @app_commands.choices(quest=[
