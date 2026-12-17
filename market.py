@@ -68,6 +68,7 @@ async def list_listings(limit=15):
 
 async def buy_listing(buyer_id, listing_id):
     await init_market()
+    await init_taxes()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         await assert_operation_allowed(db,"market")
