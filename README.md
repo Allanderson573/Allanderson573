@@ -65,6 +65,10 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 
 As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel. O intervalo entre expedientes também é configurável por `CAREER_COOLDOWN_HOURS`.
 
+## Segurança de operações
+
+Depósitos, saques, transferências, empréstimos, pagamentos e ajustes usam o ID único da interação do Discord como chave de idempotência. Uma repetição da mesma interação não executa o débito ou crédito novamente.
+
 ## Empréstimos e auditoria
 
 O padrão é aprovar automaticamente solicitações de até 500 Galeões. Valores maiores ficam pendentes e só o proprietário global pode aprovar ou recusar com `/approveloan` ou `/rejectloan`; `/loanrequests` lista a fila. O relatório `/economyreport` mostra oferta monetária, empréstimos ativos e taxas acumuladas. `/auditlog` apresenta ajustes administrativos registrados.
