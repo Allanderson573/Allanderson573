@@ -4,13 +4,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import database, shop, market
+import database, shop, market, taxes
 
 class MarketTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/"market.db"
-        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path)]
+        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path),patch.object(taxes,"DB",self.path)]
         for p in self.patches:p.start()
         await database.init_db()
         await shop.init_shop()
@@ -52,6 +52,22 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await shop.get_inventory(601),[])
         await market.cancel_listing(601,listing["id"])
         self.assertEqual((await shop.get_inventory(601))[0][2],quantity)
+
+    async def test_market_tax_is_deducted_from_seller_and_credited_to_treasury(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO)
+        await taxes.configure_tax(900,"market",1000)
+        before=(await database.balances(601))[1]
+        result=await market.buy_listing(602,listing["id"])
+        after=(await database.balances(601))[1]
+        self.assertEqual(result["total"],database.GALEAO)
+        self.assertEqual(result["tax"],database.GALEAO//10)
+        self.assertEqual(result["seller_net"],database.GALEAO-result["tax"])
+        self.assertEqual(after-before,result["seller_net"])
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur=await db.execute("SELECT balance FROM treasury WHERE id=1")
+            self.assertEqual((await cur.fetchone())[0],result["tax"])
+        self.assertEqual(await database.ledger_integrity(),[])
 
     async def test_simultaneous_buyers_only_one_can_purchase_listing(self):
         await self.seed()
