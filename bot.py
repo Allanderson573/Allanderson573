@@ -14,6 +14,7 @@ from vaults import init_vaults
 from shop import init_shop
 from market import init_market
 from properties import init_properties
+from auctions import init_auctions, settle_expired_auctions
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -27,6 +28,7 @@ class GringotesBot(commands.Bot):
         await init_shop()
         await init_market()
         await init_properties()
+        await init_auctions()
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
@@ -78,11 +80,27 @@ async def before_savings_interest_scheduler():
     await bot.wait_until_ready()
 
 
+
+@tasks.loop(minutes=5)
+async def auction_settlement_scheduler():
+    try:
+        results = await settle_expired_auctions()
+        if results:
+            print(f"[Gringotes] Leilões liquidados automaticamente: {len(results)}.")
+    except Exception as exc:
+        print(f"[Gringotes] Falha na liquidação de leilões: {exc}")
+
+
+@auction_settlement_scheduler.before_loop
+async def before_auction_settlement_scheduler():
+    await bot.wait_until_ready()
+
+
 @bot.event
 async def on_ready():
     if not savings_interest_scheduler.is_running():
         savings_interest_scheduler.start()
-    if not credit_collection_scheduler.is_running():
+    if not auction_settlement_scheduler.is_running():\n        auction_settlement_scheduler.start()\n    if not credit_collection_scheduler.is_running():
         credit_collection_scheduler.start()
     print(f"Gringotes conectado como {bot.user}.")
 
