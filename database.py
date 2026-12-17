@@ -274,6 +274,7 @@ async def loan(uid, amount, interest):
     due = amount + (amount * interest + 99) // 100
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "credit")
         await ensure(db, uid)
         cur = await db.execute("SELECT 1 FROM loans WHERE user_id=? AND status='active'", (uid,))
         if await cur.fetchone():
@@ -297,6 +298,7 @@ async def pay_loan(uid, amount):
         raise ValueError("Valor inválido.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "credit")
         await ensure(db, uid)
         cur = await db.execute(
             "SELECT id,due FROM loans WHERE user_id=? AND status='active' ORDER BY id LIMIT 1",
