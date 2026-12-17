@@ -6,6 +6,7 @@ from discord.ext import commands
 from commands.banco import Banco
 from commands.careers import Careers
 from commands.rewards import Rewards
+from commands.maintenance import Maintenance
 
 
 class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
@@ -14,11 +15,12 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         await bot.add_cog(Banco(bot))
         await bot.add_cog(Careers(bot))
         await bot.add_cog(Rewards(bot))
+        await bot.add_cog(Maintenance(bot))
         names = {command.name for command in bot.tree.get_commands()}
         expected = {
             "balance", "deposit", "withdraw", "transfer", "loan", "repayloan",
             "statement", "loanrequests", "approveloan", "rejectloan",
-            "adjustbalance", "auditlog", "economyreport",
+            "adjustbalance", "auditlog", "economyreport", "backupdatabase",
             "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence",
             "rewards", "dailyreward", "weeklyreward", "monthlyreward",
         }
