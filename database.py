@@ -465,6 +465,40 @@ def fmt(value):
     return ", ".join(out)
 
 
+async def idempotency_lookup(db, key, operation, payload):
+    """Return a prior result for an identical request, or reject key reuse."""
+    if key is None:
+        return None
+    if not isinstance(key, str) or not key.strip() or len(key) > 128:
+        raise ValueError("Identificador da operação inválido.")
+    request_hash = hashlib.sha256(
+        json.dumps([operation, payload], sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    cur = await db.execute(
+        "SELECT operation,request_hash,result_json FROM idempotency_keys WHERE idempotency_key=?",
+        (key,),
+    )
+    previous = await cur.fetchone()
+    if previous is None:
+        return None
+    if previous[0] != operation or previous[1] != request_hash:
+        raise ValueError("Este identificador já foi utilizado em outra operação.")
+    return json.loads(previous[2])
+
+
+async def idempotency_store(db, key, operation, payload, result):
+    """Persist an idempotency result inside the caller's active transaction."""
+    if key is None:
+        return
+    request_hash = hashlib.sha256(
+        json.dumps([operation, payload], sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    await db.execute(
+        "INSERT INTO idempotency_keys(idempotency_key,operation,request_hash,result_json) VALUES(?,?,?,?)",
+        (key, operation, request_hash, json.dumps(result, sort_keys=True)),
+    )
+
+
 async def record_command_audit(user_id, guild_id, command_name, outcome, error_type=None):
     """Registra metadados mínimos de execução sem armazenar argumentos ou dados financeiros."""
     if not isinstance(user_id, int) or user_id <= 0:
