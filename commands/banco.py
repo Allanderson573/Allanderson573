@@ -10,6 +10,7 @@ from database import (
 from savings import savings_balance, deposit_savings, withdraw_savings
 from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
 from shop import list_shop, buy_item, get_inventory
+from market import list_listings, create_listing, buy_listing, cancel_listing
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -307,6 +308,68 @@ class Banco(commands.Cog):
             return
         lines = [f"**{name}** — {quantity} unidade(s) `{code}`" for code, name, quantity in rows]
         await interaction.response.send_message("🎒 **Inventário pessoal**\n" + "\n".join(lines), ephemeral=True)
+
+
+    @app_commands.command(name="marketplace", description="Consulte os anúncios do Mercado Bruxo de Gringotes.")
+    async def marketplace_command(self, interaction: discord.Interaction):
+        rows = await list_listings()
+        if not rows:
+            await interaction.response.send_message("O mercado está tranquilo. Ainda não há anúncios ativos.", ephemeral=True)
+            return
+        lines = [
+            f"**#{listing_id} — {name}** | {quantity} unidade(s) | {fmt(price)} cada | vendedor <@{seller}>"
+            for listing_id, seller, name, quantity, price in rows
+        ]
+        await interaction.response.send_message(
+            "🛍️ **Mercado Bruxo**\\n" + "\\n".join(lines) +
+            "\\n\\nUse /buylisting com o número do anúncio para concluir a compra.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="sellitem", description="Anuncie artigos do seu inventário no mercado.")
+    @app_commands.choices(item=[
+        app_commands.Choice(name="Permanent Ink", value="ink"),
+        app_commands.Choice(name="Eagle Quill", value="quill"),
+        app_commands.Choice(name="Potion Kit", value="potionkit"),
+        app_commands.Choice(name="Protection Amulet", value="safeguard"),
+        app_commands.Choice(name="Owl Post Stamps", value="owlpost"),
+    ])
+    async def sell_item_command(
+        self, interaction: discord.Interaction, item: app_commands.Choice[str],
+        quantity: app_commands.Range[int, 1, 20], price: str,
+    ):
+        try:
+            listing = await create_listing(interaction.user.id, item.value, quantity, parse_amount(price))
+            await interaction.response.send_message(
+                f"📜 Anúncio **#{listing['id']}** publicado: {listing['quantity']}x {listing['name']} "
+                f"por {fmt(listing['unit_price'])} cada. Os artigos ficaram reservados até venda ou cancelamento.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="buylisting", description="Compre um anúncio ativo do mercado.")
+    async def buy_listing_command(self, interaction: discord.Interaction, listingid: app_commands.Range[int, 1, 2147483647]):
+        try:
+            result = await buy_listing(interaction.user.id, listingid)
+            await interaction.response.send_message(
+                f"🤝 Compra concluída. Foram transferidas {result['quantity']} unidade(s) "
+                f"por {fmt(result['total'])}. O vendedor recebeu o pagamento.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="cancellisting", description="Retire seu anúncio e devolva os artigos ao inventário.")
+    async def cancel_listing_command(self, interaction: discord.Interaction, listingid: app_commands.Range[int, 1, 2147483647]):
+        try:
+            quantity = await cancel_listing(interaction.user.id, listingid)
+            await interaction.response.send_message(
+                f"🧾 Anúncio #{listingid} cancelado. {quantity} unidade(s) retornaram ao seu inventário.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
