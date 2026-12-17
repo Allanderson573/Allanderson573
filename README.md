@@ -98,4 +98,4 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite.
 
-**Estado de validação:** a integração contínua executou `compileall` e 25 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam teste de inicialização e sincronização em um servidor Discord de staging, teste real de restauração do backup e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
+**Estado de validação:** a integração contínua executou `compileall` e 26 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam teste de inicialização e sincronização em um servidor Discord de staging, teste real de restauração do backup e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
