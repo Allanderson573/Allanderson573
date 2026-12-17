@@ -28,6 +28,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/adjustbalance` — ajuste administrativo, restrito ao proprietário global configurado.
 - `/auditlog` — consulta os últimos ajustes financeiros (proprietário global).
 - `/economyreport` — relatório consolidado da economia global (proprietário global).
+- `/backupdatabase` — gera e disponibiliza um backup verificado (proprietário global).
 
 ### Carreiras
 - `/careers` — apresenta os três departamentos.
@@ -64,6 +65,10 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 ## Personalização dos painéis
 
 As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel. O intervalo entre expedientes também é configurável por `CAREER_COOLDOWN_HOURS`.
+
+## Backups e recuperação
+
+O bot cria um backup SQLite verificado ao ficar pronto e repete a operação a cada 24 horas. O padrão mantém 14 dias de cópias em `backups/`; o proprietário também pode solicitar uma cópia por `/backupdatabase`. O diretório é ignorado pelo Git. Antes de produção, a restauração deve ser testada em ambiente separado.
 
 ## Segurança de operações
 
