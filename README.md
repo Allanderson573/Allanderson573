@@ -24,6 +24,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/approveloan` — aprova uma solicitação (proprietário global).
 - `/rejectloan` — recusa uma solicitação (proprietário global).
 - `/repayloan` — paga empréstimo.
+- `/loanstatus` — consulta dívida ou solicitação atual.
 - `/statement` — consulta as últimas movimentações.
 - `/adjustbalance` — ajuste administrativo, restrito ao proprietário global configurado.
 - `/auditlog` — consulta os últimos ajustes financeiros (proprietário global).
