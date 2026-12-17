@@ -2,6 +2,7 @@
 import aiosqlite
 from database import DB, get_bank_controls, ledger_integrity
 from credit import treasury_balance
+from monitoring import database_health
 
 async def admin_overview():
     async with aiosqlite.connect(DB) as db:
@@ -19,6 +20,7 @@ async def admin_overview():
         balance_adjustments=(await cur.fetchone())[0]
         cur=await db.execute("SELECT COUNT(*) FROM control_audit")
         control_changes=(await cur.fetchone())[0]
+    health=await database_health()
     emergency,modules=await get_bank_controls()
     issues=await ledger_integrity()
     return {
@@ -26,7 +28,7 @@ async def admin_overview():
         "open_tickets":open_tickets,"legacy_loans":legacy_loans,
         "balance_adjustments":balance_adjustments,"control_changes":control_changes,
         "treasury":await treasury_balance(),"ledger_issues":len(issues),
-        "emergency":bool(emergency and emergency[0]),
+        "emergency":bool(emergency and emergency[0]),"database_health":health,
         "modules":modules,
     }
 
