@@ -19,6 +19,7 @@ from quests import daily_quests, claim_quest
 from helpdesk import CATEGORIES, open_ticket, my_tickets, pending_tickets, get_ticket, answer_ticket, close_ticket
 from adminpanel import admin_overview
 from prophet import daily_bulletin
+from monitoring import database_health
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -632,6 +633,22 @@ class Banco(commands.Cog):
             "**Departamentos:**\n"+"\n".join(modules)
         )
         await interaction.response.send_message(message[:1950],ephemeral=True)
+
+    @app_commands.command(name="healthcheck", description="Diretoria-Geral: verifique a saúde do banco de dados.")
+    async def health_check_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Verificação exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        data=await database_health()
+        state="Saudável" if data["healthy"] else "ATENÇÃO"
+        await interaction.response.send_message(
+            f"🩺 **Verificação de Gringotes — {state}**\n"
+            f"SQLite: **{data['sqlite_check']}**\n"
+            f"Contas: **{data['accounts']}** | Movimentações: **{data['transactions']}**\n"
+            f"Divergências contábeis: **{data['ledger_issues']}**\n"
+            f"Última movimentação: {data['last_transaction'] or 'Nenhuma'}",
+            ephemeral=True,
+        )
 
     @app_commands.command(name="prophet", description="Leia o boletim diário público de Gringotes.")
     async def prophet_command(self, interaction: discord.Interaction):
