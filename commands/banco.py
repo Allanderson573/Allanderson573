@@ -5,7 +5,7 @@ from discord.ext import commands
 
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
-    parse_amount, fmt
+    parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls
 )
 from savings import savings_balance, deposit_savings, withdraw_savings
 from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
@@ -299,6 +299,65 @@ class Banco(commands.Cog):
             )
         except ValueError as e:
             await i.response.send_message(str(e), ephemeral=True)
+
+
+    @app_commands.command(name="modulecontrol", description="Diretoria: ative ou coloque um departamento em manutenção.")
+    @app_commands.choices(module=[
+        app_commands.Choice(name="Banking", value="banking"),
+        app_commands.Choice(name="Transfers", value="transfers"),
+        app_commands.Choice(name="Savings", value="savings"),
+        app_commands.Choice(name="Credit", value="credit"),
+        app_commands.Choice(name="Rewards", value="rewards"),
+        app_commands.Choice(name="Jobs", value="jobs"),
+        app_commands.Choice(name="Vaults", value="vaults"),
+        app_commands.Choice(name="Treasury", value="treasury"),
+        app_commands.Choice(name="Administration", value="administration"),
+    ])
+    async def module_control_command(
+        self, interaction: discord.Interaction, module: app_commands.Choice[str],
+        enabled: bool, reason: str
+    ):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Controle exclusivo do Diretor-Geral.", ephemeral=True)
+            return
+        try:
+            old, new = await set_module_enabled(interaction.user.id, module.value, enabled, reason)
+            state = "reativado" if new else "colocado em manutenção"
+            await interaction.response.send_message(
+                f"🏦 Departamento **{module.name}** {state}. Alteração registrada na auditoria.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="emergencystop", description="Diretoria: ative ou desative a pausa geral de emergência.")
+    async def emergency_stop_command(self, interaction: discord.Interaction, enabled: bool, reason: str):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Controle exclusivo do Diretor-Geral.", ephemeral=True)
+            return
+        try:
+            old, new = await set_emergency_stop(interaction.user.id, enabled, reason)
+            message = "🚨 Pausa geral de emergência ATIVADA." if new else "A pausa geral de emergência foi desativada."
+            await interaction.response.send_message(
+                f"{message} Alteração registrada na auditoria.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="bankcontrols", description="Diretoria: consulte a manutenção e a pausa de emergência.")
+    async def bank_controls_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Consulta exclusiva do Diretor-Geral.", ephemeral=True)
+            return
+        emergency, modules = await get_bank_controls()
+        state = "ATIVADA" if emergency and emergency[0] else "desativada"
+        lines = [f"**Pausa geral:** {state}"]
+        for module, enabled, reason, updated_by, updated_at in modules:
+            status = "Ativo" if enabled else "Em manutenção"
+            suffix = f" — {reason}" if reason else ""
+            lines.append(f"**{module}**: {status}{suffix}")
+        await interaction.response.send_message("\\n".join(lines), ephemeral=True)
 
 
 async def setup(bot):
