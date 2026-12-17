@@ -2,12 +2,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import database, credit, adminpanel
+import database, credit, adminpanel, monitoring
 
 class AdminPanelTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.path=Path(self.tmp.name)/"admin.db"
-        self.patches=[patch.object(database,"DB",self.path),patch.object(credit,"DB",self.path),patch.object(adminpanel,"DB",self.path)]
+        self.patches=[patch.object(database,"DB",self.path),patch.object(credit,"DB",self.path),patch.object(adminpanel,"DB",self.path),patch.object(monitoring,"DB",self.path)]
         for p in self.patches:p.start()
         await database.init_db()
     async def asyncTearDown(self):
