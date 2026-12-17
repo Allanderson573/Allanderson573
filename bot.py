@@ -13,6 +13,7 @@ from economy import init_economy
 from vaults import init_vaults
 from shop import init_shop
 from market import init_market
+from properties import init_properties
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -25,6 +26,7 @@ class GringotesBot(commands.Bot):
         await init_vaults()
         await init_shop()
         await init_market()
+        await init_properties()
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
