@@ -7,8 +7,11 @@ import sqlite3
 import tempfile
 
 def _integrity(path):
-    with sqlite3.connect(f"file:{Path(path).resolve()}?mode=ro",uri=True) as db:
-        return db.execute("PRAGMA integrity_check").fetchone()[0]
+    try:
+        with sqlite3.connect(f"file:{Path(path).resolve()}?mode=ro",uri=True) as db:
+            return db.execute("PRAGMA integrity_check").fetchone()[0]
+    except sqlite3.DatabaseError:
+        return "corrupt"
 
 def restore_backup(backup_path,database_path):
     source=Path(backup_path).resolve()
