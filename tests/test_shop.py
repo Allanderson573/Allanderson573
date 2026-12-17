@@ -69,5 +69,16 @@ class ShopTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await database.ledger_integrity(), [])
 
 
+    async def test_replayed_shop_interaction_does_not_buy_twice(self):
+        await database.balances(505)
+        await database.move(505, 3 * database.GALEAO, "bank", "wallet", "withdraw")
+        first = await shop.buy_item(505, "quill", 1, idempotency_key="shop:interaction:1")
+        replay = await shop.buy_item(505, "quill", 1, idempotency_key="shop:interaction:1")
+        self.assertEqual(first, replay)
+        inventory = await shop.get_inventory(505)
+        self.assertEqual(inventory[0][2], 1)
+        self.assertEqual(await database.ledger_integrity(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
