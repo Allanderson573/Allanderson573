@@ -146,3 +146,11 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - As taxas começam em **0%**, portanto não alteram os valores atuais até decisão explícita da Diretoria.
 - A cobrança é calculada sobre o valor bruto da venda, descontada do vendedor e creditada à Tesouraria no mesmo evento contábil. Comprador continua pagando o valor anunciado/lance.
 - Toda alteração fica auditada e só vale para transações futuras; não existe cobrança retroativa.
+
+### Hospedagem com Docker
+- O repositório inclui `Dockerfile` e `docker-compose.yml`, com usuário sem privilégios, reinicialização automática, volumes persistentes e verificação de saúde do SQLite.
+- Configure `.env` com `DISCORD_TOKEN` e `GUILD_ID`; nunca publique esse arquivo.
+- Inicie com `docker compose up -d --build` e acompanhe com `docker compose logs -f gringotes`.
+- Os volumes `gringotes-data` e `gringotes-backups` preservam dados entre atualizações do container. `docker compose down -v` apaga esses volumes e deve ser evitado.
+- Para funcionamento 24/7, escolha uma hospedagem que mantenha containers ativos e volumes persistentes. Planos gratuitos podem suspender serviços; o repositório não consegue garantir disponibilidade do provedor.
+- O deploy ainda não foi executado. É necessário configurar o token e escolher/autorizar a hospedagem.
