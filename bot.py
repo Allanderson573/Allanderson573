@@ -21,7 +21,8 @@ class GringotesBot(commands.Bot):
     async def setup_hook(self):
         await init_db()
         await init_economy()
-        await init_vaults()\n        await init_shop()
+        await init_vaults()
+        await init_shop()
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
