@@ -324,7 +324,11 @@ async def apply_absence_discipline(now: datetime | None = None):
 class Careers(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.absence_monitor.start()
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        if not self.absence_monitor.is_running():
+            self.absence_monitor.start()
 
     def cog_unload(self):
         self.absence_monitor.cancel()
