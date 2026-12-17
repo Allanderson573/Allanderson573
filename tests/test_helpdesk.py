@@ -28,6 +28,13 @@ class HelpdeskTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await helpdesk.my_tickets(1201))[0][4],"Os duendes verificaram seu registro e orientam consultar /statement.")
         await helpdesk.close_ticket(tid,1201)
         self.assertEqual((await helpdesk.get_ticket(tid))[5],"closed")
+    async def test_service_layer_rejects_non_director_staff_actions(self):
+        ticket=await helpdesk.open_ticket(1206,"account","Revisão de cadastro","Preciso de ajuda para entender meu cadastro bancário.")
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await helpdesk.answer_ticket(ticket,901,"Tentativa de resposta sem autorização da Diretoria.")
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await helpdesk.close_ticket(ticket,901,owner_only=True)
+
     async def test_open_ticket_limit_and_maintenance_guard(self):
         for n in range(3):
             await helpdesk.open_ticket(1203,"other",f"Assunto {n}","Preciso de orientação sobre os serviços bancários.")
