@@ -154,7 +154,7 @@ async def settle_auction(auction_id,guild_id=None):
         ]
         if tax:
             entries.append((event,"treasury.reserve",tax,"credit",f"Imposto mágico do leilão #{auction_id}"))
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",entries)
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[(event,code,amount,direction,description,guild_id) for event,code,amount,direction,description in entries])
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller,"auction_sale",seller_net,f"Leilão #{auction_id}"))
         if tax:
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller,"imposto_magico",tax,f"Tributo do leilão #{auction_id}"))
