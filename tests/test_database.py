@@ -60,6 +60,18 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
             event_id = (await cur.fetchone())[0]
         self.assertEqual(await self.ledger_totals(event_id), {"credit": 1050, "debit": 1050})
 
+    async def test_ledger_integrity_detects_unbalanced_events(self):
+        await database.balances(108)
+        self.assertEqual(await database.ledger_integrity(), [])
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+                ("broken-event", "test.account", 10, "debit", "Lançamento de teste"),
+            )
+            await db.commit()
+        issues = await database.ledger_integrity()
+        self.assertEqual(issues, [("broken-event", 10, 0)])
+
     async def test_transfer_rejects_invalid_fee_rate(self):
         await database.balances(106)
         await database.balances(107)
