@@ -23,10 +23,13 @@ class ProtectedModuleTests(unittest.IsolatedAsyncioTestCase):
         ]
         for item in self.patches:
             item.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db()
         await database.balances(701)
 
     async def asyncTearDown(self):
+        self.env_patch.stop()
         for item in reversed(self.patches):
             item.stop()
         self.tempdir.cleanup()
