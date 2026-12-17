@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from database import DB, GALEAO, fmt
+from database import DB, GALEAO, ensure as ensure_account, fmt
 
 DAILY_REWARD = int(os.getenv("DAILY_REWARD_GALLEONS", "7"))
 WEEKLY_REWARD = int(os.getenv("WEEKLY_REWARD_GALLEONS", "30"))
@@ -67,10 +67,7 @@ async def claim_reward(user_id: int, reward_type: str) -> dict:
 
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        await db.execute(
-            "INSERT OR IGNORE INTO accounts(user_id, bank) VALUES(?, ?)",
-            (user_id, 100 * GALEAO),
-        )
+        await ensure_account(db, user_id)
 
         cur = await db.execute(
             "SELECT 1 FROM reward_claims WHERE user_id=? AND reward_type=? AND period_key=?",
@@ -81,11 +78,6 @@ async def claim_reward(user_id: int, reward_type: str) -> dict:
             raise ValueError("Esta recompensa já foi resgatada no período atual.")
 
         if reward_type == "weekly":
-            cur = await db.execute(
-                "SELECT COUNT(*) FROM reward_claims WHERE user_id=? AND reward_type='daily' "
-                "AND period_key BETWEEN ? AND ?",
-                (user_id, f"{day_key[:4]}-01-01", day_key),
-            )
             # Use the actual ISO week boundary rather than a rolling seven-day window.
             iso = datetime.now(timezone.utc).isocalendar()
             monday = datetime.fromisocalendar(iso.year, iso.week, 1).date().isoformat()
