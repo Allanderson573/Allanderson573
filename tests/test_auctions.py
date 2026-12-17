@@ -2,12 +2,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import database, shop, auctions
+import database, shop, auctions, taxes
 
 class AuctionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"auction.db"
-        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(auctions,"DB",self.path)]
+        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(auctions,"DB",self.path),patch.object(taxes,"DB",self.path)]
         for p in self.patches:p.start()
         await database.init_db();await shop.init_shop();await auctions.init_auctions()
     async def asyncTearDown(self):
@@ -48,6 +48,22 @@ class AuctionTests(unittest.IsolatedAsyncioTestCase):
         result=await auctions.settle_auction(auction["id"])
         self.assertEqual(result["status"],"no_bids")
         self.assertEqual((await shop.get_inventory(1001))[0][2],1)
+
+    async def test_auction_tax_is_deducted_from_seller_and_credited_to_treasury(self):
+        await self.seed()
+        auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1)
+        await auctions.place_bid(1002,auction["id"],2*database.GALEAO)
+        await taxes.configure_tax(900,"auction",1000)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            await db.execute("UPDATE auctions SET ends_at='2000-01-01T00:00:00+00:00' WHERE id=?",(auction["id"],));await db.commit()
+        result=await auctions.settle_auction(auction["id"])
+        self.assertEqual(result["gross_amount"],2*database.GALEAO)
+        self.assertEqual(result["tax"],(2*database.GALEAO)//10)
+        self.assertEqual(result["amount"],result["gross_amount"]-result["tax"])
+        self.assertEqual(await database.ledger_integrity(),[])
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur=await db.execute("SELECT balance FROM treasury WHERE id=1")
+            self.assertEqual((await cur.fetchone())[0],result["tax"])
 
     async def test_seller_cannot_bid_and_bids_must_increase(self):
         await self.seed()
