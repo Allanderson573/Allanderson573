@@ -81,9 +81,9 @@ async def request_credit(uid,amount,count=3,guild_id=None):
             await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(amount,uid))
             await db.execute("UPDATE credit_contracts SET approved_at=? WHERE id=?",(datetime.now(timezone.utc).isoformat(),cid))
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'emprestimo_liberado',amount,f"Contrato #{cid}; total {total} Nuques"))
-            await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
-                (f"credit:{rid}","treasury.loan_reserve",amount,"debit","Liberação automática de crédito"),
-                (f"credit:{rid}",f"customer.wallet.{uid}",amount,"credit","Crédito liberado ao cliente"),
+            await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[
+                (f"credit:{rid}","treasury.loan_reserve",amount,"debit","Liberação automática de crédito",guild_id),
+                (f"credit:{rid}",f"customer.wallet.{uid}",amount,"credit","Crédito liberado ao cliente",guild_id),
             ])
             await _parts(db,cid,total,count)
         await db.commit()
@@ -95,7 +95,7 @@ async def pending_credit():
         cur=await db.execute("SELECT id,user_id,principal,total_due,installment_count,requested_at FROM credit_contracts WHERE status='pending' ORDER BY id")
         return await cur.fetchall()
 
-async def decide_credit(cid,director,approve):
+async def decide_credit(cid,director,approve,guild_id=None):
     await init_credit_schema()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
@@ -115,9 +115,9 @@ async def decide_credit(cid,director,approve):
         await db.execute("UPDATE credit_contracts SET status='active',approved_by=?,approved_at=? WHERE id=?",
                          (director,datetime.now(timezone.utc).isoformat(),cid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'emprestimo_liberado',principal,f"Contrato #{cid}; total {total} Nuques"))
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
-            (f"credit:{rid}","treasury.loan_reserve",principal,"debit","Crédito aprovado pela Diretoria"),
-            (f"credit:{rid}",f"customer.wallet.{uid}",principal,"credit","Crédito liberado ao cliente"),
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[
+            (f"credit:{rid}","treasury.loan_reserve",principal,"debit","Crédito aprovado pela Diretoria",guild_id),
+            (f"credit:{rid}",f"customer.wallet.{uid}",principal,"credit","Crédito liberado ao cliente",guild_id),
         ])
         await _parts(db,cid,total,count); await db.commit()
         return {"approved":True,"user":uid,"principal":principal,"total":total}
@@ -190,9 +190,9 @@ async def pay_credit(uid,amount,guild_id=None):
         await db.execute("UPDATE credit_contracts SET remaining=?,status=? WHERE id=?",(rem,status,cid))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(uid,'pagamento_credito',amount,f"Contrato #{cid}; restante {rem} Nuques"))
         event_id=f"credit-payment:{uuid.uuid4().hex}"
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
-            (event_id,f"customer.wallet.{uid}",amount,"debit","Pagamento de contrato de crédito"),
-            (event_id,"treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito"),
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[
+            (event_id,f"customer.wallet.{uid}",amount,"debit","Pagamento de contrato de crédito",guild_id),
+            (event_id,"treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito",guild_id),
         ])
         await db.commit()
     return rem
