@@ -113,6 +113,30 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
         issues = await database.ledger_integrity()
         self.assertEqual(issues, [("broken-event", 10, 0)])
 
+    async def test_transfer_is_idempotent_for_same_interaction(self):
+        await database.balances(130)
+        await database.balances(131)
+        first = await database.transfer(130, 131, 1000, 5, idempotency_key="discord:interaction:1", guild_id=555)
+        repeated = await database.transfer(130, 131, 1000, 5, idempotency_key="discord:interaction:1", guild_id=555)
+        self.assertEqual(first, repeated)
+        sender, _ = await database.balances(130)
+        recipient, _ = await database.balances(131)
+        self.assertEqual(sender, 100 * database.GALEAO - 1050)
+        self.assertEqual(recipient, 100 * database.GALEAO + 1000)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute("SELECT COUNT(*) FROM transactions WHERE user_id=130 AND kind='transferencia_enviada'")
+            self.assertEqual((await cur.fetchone())[0], 1)
+            cur = await db.execute("SELECT DISTINCT guild_id FROM ledger_entries WHERE description='Transferência enviada'")
+            self.assertEqual((await cur.fetchone())[0], 555)
+
+    async def test_idempotency_key_cannot_be_reused_for_different_transfer(self):
+        await database.balances(132)
+        await database.balances(133)
+        await database.balances(134)
+        await database.transfer(132, 133, 100, 5, idempotency_key="discord:interaction:2")
+        with self.assertRaises(ValueError):
+            await database.transfer(132, 134, 100, 5, idempotency_key="discord:interaction:2")
+
     async def test_transfer_rejects_invalid_fee_rate(self):
         await database.balances(106)
         await database.balances(107)
