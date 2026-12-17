@@ -24,7 +24,7 @@ class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("modulecontrol", names)
             self.assertIn("emergencystop", names)
             self.assertIn("bankcontrols", names)
-            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet","healthcheck","createevent","events","joinevent","leaveevent","closeevent","reviewtrade","reputation","taxconfig","taxstatus","issuecard","mycard","lockcard","unlockcard","cardlimit","cardbuy"):
+            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet","healthcheck","createevent","events","joinevent","leaveevent","closeevent","reviewtrade","reputation","taxconfig","taxstatus","issuecard","mycard","lockcard","unlockcard","cardlimit","cardbuy","insuranceconfig","insuranceinfo","insureproperty","mypolicies","fileclaim","pendingclaims","decideclaim"):
                 self.assertIn(required,names)
             module_control=next(command for command in registered if command.name=="modulecontrol")
             module_parameter=next(parameter for parameter in module_control.parameters if parameter.name=="module")
@@ -33,6 +33,7 @@ class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("reputation",[choice.value for choice in module_parameter.choices])
             self.assertIn("taxes",[choice.value for choice in module_parameter.choices])
             self.assertIn("cards",[choice.value for choice in module_parameter.choices])
+            self.assertIn("insurance",[choice.value for choice in module_parameter.choices])
         finally:
             await bot.close()
 
