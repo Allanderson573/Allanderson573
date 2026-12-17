@@ -39,6 +39,25 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         recipient_bank, _ = await database.balances(recipient)
         self.assertEqual(recipient_bank, 160 * database.GALEAO)
 
+    async def test_same_interaction_key_cannot_repeat_transfer(self):
+        sender, recipient = 1011, 1012
+        await database.balances(sender)
+        await database.transfer(sender, recipient, 10 * database.GALEAO, 5, "discord:interaction:abc")
+        with self.assertRaisesRegex(ValueError, "já foi processada"):
+            await database.transfer(sender, recipient, 10 * database.GALEAO, 5, "discord:interaction:abc")
+        bank, _ = await database.balances(sender)
+        self.assertEqual(bank, 89 * database.GALEAO)
+
+    async def test_same_interaction_key_cannot_repeat_wallet_move(self):
+        user = 1013
+        await database.balances(user)
+        await database.move(user, 10 * database.GALEAO, "bank", "wallet", "withdraw", "discord:interaction:def")
+        with self.assertRaisesRegex(ValueError, "já foi processada"):
+            await database.move(user, 10 * database.GALEAO, "bank", "wallet", "withdraw", "discord:interaction:def")
+        bank, wallet = await database.balances(user)
+        self.assertEqual(bank, 90 * database.GALEAO)
+        self.assertEqual(wallet, 10 * database.GALEAO)
+
     async def test_transfer_rejects_self_and_invalid_fee(self):
         with self.assertRaises(ValueError):
             await database.transfer(5, 5, 1, 5)
