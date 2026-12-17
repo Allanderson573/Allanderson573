@@ -288,3 +288,8 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 - Docker Compose com reinicialização automática, volumes persistentes separados para dados e backups, e healthcheck do SQLite.
 - Caminho do banco configurável por `DATABASE_PATH`.
 - O deploy permanece pendente de token Discord, escolha de provedor com armazenamento persistente e autorização do proprietário.
+
+## Recuperação de dados
+- Utilitário offline `restore_backup.py` valida a integridade do backup antes de restaurar.
+- Preserva uma cópia do banco atual e substitui o destino de forma atômica.
+- A restauração exige o bot parado e confirmação explícita no terminal.
