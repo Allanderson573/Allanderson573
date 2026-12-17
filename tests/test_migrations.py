@@ -8,7 +8,7 @@ import database
 
 
 class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_legacy_loan_table_receives_new_columns(self):
+    async def test_legacy_tables_receive_additive_columns(self):
         with tempfile.TemporaryDirectory() as directory:
             database.DB = Path(directory) / "legacy.db"
             async with aiosqlite.connect(database.DB) as db:
@@ -24,10 +24,14 @@ class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
                 await db.commit()
             await database.init_db()
             async with aiosqlite.connect(database.DB) as db:
-                columns = {row[1] for row in await (await db.execute("PRAGMA table_info(loans)")).fetchall()}
-            self.assertIn("approved_by", columns)
-            self.assertIn("due_at", columns)
-                transaction_columns = {row[1] for row in await (await db.execute("PRAGMA table_info(transactions)")).fetchall()}
+                loan_columns = {
+                    row[1] for row in await (await db.execute("PRAGMA table_info(loans)")).fetchall()
+                }
+                transaction_columns = {
+                    row[1] for row in await (await db.execute("PRAGMA table_info(transactions)")).fetchall()
+                }
+            self.assertIn("approved_by", loan_columns)
+            self.assertIn("due_at", loan_columns)
             self.assertIn("operation_key", transaction_columns)
 
 
