@@ -76,4 +76,14 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sum(isinstance(x,ValueError) for x in results),1)
         self.assertEqual(await database.ledger_integrity(),[])
 
+    async def test_market_purchase_ledger_records_originating_guild(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO)
+        await market.buy_listing(602,listing["id"],guild_id=778)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur=await db.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id=778 AND description LIKE '%anúncio%'")
+            self.assertEqual((await cur.fetchone())[0],2)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+
 if __name__=="__main__":unittest.main()
