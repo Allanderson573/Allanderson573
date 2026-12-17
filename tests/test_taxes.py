@@ -31,4 +31,8 @@ class MagicalTaxTests(unittest.IsolatedAsyncioTestCase):
         await database.set_module_enabled(900,"taxes",False,"Revisão fiscal")
         with self.assertRaisesRegex(ValueError,"manutenção"):
             await taxes.configure_tax(900,"auction",500)
+    async def test_tax_configuration_is_restricted_to_configured_director(self):
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await taxes.configure_tax(901,"market",100)
+
 if __name__=="__main__":unittest.main()
