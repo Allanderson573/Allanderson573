@@ -12,6 +12,7 @@ from credit import request_credit, pay_credit, credit_limit, credit_statement, p
 from shop import list_shop, buy_item, get_inventory
 from market import list_listings, create_listing, buy_listing, cancel_listing
 from properties import list_properties, buy_property, my_properties
+from rankings import get_net_worth, get_richest
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -400,6 +401,25 @@ class Banco(commands.Cog):
             return
         lines = [f"**{name}** — aquisição por {fmt(price)} em {date}" for code,name,price,date in rows]
         await interaction.response.send_message("📜 **Escrituras registradas**\\n" + "\\n".join(lines), ephemeral=True)
+
+
+    @app_commands.command(name="richest", description="Consulte a classificação dos maiores patrimônios de Gringotes.")
+    async def richest_command(self, interaction: discord.Interaction):
+        rows = await get_richest(10)
+        if not rows:
+            await interaction.response.send_message("Ainda não há patrimônios registrados.", ephemeral=True)
+            return
+        lines = [f"**{index}.** <@{uid}> — {fmt(total)}" for index,(uid,total) in enumerate(rows,1)]
+        await interaction.response.send_message("🏆 **Os Maiores Patrimônios de Gringotes**\\n" + "\\n".join(lines))
+
+    @app_commands.command(name="networth", description="Consulte o valor total dos seus bens registrados.")
+    async def networth_command(self, interaction: discord.Interaction):
+        total = await get_net_worth(interaction.user.id)
+        await interaction.response.send_message(
+            f"💎 Seu patrimônio registrado em Gringotes é de **{fmt(total)}**. "
+            "O cálculo inclui banco, carteira, poupança, cofres e valor de aquisição das propriedades.",
+            ephemeral=True,
+        )
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
