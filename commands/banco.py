@@ -91,7 +91,7 @@ class Banco(commands.Cog):
             if recipient.bot:
                 raise ValueError("Contas de bots não podem receber transferências.")
             amount = parse_amount(amount)
-            fee = await transfer(i.user.id, recipient.id, amount, FEE)
+            fee = await transfer(i.user.id, recipient.id, amount, FEE, idempotency_key=str(i.id), guild_id=i.guild_id)
             await i.response.send_message(
                 f"**🏦 BANCO DE GRINGOTES — COMPROVANTE DE TRANSFERÊNCIA**\n"
                 f"Os duendes confirmam que a ordem foi registrada no livro-razão global.\n\n"
