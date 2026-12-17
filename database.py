@@ -64,6 +64,9 @@ async def init_db():
             await db.execute("ALTER TABLE loans ADD COLUMN approved_by INTEGER")
         if "due_at" not in columns:
             await db.execute("ALTER TABLE loans ADD COLUMN due_at TEXT")
+        if "requested_at" not in columns:
+            await db.execute("ALTER TABLE loans ADD COLUMN requested_at TEXT")
+            await db.execute("UPDATE loans SET requested_at=CURRENT_TIMESTAMP WHERE requested_at IS NULL")
         await db.commit()
 
 
