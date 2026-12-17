@@ -74,19 +74,32 @@ class Banco(commands.Cog):
         except ValueError as e:
             await i.response.send_message(str(e), ephemeral=True)
 
-    @app_commands.command(name="transfer", description="Envie Galeões a outro cliente de Gringotes.")
-    async def transferir(self, i: discord.Interaction, recipient: discord.Member, amount: str):
+    @app_commands.command(name="transfer", description="Envie Galeões a qualquer cliente global de Gringotes.")
+    async def transferir(self, i: discord.Interaction, recipient_id: str, amount: str):
         try:
+            raw_id = recipient_id.strip().replace("<@", "").replace(">", "").replace("!", "")
+            if not raw_id.isdigit():
+                raise ValueError("Informe o ID Discord do destinatário ou mencione o usuário.")
+            recipient = await self.bot.fetch_user(int(raw_id))
+            if recipient.bot:
+                raise ValueError("Contas de bots não podem receber transferências.")
             amount = parse_amount(amount)
             fee = await transfer(i.user.id, recipient.id, amount, FEE)
             await i.response.send_message(
-                f"Transferência concluída para {recipient.mention}.\n"
-                f"Valor enviado: **{fmt(amount)}**\n"
-                f"Tarifa de Gringotes (5%): **{fmt(fee)}**",
+                f"**🏦 BANCO DE GRINGOTES — COMPROVANTE DE TRANSFERÊNCIA**\n"
+                f"Os duendes confirmam que a ordem foi registrada no livro-razão global.\n\n"
+                f"> **Titular:** {i.user.mention}\n"
+                f"> **Beneficiário:** {recipient.mention}\n"
+                f"> **Valor enviado:** {fmt(amount)}\n"
+                f"> **Tarifa bancária:** {fmt(fee)}\n"
+                f"> **Total debitado:** {fmt(amount + fee)}\n"
+                f"> **Estado:** Concluída",
                 ephemeral=True
             )
-        except ValueError as e:
-            await i.response.send_message(str(e), ephemeral=True)
+        except discord.NotFound:
+            await i.response.send_message("Não foi possível localizar esse usuário no Discord. Confira o ID informado.", ephemeral=True)
+        except (ValueError, discord.HTTPException) as e:
+            await i.response.send_message(str(e) or "Não foi possível validar o destinatário.", ephemeral=True)
 
     @app_commands.command(name="savings", description="Consulte seu saldo e as condições da poupança.")
     async def poupanca(self, i: discord.Interaction):
