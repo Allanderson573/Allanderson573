@@ -16,6 +16,7 @@ DEFAULT_RATE_BPS = int(os.getenv('SAVINGS_RATE_BPS', '100'))  # 1,00% ao mês po
 
 async def savings_balance(user_id: int) -> int:
     async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
         await ensure(db, user_id)
         await db.execute(
             "INSERT OR IGNORE INTO savings_accounts(user_id,balance) VALUES(?,0)",
