@@ -39,10 +39,6 @@ async def issue_card(user_id):
     last4=token[-4:].upper()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        replay=await idempotency_lookup(db,idempotency_key,"card_purchase",{"user_id":user_id,"item_code":item_code,"quantity":quantity})
-        if replay is not None:
-            await db.rollback()
-            return replay
         await assert_operation_allowed(db,"cards")
         await ensure(db,user_id)
         cur=await db.execute("SELECT last4,status,daily_limit FROM virtual_cards WHERE user_id=?",(user_id,))
@@ -95,6 +91,10 @@ async def pay_with_card(user_id,item_code,quantity=1,guild_id=None,idempotency_k
     await init_cards()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"card_purchase",{"user_id":user_id,"item_code":item_code,"quantity":quantity})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"cards")
         await assert_operation_allowed(db,"shop")
         cur=await db.execute("SELECT status,daily_limit FROM virtual_cards WHERE user_id=?",(user_id,))
