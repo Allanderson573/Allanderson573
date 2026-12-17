@@ -284,6 +284,42 @@ async def adjust(admin, target, account, delta, reason):
         await db.commit()
 
 
+async def audit_history(limit=20):
+    safe_limit = max(1, min(int(limit), 50))
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            "SELECT admin_id,target_id,account,delta,reason,created_at "
+            "FROM audit ORDER BY id DESC LIMIT ?",
+            (safe_limit,),
+        )
+        return await cur.fetchall()
+
+
+async def economy_report():
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            "SELECT COUNT(*),COALESCE(SUM(bank),0),COALESCE(SUM(wallet),0) FROM accounts"
+        )
+        accounts, bank_total, wallet_total = await cur.fetchone()
+        cur = await db.execute(
+            "SELECT COUNT(*),COALESCE(SUM(due),0) FROM loans WHERE status='active'"
+        )
+        active_loans, outstanding = await cur.fetchone()
+        cur = await db.execute(
+            "SELECT COALESCE(SUM(fee),0) FROM transactions WHERE kind='transferencia_enviada'"
+        )
+        fees = (await cur.fetchone())[0]
+        return {
+            "accounts": accounts,
+            "bank_total": bank_total,
+            "wallet_total": wallet_total,
+            "money_supply": bank_total + wallet_total,
+            "active_loans": active_loans,
+            "outstanding_debt": outstanding,
+            "transfer_fees": fees,
+        }
+
+
 def _validate_amount(amount):
     if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0 or amount > MAX_MONEY:
         raise ValueError("Informe um valor positivo dentro do limite permitido.")
