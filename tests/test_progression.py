@@ -2,12 +2,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import database, economy, shop, vaults, properties, progression
+import database, economy, shop, vaults, properties, progression, quests
 
 class ProgressionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"progress.db"
-        self.patches=[patch.object(database,"DB",self.path),patch.object(economy,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(vaults,"DB",self.path),patch.object(properties,"DB",self.path),patch.object(progression,"DB",self.path)]
+        self.patches=[patch.object(database,"DB",self.path),patch.object(economy,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(vaults,"DB",self.path),patch.object(properties,"DB",self.path),patch.object(progression,"DB",self.path),patch.object(quests,"DB",self.path)]
         for p in self.patches:p.start()
         await database.init_db();await economy.init_economy();await shop.init_shop();await vaults.init_vaults();await properties.init_properties()
     async def asyncTearDown(self):
