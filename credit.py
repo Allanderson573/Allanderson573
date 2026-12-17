@@ -133,14 +133,26 @@ async def apply_overdue_fines():
     await init_credit_schema(); now=datetime.now(timezone.utc).isoformat()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        cur=await db.execute("""SELECT i.id,i.amount FROM credit_installments i JOIN credit_contracts c ON c.id=i.contract_id
+        cur=await db.execute("""SELECT i.id,i.amount,c.user_id FROM credit_installments i JOIN credit_contracts c ON c.id=i.contract_id
           WHERE i.status!='paid' AND i.penalty_applied=0 AND i.due_at<? AND c.status IN ('active','overdue')""",(now,))
         rows=await cur.fetchall()
-        for iid,amount in rows:
+        for iid,amount,uid in rows:
             fine=(amount*FINE+99)//100
-            await db.execute("UPDATE credit_installments SET late_fee=?,penalty_applied=1 WHERE id=?",(fine,iid))
+            await db.execute("UPDATE credit_installments SET late_fee=?,penalty_applied=1 WHERE id=? AND penalty_applied=0",(fine,iid))
             await db.execute("UPDATE credit_contracts SET remaining=remaining+? WHERE id=(SELECT contract_id FROM credit_installments WHERE id=?)",(fine,iid))
             await db.execute("UPDATE credit_contracts SET status='overdue' WHERE id=(SELECT contract_id FROM credit_installments WHERE id=?)",(iid,))
+            await db.execute(
+                "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
+                (uid,"multa_credito",fine,f"Multa única de 5% aplicada à parcela #{iid}")
+            )
+            event_id=f"credit-fine:{iid}"
+            await db.executemany(
+                "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+                [
+                    (event_id,f"credit.fines_receivable.{uid}",fine,"debit","Multa por parcela vencida"),
+                    (event_id,"credit.fines_assessed",fine,"credit","Multa por parcela vencida"),
+                ]
+            )
         await db.commit()
     return len(rows)
 
