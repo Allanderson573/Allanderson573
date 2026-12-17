@@ -39,6 +39,32 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
             cur = await db.execute("SELECT account_code FROM ledger_entries WHERE event_id='initial:101' AND direction='credit'")
             self.assertEqual((await cur.fetchone())[0], "customer.bank.101")
 
+    async def test_concurrent_account_opening_issues_initial_balance_once(self):
+        results = await asyncio.gather(*(database.balances(120) for _ in range(12)))
+        self.assertTrue(all(result == (100 * database.GALEAO, 0) for result in results))
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT COUNT(*) FROM ledger_entries WHERE event_id='initial:120'"
+            )
+            self.assertEqual((await cur.fetchone())[0], 2)
+            cur = await db.execute(
+                "SELECT COUNT(*) FROM transactions WHERE user_id=120 AND kind='bonus_inicial'"
+            )
+            self.assertEqual((await cur.fetchone())[0], 1)
+
+    async def test_ledger_entries_are_immutable(self):
+        await database.balances(121)
+        async with aiosqlite.connect(self.db_path) as db:
+            with self.assertRaises(aiosqlite.DatabaseError):
+                await db.execute("UPDATE ledger_entries SET description='alterado' WHERE event_id='initial:121'")
+            with self.assertRaises(aiosqlite.DatabaseError):
+                await db.execute("DELETE FROM ledger_entries WHERE event_id='initial:121'")
+            with self.assertRaises(aiosqlite.DatabaseError):
+                await db.execute(
+                    "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+                    ("invalid", "test.account", 0, "debit", "valor inválido"),
+                )
+
     async def test_internal_move_has_balanced_ledger(self):
         await database.balances(102)
         await database.move(102, 500, "bank", "wallet", "withdraw")
