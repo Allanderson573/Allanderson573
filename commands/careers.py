@@ -135,7 +135,7 @@ async def do_work(user_id: int, department: str):
             (user_id, "career_salary", salary, f"{department}: {task}"),
         )
         await db.execute(
-            "UPDATE careers SET xp=xp+?,completed=completed+1,last_work_at=?,"
+            "UPDATE careers SET xp=xp+?,completed=completed+1,performance=MIN(100,performance+1),last_work_at=?,"
             "updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
             (xp_gain, stamp, user_id, department),
         )
