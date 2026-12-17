@@ -59,6 +59,18 @@ class EconomyLedgerTests(unittest.IsolatedAsyncioTestCase):
             cur = await db.execute("SELECT COUNT(*) FROM daily_claims WHERE user_id=303")
             self.assertEqual((await cur.fetchone())[0], 1)
 
+    async def test_rewards_and_payroll_record_originating_guild(self):
+        await economy.daily_reward(304, guild_id=780)
+        await economy.choose_job(305, "auror")
+        await economy.work_shift(305, guild_id=780)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT COUNT(*) FROM ledger_entries WHERE guild_id=780 AND description IN "
+                "('Recompensa diária','Salário: Auror')"
+            )
+            self.assertEqual((await cur.fetchone())[0], 4)
+        self.assertEqual(await database.ledger_integrity(), [])
+
     async def test_salary_is_double_entry(self):
         await economy.choose_job(302, "auror")
         await economy.work_shift(302)
