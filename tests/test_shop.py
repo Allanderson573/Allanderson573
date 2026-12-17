@@ -59,5 +59,15 @@ class ShopTests(unittest.IsolatedAsyncioTestCase):
             await shop.buy_item(503, "quill", 1)
         self.assertEqual(await shop.get_inventory(503), [])
 
+    async def test_purchase_ledger_records_originating_guild(self):
+        await database.balances(504)
+        await database.move(504, 2 * database.GALEAO, "bank", "wallet", "withdraw")
+        await shop.buy_item(504, "quill", 1, guild_id=777)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur = await db.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id=777 AND description LIKE 'Compra:%'")
+            self.assertEqual((await cur.fetchone())[0], 1)
+        self.assertEqual(await database.ledger_integrity(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
