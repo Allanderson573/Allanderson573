@@ -12,6 +12,7 @@ class GringotesBot(commands.Bot):
     async def setup_hook(self):
         await init_db()
         await self.load_extension("commands.banco")
+        await self.load_extension("commands.careers")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
             self.tree.copy_global_to(guild=guild)
