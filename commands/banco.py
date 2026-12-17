@@ -20,6 +20,7 @@ from helpdesk import CATEGORIES, open_ticket, my_tickets, pending_tickets, get_t
 from adminpanel import admin_overview
 from prophet import daily_bulletin
 from monitoring import database_health
+from events import create_event, list_events, join_event, leave_event, close_event
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -665,6 +666,62 @@ class Banco(commands.Cog):
             ephemeral=False,
         )
 
+    @app_commands.command(name="createevent", description="Diretoria-Geral: abra um evento ou torneio mágico.")
+    async def create_event_command(
+        self, interaction: discord.Interaction, title: str, description: str,
+        starttime: str, capacity: app_commands.Range[int,2,500] = 50,
+    ):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("A criação de eventos é exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            event_id=await create_event(interaction.user.id,title,description,starttime,capacity)
+            await interaction.response.send_message(
+                f"📅 Evento **#{event_id} — {title}** criado. Início (UTC): {starttime}; vagas: {capacity}.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="events", description="Consulte os próximos eventos e torneios de Gringotes.")
+    async def events_command(self, interaction: discord.Interaction):
+        rows=await list_events()
+        if not rows:
+            await interaction.response.send_message("Não há eventos com inscrições abertas no momento.",ephemeral=True)
+            return
+        lines=[
+            f"**#{event_id} — {title}**\n{description}\nInício: {start} | Inscritos: {count}/{capacity}"
+            for event_id,title,description,start,capacity,status,count in rows
+        ]
+        await interaction.response.send_message("🏆 **Calendário de Eventos e Torneios**\n\n"+"\n\n".join(lines)[:1900],ephemeral=False)
+
+    @app_commands.command(name="joinevent", description="Inscreva-se em um evento com vagas disponíveis.")
+    async def join_event_command(self, interaction: discord.Interaction, eventid: app_commands.Range[int,1,2147483647]):
+        try:
+            await join_event(interaction.user.id,eventid)
+            await interaction.response.send_message(f"📜 Sua inscrição no evento **#{eventid}** foi confirmada.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="leaveevent", description="Cancele sua inscrição em um evento futuro.")
+    async def leave_event_command(self, interaction: discord.Interaction, eventid: app_commands.Range[int,1,2147483647]):
+        try:
+            await leave_event(interaction.user.id,eventid)
+            await interaction.response.send_message(f"Sua inscrição no evento **#{eventid}** foi cancelada.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="closeevent", description="Diretoria-Geral: encerre as inscrições de um evento.")
+    async def close_event_command(self, interaction: discord.Interaction, eventid: app_commands.Range[int,1,2147483647]):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("O encerramento administrativo é exclusivo do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            await close_event(eventid)
+            await interaction.response.send_message(f"As inscrições do evento **#{eventid}** foram encerradas.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -721,6 +778,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Properties", value="properties"),
         app_commands.Choice(name="Auctions", value="auctions"),
         app_commands.Choice(name="Goblin Support", value="support"),
+        app_commands.Choice(name="Events and Tournaments", value="events"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
