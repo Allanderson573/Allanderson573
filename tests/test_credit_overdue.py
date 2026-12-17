@@ -42,6 +42,19 @@ class CreditFineIntegrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await cur.fetchone())[0], 4)
         self.assertEqual(await database.ledger_integrity(), [])
 
+    async def test_replayed_credit_payment_is_not_charged_twice(self):
+        await database.balances(403)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("UPDATE treasury SET balance=? WHERE id=1", (100 * database.GALEAO,))
+            await db.commit()
+        contract = await credit.request_credit(403, database.GALEAO, 1)
+        first = await credit.pay_credit(403, 100, idempotency_key="credit:payment:1")
+        replay = await credit.pay_credit(403, 100, idempotency_key="credit:payment:1")
+        self.assertEqual(first, replay)
+        rows = await credit.credit_statement(403)
+        self.assertEqual(rows[0][3], contract["total"] - 100)
+        self.assertEqual(await database.ledger_integrity(), [])
+
     async def test_overdue_fine_is_recorded_once_and_balanced(self):
         due = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         async with aiosqlite.connect(self.db_path) as db:
