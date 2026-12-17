@@ -331,6 +331,22 @@ async def pay_loan(uid, amount):
     return remaining
 
 
+async def ledger_integrity():
+    """Retorna eventos contábeis cujos débitos e créditos não fecham."""
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            """SELECT event_id,
+                      COALESCE(SUM(CASE WHEN direction='debit' THEN amount ELSE 0 END),0) AS debits,
+                      COALESCE(SUM(CASE WHEN direction='credit' THEN amount ELSE 0 END),0) AS credits
+               FROM ledger_entries
+               GROUP BY event_id
+               HAVING debits != credits
+               ORDER BY event_id
+               LIMIT 100"""
+        )
+        return await cur.fetchall()
+
+
 async def history(uid):
     async with aiosqlite.connect(DB) as db:
         cur = await db.execute(
