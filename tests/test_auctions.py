@@ -71,4 +71,20 @@ class AuctionTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):await auctions.place_bid(1001,auction["id"],database.GALEAO)
         await auctions.place_bid(1002,auction["id"],database.GALEAO)
         with self.assertRaises(ValueError):await auctions.place_bid(1003,auction["id"],database.GALEAO)
+    async def test_bid_and_settlement_ledger_record_originating_guild(self):
+        await self.seed()
+        auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1)
+        await auctions.place_bid(1002,auction["id"],2*database.GALEAO,guild_id=779)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur=await db.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id=779 AND description LIKE '%leilão%'")
+            self.assertEqual((await cur.fetchone())[0],2)
+            await db.execute("UPDATE auctions SET ends_at='2000-01-01T00:00:00+00:00' WHERE id=?",(auction["id"],))
+            await db.commit()
+        await auctions.settle_auction(auction["id"],guild_id=779)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            cur=await db.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id=779 AND description LIKE 'Liquidação%'")
+            self.assertEqual((await cur.fetchone())[0],1)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+
 if __name__=="__main__":unittest.main()
