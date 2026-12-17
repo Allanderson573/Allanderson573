@@ -51,7 +51,7 @@ class Banco(commands.Cog):
     async def depositar(self, interaction: discord.Interaction, valor: str):
         try:
             amount = parse_amount(valor)
-            await move(interaction.user.id, amount, "wallet", "bank", "deposito")
+            await move(interaction.user.id, amount, "wallet", "bank", "deposito", str(interaction.id))
             await interaction.response.send_message(
                 f"🏦 **Depósito confirmado.** {fmt(amount)} foram guardados em seu cofre.",
                 ephemeral=True,
@@ -63,7 +63,7 @@ class Banco(commands.Cog):
     async def sacar(self, interaction: discord.Interaction, valor: str):
         try:
             amount = parse_amount(valor)
-            await move(interaction.user.id, amount, "bank", "wallet", "saque")
+            await move(interaction.user.id, amount, "bank", "wallet", "saque", str(interaction.id))
             await interaction.response.send_message(
                 f"🔐 **Saque autorizado.** {fmt(amount)} foram transferidos para sua carteira.",
                 ephemeral=True,
@@ -80,7 +80,7 @@ class Banco(commands.Cog):
             return
         try:
             amount = parse_amount(valor)
-            fee = await transfer(interaction.user.id, destinatario.id, amount, FEE)
+            fee = await transfer(interaction.user.id, destinatario.id, amount, FEE, str(interaction.id))
             embed = discord.Embed(
                 title="✨ Transferência concluída",
                 description=f"Os cofres registraram o envio para {destinatario.mention}.",
@@ -97,7 +97,7 @@ class Banco(commands.Cog):
     async def emprestimo(self, interaction: discord.Interaction, valor: str):
         try:
             amount = parse_amount(valor)
-            result = await loan(interaction.user.id, amount, INTEREST, AUTO_LOAN_LIMIT)
+            result = await loan(interaction.user.id, amount, INTEREST, AUTO_LOAN_LIMIT, str(interaction.id))
             if result["status"] == "pending":
                 await interaction.response.send_message(
                     f"📜 **Solicitação registrada sob o número #{result['id']}.** "
@@ -119,7 +119,7 @@ class Banco(commands.Cog):
     async def pagar_emprestimo(self, interaction: discord.Interaction, valor: str):
         try:
             amount = parse_amount(valor)
-            remaining = await pay_loan(interaction.user.id, amount)
+            remaining = await pay_loan(interaction.user.id, amount, str(interaction.id))
             await interaction.response.send_message(
                 f"🪙 **Pagamento registrado.** Saldo restante da dívida: **{fmt(remaining)}**.",
                 ephemeral=True,
@@ -203,7 +203,7 @@ class Banco(commands.Cog):
                 raise ValueError("Conta: bank ou wallet. Operação: adicionar ou retirar.")
             amount = parse_amount(valor)
             delta = amount if operation == "adicionar" else -amount
-            await adjust(interaction.user.id, usuario.id, account, delta, motivo)
+            await adjust(interaction.user.id, usuario.id, account, delta, motivo, str(interaction.id))
             await interaction.response.send_message(
                 f"🔏 Ajuste contábil concluído para {usuario.mention}. Motivo registrado no livro de auditoria.",
                 ephemeral=True,
