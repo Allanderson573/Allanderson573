@@ -194,5 +194,18 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.ledger_totals(event_id), {"credit": 250, "debit": 250})
 
 
+    async def test_replayed_bank_deposit_or_withdrawal_is_not_repeated(self):
+        await database.balances(139)
+        await database.move(139, 1000, "bank", "wallet", "withdraw", idempotency_key="move:withdraw:1", guild_id=555)
+        await database.move(139, 1000, "bank", "wallet", "withdraw", idempotency_key="move:withdraw:1", guild_id=555)
+        bank, wallet = await database.balances(139)
+        self.assertEqual(bank, 100 * database.GALEAO - 1000)
+        self.assertEqual(wallet, 1000)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute("SELECT COUNT(*) FROM transactions WHERE user_id=139 AND kind='withdraw'")
+            self.assertEqual((await cur.fetchone())[0], 1)
+        self.assertEqual(await database.ledger_integrity(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
