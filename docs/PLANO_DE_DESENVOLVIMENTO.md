@@ -293,3 +293,12 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 - Utilitário offline `restore_backup.py` valida a integridade do backup antes de restaurar.
 - Preserva uma cópia do banco atual e substitui o destino de forma atômica.
 - A restauração exige o bot parado e confirmação explícita no terminal.
+
+## Sistemas adicionais entregues
+- **Impostos mágicos:** configuração em pontos-base, auditoria e recolhimento nas vendas do Mercado Bruxo e leilões. As taxas iniciam em 0%, sem cobrança retroativa.
+- **Cartão virtual interno:** vinculado à conta bancária, com bloqueio, desbloqueio, limite diário e compras na loja. Não representa cartão real nem processa pagamentos externos.
+- **Seguro patrimonial:** condições configuráveis pela Diretoria, apólices para imóveis próprios e sinistros sujeitos a análise manual e disponibilidade da Tesouraria. O sistema inicia desativado.
+- **Reputação comercial:** avaliações apenas entre participantes de negócios concluídos, com uma avaliação por pessoa em cada anúncio.
+- **Eventos e torneios:** calendário, limite de vagas, inscrição/cancelamento e encerramento administrativo.
+- **Recuperação:** ferramenta de restauração valida o arquivo, preserva uma cópia anterior e exige o bot parado.
+- **Entrega:** imagem Docker não privilegiada, volumes persistentes, reinicialização automática e healthcheck; build Docker validado no CI.
