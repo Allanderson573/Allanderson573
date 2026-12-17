@@ -142,7 +142,17 @@ async def assert_operation_allowed(db, module):
         raise ValueError(f"O departamento {module} está temporariamente em manutenção.{detail}")
 
 
+def require_director(user_id):
+    """Valida a autoridade global também na camada de domínio, não só no Discord."""
+    configured = os.getenv("DIRECTOR_USER_ID", "").strip()
+    if not configured.isdigit() or int(configured) <= 0:
+        raise ValueError("Diretor-Geral não configurado. Operação administrativa bloqueada.")
+    if user_id != int(configured):
+        raise ValueError("Operação exclusiva do Diretor-Geral de Gringotes.")
+
+
 async def set_module_enabled(admin_id, module, enabled, reason):
+    require_director(admin_id);
     if module not in MODULES or not reason or not reason.strip():
         raise ValueError("Departamento ou justificativa inválida.")
     async with aiosqlite.connect(DB) as db:
@@ -165,6 +175,7 @@ async def set_module_enabled(admin_id, module, enabled, reason):
 
 
 async def set_emergency_stop(admin_id, enabled, reason):
+    require_director(admin_id)
     if not reason or not reason.strip():
         raise ValueError("Informe o motivo da alteração.")
     async with aiosqlite.connect(DB) as db:
@@ -342,6 +353,7 @@ async def adjust(admin, target, account, delta, reason):
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         await assert_operation_allowed(db, "administration")
+        require_director(admin)
         await ensure(db, target)
         cur = await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?", (target,))
         if (await cur.fetchone())[0] + delta < 0:
