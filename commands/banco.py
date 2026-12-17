@@ -172,7 +172,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="payloan", description="Pague parcelas ou quite seu contrato.")
     async def pagar_emprestimo(self,i:discord.Interaction,amount:str):
         try:
-            rem=await pay_credit(i.user.id,parse_amount(amount),guild_id=i.guild_id)
+            rem=await pay_credit(i.user.id,parse_amount(amount),guild_id=i.guild_id,idempotency_key=str(i.id))
             await i.response.send_message(f"Pagamento registrado. Saldo devedor: **{fmt(rem)}**.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
