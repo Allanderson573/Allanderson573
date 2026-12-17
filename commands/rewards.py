@@ -9,6 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import DB, GALEAO, ensure as ensure_account, fmt
+from presentation import embed_color
 
 DAILY_REWARD = int(os.getenv("DAILY_REWARD_GALLEONS", "7"))
 WEEKLY_REWARD = int(os.getenv("WEEKLY_REWARD_GALLEONS", "30"))
@@ -187,7 +188,7 @@ class Rewards(commands.Cog):
                 "O registro foi validado pela contabilidade central de Gringotes. "
                 "O crédito já foi lançado em sua conta bancária."
             ),
-            color=discord.Color.gold(),
+            color=embed_color("REWARD_CLAIM_PANEL_COLOR", discord.Color.gold()),
         )
         embed.add_field(name="Crédito-base", value=fmt(result["base"]), inline=True)
         if result["bonus"]:
@@ -216,7 +217,7 @@ class Rewards(commands.Cog):
         embed = discord.Embed(
             title="🏛️ Câmara de Recompensas de Gringotes",
             description="As recompensas são creditadas diretamente na conta bancária e registradas no extrato.",
-            color=discord.Color.gold(),
+            color=embed_color("REWARDS_PANEL_COLOR", discord.Color.gold()),
         )
         embed.add_field(
             name="☀️ Diária",
