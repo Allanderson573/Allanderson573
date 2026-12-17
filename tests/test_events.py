@@ -13,9 +13,12 @@ class EventTests(unittest.IsolatedAsyncioTestCase):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"events.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(events,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db();await events.init_events()
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
     async def test_registration_capacity_duplicate_and_leave(self):
         event_id=await events.create_event(900,"Torneio de Duelos","Competição amistosa entre participantes.",future(),2)
