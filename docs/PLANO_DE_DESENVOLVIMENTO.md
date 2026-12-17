@@ -282,3 +282,9 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 ## Eventos e torneios
 - Calendário com data e fuso horário explícitos, inscrições limitadas, prevenção de inscrições duplicadas e encerramento pela Diretoria-Geral.
 - A inscrição não movimenta dinheiro; premiações monetárias precisam de regra e aprovação próprias antes de serem adicionadas.
+
+## Empacotamento e hospedagem
+- Imagem Docker executada como usuário sem privilégios.
+- Docker Compose com reinicialização automática, volumes persistentes separados para dados e backups, e healthcheck do SQLite.
+- Caminho do banco configurável por `DATABASE_PATH`.
+- O deploy permanece pendente de token Discord, escolha de provedor com armazenamento persistente e autorização do proprietário.
