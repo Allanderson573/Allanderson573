@@ -75,9 +75,9 @@ class Banco(commands.Cog):
             await i.response.send_message(str(e), ephemeral=True)
 
     @app_commands.command(name="transfer", description="Envie Galeões a qualquer cliente global de Gringotes.")
-    async def transferir(self, i: discord.Interaction, recipient_id: str, amount: str):
+    async def transferir(self, i: discord.Interaction, recipientid: str, amount: str):
         try:
-            raw_id = recipient_id.strip().replace("<@", "").replace(">", "").replace("!", "")
+            raw_id = recipientid.strip().replace("<@", "").replace(">", "").replace("!", "")
             if not raw_id.isdigit():
                 raise ValueError("Informe o ID Discord do destinatário ou mencione o usuário.")
             recipient = await self.bot.fetch_user(int(raw_id))
