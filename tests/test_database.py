@@ -113,6 +113,38 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
         issues = await database.ledger_integrity()
         self.assertEqual(issues, [("broken-event", 10, 0)])
 
+    async def test_concurrent_duplicate_transfers_apply_once(self):
+        await database.balances(137)
+        await database.balances(138)
+        results = await asyncio.gather(
+            database.transfer(137, 138, 200, 5, idempotency_key="discord:interaction:race"),
+            database.transfer(137, 138, 200, 5, idempotency_key="discord:interaction:race"),
+        )
+        self.assertEqual(results, [10, 10])
+        sender, _ = await database.balances(137)
+        self.assertEqual(sender, 100 * database.GALEAO - 210)
+
+    async def test_existing_ledger_schema_is_migrated_with_guild_id(self):
+        legacy_path = Path(self.tempdir.name) / "legacy.db"
+        async with aiosqlite.connect(legacy_path) as db:
+            await db.execute("""
+                CREATE TABLE ledger_entries(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_id TEXT NOT NULL,
+                    account_code TEXT NOT NULL,
+                    amount INTEGER NOT NULL,
+                    direction TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            await db.commit()
+        with patch.object(database, "DB", legacy_path):
+            await database.init_db()
+        async with aiosqlite.connect(legacy_path) as db:
+            columns = {row[1] for row in await (await db.execute("PRAGMA table_info(ledger_entries)")).fetchall()}
+        self.assertIn("guild_id", columns)
+
     async def test_transfer_is_idempotent_for_same_interaction(self):
         await database.balances(130)
         await database.balances(131)
