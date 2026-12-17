@@ -629,6 +629,7 @@ class Banco(commands.Cog):
             f"Ajustes administrativos: **{data['balance_adjustments']}**\n"
             f"Alterações de controle: **{data['control_changes']}**\n"
             f"Eventos contábeis com divergência: **{data['ledger_issues']}**\n"
+            f"Saúde do banco de dados: **{'Saudável' if data['database_health']['healthy'] else 'ATENÇÃO'}**\n"
             f"Pausa de emergência: **{state}**\n"
             "**Departamentos:**\n"+"\n".join(modules)
         )
