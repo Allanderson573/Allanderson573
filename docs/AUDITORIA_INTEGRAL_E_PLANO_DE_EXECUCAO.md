@@ -49,8 +49,12 @@ O README descrevia o Diretor-Geral como proprietário do servidor. Isso está de
 - A atribuição de origem por guild_id foi implementada e coberta por testes nos fluxos de transferências, recompensas diárias, folha de pagamento, poupança, cofres, compras da loja, compras do mercado, lances/liquidações de leilão e operações de crédito iniciadas/decididas no servidor.
 - O esquema do ledger recebe migração compatível para a coluna guild_id; operações automáticas globais (por exemplo, rendimento mensal e liquidação acionada pelo scheduler) permanecem sem guild de origem e são identificadas como tarefas do sistema.
 - Foram adicionados testes para idempotência concorrente de transferências, conflito de chave, migração, tarifa zero e atribuição de servidor em diversos módulos.
-- A CI do commit 506c4a4c25fe628c067b2cbc06dc67ed0323bbfc foi aprovada. As alterações posteriores de propagação de guild_id ainda precisam de CI verde antes de serem consideradas validadas.
+- A CI do commit 80e92d1870d65370c024bad0ebb2140801d87143 foi aprovada em Python 3.10, 3.11 e 3.12, com 105 testes aprovados e build Docker concluído. Isso valida a propagação de guild_id e os testes de idempotência presentes nesse commit.
 - **Não concluído:** idempotência geral de compras, lances, saques e pagamentos; auditoria de permissões em todos os serviços; teste real multi-servidor; recuperação e execução única dos schedulers; backup externo cifrado; homologação completa.
+
+### Indicador de progresso
+
+Estimativa atual de preparação integral para produção: **35%**. É um indicador de engenharia, não uma contagem de comandos existentes. A estimativa considera que os módulos e 79 comandos já existem, mas segurança operacional, idempotência ampla, autorização integral, tarefas recuperáveis, infraestrutura externa e homologação ainda não estão concluídas. O percentual só deve subir quando novos critérios desta matriz forem implementados e validados.
 
 ## Matriz de auditoria completa
 
