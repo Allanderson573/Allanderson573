@@ -1,0 +1,164 @@
+# Plano mestre de evolução — Banco de Gringotes
+
+Este documento separa o que já existe no código, o que entrou nesta branch e o que ainda precisa ser desenvolvido e validado. Nenhum recurso listado como planejado deve ser considerado implementado antes de existir código, testes e validação.
+
+## Princípios inegociáveis
+
+1. Economia global única: os servidores Discord são apenas pontos de acesso; o saldo pertence ao usuário e é compartilhado entre servidores.
+2. Contabilidade central em Nuques inteiros: 1 Galeão = 17 Sicles = 493 Nuques. Nunca usar ponto flutuante para dinheiro.
+3. Cada mudança de saldo precisa de transação de banco de dados e lançamento de auditoria.
+4. Ações administrativas financeiras são exclusivas do proprietário global configurado por `BOT_OWNER_ID`, não de qualquer administrador de servidor.
+5. Toda operação repetível precisa de cooldown, chave de idempotência ou restrição única apropriada.
+6. O bot não deve ser publicado/ligado em produção antes de testes, backup e aprovação do proprietário.
+7. Os nomes de comandos de barra são em inglês, sem espaços e sem underscores. A interface e as mensagens permanecem em português com tema de Gringotes.
+
+## Regras econômicas já definidas no projeto
+
+- Saldo inicial: 100 Galeões no banco.
+- Transferência: taxa de 5%.
+- Empréstimo: juros de 10%, cobrados uma única vez.
+- Empréstimos: política desejada de aprovação híbrida, automática para valores comuns e manual para valores altos.
+- Multa por atraso: prevista nas regras do produto, mas a taxa, o calendário e a política de cobrança precisam ser formalizados antes de automatizar.
+- Valores de salários e recompensas ainda são configuráveis/propostas, não parâmetros econômicos finais aprovados.
+
+## Estado da branch
+
+### Incluído nesta branch
+- Três carreiras independentes: Departamento Bancário, Departamento de Manutenção e Departamento de Serviços.
+- O mesmo usuário pode trabalhar nos três departamentos; cada carreira mantém nível, XP, expedientes, desempenho e situação separados.
+- O expediente paga o salário do nível atual na conta bancária, registra transação e histórico na mesma base SQLite.
+- Cooldown de quatro horas por departamento para limitar repetição.
+- Promoções exigem XP e número acumulado de expedientes; desempenho mínimo é verificado.
+- Comandos novos: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
+- Ações de suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`.
+- Comandos financeiros renomeados para inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`.
+- `/adjustbalance` restrito ao ID global do proprietário configurado; permissões de administrador de servidor não concedem acesso financeiro.
+- A extensão de carreiras é carregada pelo bot.
+
+### Ainda não validado
+- Testes automatizados e teste de inicialização com as versões reais das dependências.
+- Migração de uma base SQLite já usada em produção.
+- Sincronização de comandos em ambiente de teste e verificação de permissões no Discord.
+- Testes concorrentes de pagamentos e cooldowns.
+- Teste de recuperação a partir de backup.
+- Verificação completa de todos os fluxos de empréstimo e transferências.
+
+## Arquitetura desejada
+
+### 1. Núcleo financeiro
+- Um serviço único de ledger para créditos e débitos.
+- Identificador único por operação e restrições contra repetição.
+- Operações atômicas com validação de saldo dentro da transação.
+- Razão, autor, origem, destino, timestamp e referência em cada lançamento.
+- Relatórios de emissão e retirada de moeda para controlar inflação.
+- Correções por lançamento compensatório; não apagar nem editar histórico financeiro.
+- Limites por operação, por dia e por conta.
+
+### 2. Contas e cofres
+- Conta bancária e carteira separadas, com saldo inicial documentado.
+- Cofres com titularidade, nível de proteção, permissões e trilha de acesso.
+- Ações sensíveis com confirmação explícita e expiração.
+- Extrato paginado, filtros por período e exportação administrativa controlada.
+
+### 3. Transferências
+- Confirmar destinatário, valor e taxa antes de executar.
+- Impedir transferir para si mesmo, bots ou destinatários inválidos.
+- Limites configuráveis e proteção contra spam.
+- Débito, crédito, taxa e ledger na mesma transação.
+- Mensagem de resultado somente depois do commit.
+
+### 4. Empréstimos
+- Simulador mostrando principal, juros únicos de 10%, total devido e vencimento.
+- Aprovação automática abaixo de limite configurável e fila de aprovação acima dele.
+- Uma dívida ativa por usuário como regra inicial, ajustável pelo proprietário.
+- Pagamentos parciais e quitação, sem permitir pagar mais que o saldo devedor.
+- Multa por atraso com taxa e período definidos pelo proprietário.
+- Notificações antes e depois do vencimento; política de inadimplência explícita.
+- Nenhum empréstimo grande pode ser aprovado apenas por permissão de administrador de servidor.
+
+### 5. Carreiras e pessoal
+- Três departamentos oficiais e somente estes três, com progressão independente.
+- Cargos temáticos, salários por expediente, XP, requisitos e descrição das responsabilidades.
+- Expedientes com tarefas identificáveis, cooldown e pagamento único.
+- Progressão difícil: XP, expedientes, desempenho, frequência e requisitos de mérito.
+- Promoção automática ou manual configurável por departamento.
+- Avaliação, advertência, suspensão, demissão e reintegração com histórico.
+- Ausência justificada e período de tolerância antes de sanções automáticas.
+- Revisar como desempenho pode cair/subir: não penalizar usuário apenas por ficar offline sem regra clara.
+
+### 6. Recompensas e participação
+- Diária, semanal e mensal com períodos calculados de forma consistente.
+- Usar UTC internamente e exibir horário local quando possível.
+- Uma reivindicação por período por usuário, protegida por restrição no banco.
+- Valores configuráveis e relatório de emissão monetária.
+- Não misturar recompensas com salários de carreira nem duplicar pagamentos.
+
+### 7. Administração e segurança
+- Proprietário global, administrador financeiro, administrador de pessoal, suporte, moderador e auditor com menor privilégio.
+- Separar moderação de movimentação financeira.
+- Dupla confirmação para ações de alto impacto.
+- Log de toda alteração administrativa, incluindo antes/depois e justificativa.
+- Modo de manutenção seletivo por módulo.
+- Rate limits, proteção contra abuso, bloqueio preventivo e revisão de alertas.
+- Segredos somente em variáveis de ambiente; nunca no repositório.
+
+### 8. Experiência e interface
+- Painéis temáticos consistentes, com saldo, estado, ações e ajuda contextual.
+- Mensagens de sucesso, erro e aviso padronizadas.
+- Botões para confirmar/cancelar operações sensíveis.
+- Paginação para extratos, históricos e listas.
+- Respostas privadas para dados pessoais e administrativas.
+- Comandos em inglês; textos apresentados ao usuário em português.
+- Personalização de cor, título, descrição e emoji por módulo, com padrão restaurável.
+
+### 9. Operação e infraestrutura
+- SQLite pode permanecer no protótipo; avaliar PostgreSQL antes de escala global/concorrrência maior.
+- Backups automáticos com retenção e restauração testada.
+- Logs estruturados, monitoramento, alertas de falha e health check.
+- Ambiente de staging separado da produção.
+- Deploy gradual, rollback documentado e nenhum token no código.
+- Política de privacidade, termos, retenção mínima e canal de suporte.
+
+## Plano de execução e critérios de aceite
+
+### Fase A — Segurança do núcleo
+- Corrigir autorização de ações administrativas.
+- Revisar todas as consultas SQL e transações.
+- Criar testes para saldos negativos, operações simultâneas e duplicidade.
+- Aceite: nenhum usuário sem autorização consegue alterar saldo; falhas não deixam saldo parcialmente alterado.
+
+### Fase B — Economia
+- Padronizar ledger, transferências, taxas, empréstimos e pagamentos.
+- Implementar aprovação híbrida e vencimentos depois de definir os limites.
+- Aceite: cada unidade emitida ou removida possui origem e justificativa rastreáveis.
+
+### Fase C — Carreiras
+- Validar salários e requisitos com o proprietário.
+- Completar avaliações e disciplina automatizada com tolerância e recurso.
+- Aceite: um usuário evolui separadamente nas três carreiras; nenhuma tarefa paga duas vezes.
+
+### Fase D — Recompensas
+- Implementar janelas diária, semanal e mensal sem ambiguidade de fuso.
+- Aceite: resgate duplicado é impossível mesmo em comandos simultâneos.
+
+### Fase E — Administração e painéis
+- Painel de configurações, permissões, manutenção seletiva e auditoria.
+- Aceite: cada função administrativa só vê e executa o que lhe foi concedido.
+
+### Fase F — Testes e lançamento
+- Testes unitários, integração, concorrência, migração e restauração.
+- Teste em servidor de staging.
+- Aprovação final do proprietário antes de qualquer deploy.
+
+## Decisões ainda necessárias antes de automatizar regras irreversíveis
+
+1. Limite monetário que separa aprovação automática e manual de empréstimos.
+2. Valor e período da multa por atraso.
+3. Política de faltas, tolerância e justificativa nas carreiras.
+4. Se promoções são automáticas ou aprovadas por responsável em cada departamento.
+5. Valores finais de recompensas diárias, semanais e mensais.
+6. Política de fuso para calendário de recompensas: semana ISO em UTC é a opção recomendada para bot global.
+
+## Segurança da branch
+
+As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A branch `main` não é alterada e o bot não é iniciado nem publicado por estas alterações.
