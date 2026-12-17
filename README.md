@@ -1,6 +1,6 @@
 # Banco de Gringotes
 
-Bot de Discord em Python para administrar uma economia fictícia inspirada no universo bruxo. O projeto possui uma única sede bancária e permanece em desenvolvimento até a autorização expressa do Diretor-Geral.
+Bot global de Discord em Python para administrar uma única economia fictícia compartilhada entre todos os servidores onde estiver instalado. Contas, Galeões, cofres e contratos pertencem ao cliente global; canais e configurações comunitárias podem variar por servidor. O projeto permanece em desenvolvimento até autorização expressa do Diretor-Geral.
 
 ## Serviços implementados
 
@@ -49,8 +49,8 @@ O Diretor-Geral é identificado como proprietário do servidor Discord. As opera
 
 1. Use Python 3.10 ou superior.
 2. Execute `pip install -r requirements.txt`.
-3. Copie `.env.example` para `.env` e configure `DISCORD_TOKEN`.
-4. Opcionalmente configure `GUILD_ID`, `TRANSFER_FEE_PERCENT`, `LOAN_INTEREST_PERCENT` e `SAVINGS_RATE_BPS`.
+3. Copie `.env.example` para `.env` e configure `DISCORD_TOKEN` e `DIRECTOR_USER_ID` (ID numérico Discord do Diretor-Geral global).
+4. Opcionalmente configure `GUILD_ID`, `TRANSFER_FEE_PERCENT`, `LOAN_INTEREST_PERCENT` e `SAVINGS_RATE_BPS`. `GUILD_ID` controla sincronização de comandos de teste; não cria uma economia separada.
 5. Execute `python bot.py`.
 
 O banco SQLite é criado automaticamente. Nunca publique o token do Discord. As rotinas automáticas dependem do bot permanecer em execução; disponibilidade 24 horas exige hospedagem apropriada.
@@ -64,6 +64,10 @@ python -m compileall -q .
 
 O GitHub Actions executa os testes e a compilação na branch de desenvolvimento.
 
+
+## Arquitetura global
+
+Consulte [`docs/ARQUITETURA_GLOBAL.md`](docs/ARQUITETURA_GLOBAL.md) para identidade bancária global, separação entre dados financeiros e configurações por servidor, autorização da Diretoria, regras de economia compartilhada e caminho de escala para PostgreSQL.
 
 ## Plano de evolução integral
 
