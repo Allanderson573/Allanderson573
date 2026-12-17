@@ -134,6 +134,7 @@ async def apply_overdue_fines():
     await init_credit_schema(); now=datetime.now(timezone.utc).isoformat()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db,"credit")
         cur=await db.execute("""SELECT i.id,i.amount,c.user_id FROM credit_installments i JOIN credit_contracts c ON c.id=i.contract_id
           WHERE i.status!='paid' AND i.penalty_applied=0 AND i.due_at<? AND c.status IN ('active','overdue')""",(now,))
         rows=await cur.fetchall()
