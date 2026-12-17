@@ -24,11 +24,12 @@ class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("modulecontrol", names)
             self.assertIn("emergencystop", names)
             self.assertIn("bankcontrols", names)
-            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet","healthcheck"):
+            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet","healthcheck","createevent","events","joinevent","leaveevent","closeevent"):
                 self.assertIn(required,names)
             module_control=next(command for command in registered if command.name=="modulecontrol")
             module_parameter=next(parameter for parameter in module_control.parameters if parameter.name=="module")
             self.assertIn("support",[choice.value for choice in module_parameter.choices])
+            self.assertIn("events",[choice.value for choice in module_parameter.choices])
         finally:
             await bot.close()
 
