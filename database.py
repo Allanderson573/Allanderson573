@@ -2,6 +2,8 @@ import aiosqlite
 import os
 from pathlib import Path
 import uuid
+import hashlib
+import json
 
 DB = Path(os.getenv("DATABASE_PATH", str(Path(__file__).with_name("gringotes.db"))))
 GALEAO, SICLE = 493, 29
@@ -63,6 +65,7 @@ async def init_db():
             amount INTEGER NOT NULL,
             direction TEXT NOT NULL CHECK(direction IN ('credit','debit')),
             description TEXT NOT NULL,
+            guild_id INTEGER,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS bank_control_state(
@@ -96,6 +99,13 @@ async def init_db():
             command_name TEXT NOT NULL,
             outcome TEXT NOT NULL CHECK(outcome IN ('success','error')),
             error_type TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS idempotency_keys(
+            idempotency_key TEXT PRIMARY KEY,
+            operation TEXT NOT NULL,
+            request_hash TEXT NOT NULL,
+            result_json TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS idx_command_audit_created ON command_audit(created_at DESC);
@@ -133,6 +143,9 @@ async def init_db():
             SELECT RAISE(ABORT, 'O livro-razão é imutável; registre um lançamento de estorno.');
         END;
         """)
+        columns = {row[1] for row in await (await db.execute("PRAGMA table_info(ledger_entries)")).fetchall()}
+        if "guild_id" not in columns:
+            await db.execute("ALTER TABLE ledger_entries ADD COLUMN guild_id INTEGER")
         await db.commit()
 
 
@@ -276,14 +289,32 @@ async def move(uid, amount, source, dest, kind):
         await db.commit()
 
 
-async def transfer(sender, recipient, amount, fee_pct):
+async def transfer(sender, recipient, amount, fee_pct, idempotency_key=None, guild_id=None):
     if sender == recipient or amount <= 0:
         raise ValueError("Destinatário ou valor inválido.")
     if not isinstance(fee_pct, int) or not 0 <= fee_pct <= 100:
         raise ValueError("A tarifa deve estar entre 0% e 100%.")
+    if idempotency_key is not None and (
+        not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 128
+    ):
+        raise ValueError("Identificador da operação inválido.")
     fee = (amount * fee_pct + 99) // 100
+    request_hash = hashlib.sha256(
+        f"transfer|{sender}|{recipient}|{amount}|{fee_pct}".encode("utf-8")
+    ).hexdigest()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if idempotency_key is not None:
+            cur = await db.execute(
+                "SELECT operation,request_hash,result_json FROM idempotency_keys WHERE idempotency_key=?",
+                (idempotency_key,),
+            )
+            previous = await cur.fetchone()
+            if previous:
+                await db.rollback()
+                if previous[0] != "transfer" or previous[1] != request_hash:
+                    raise ValueError("Este identificador já foi utilizado em outra operação.")
+                return int(json.loads(previous[2])["fee"])
         await assert_operation_allowed(db, "transfers")
         await ensure(db, sender)
         await ensure(db, recipient)
@@ -294,7 +325,7 @@ async def transfer(sender, recipient, amount, fee_pct):
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (amount + fee, sender))
         await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?", (amount, recipient))
         await db.execute("UPDATE treasury SET balance=balance+? WHERE id=1", (fee,))
-        event_id = f"transfer:{sender}:{recipient}:{__import__('uuid').uuid4().hex}"
+        event_id = f"transfer:{sender}:{recipient}:{uuid.uuid4().hex}"
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,fee,note) VALUES(?,?,?,?,?)",
             (sender, "transferencia_enviada", amount, fee, f"Para {recipient}")
@@ -304,16 +335,20 @@ async def transfer(sender, recipient, amount, fee_pct):
             (recipient, "transferencia_recebida", amount, f"De {sender}")
         )
         await db.executemany(
-            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",
             [
-                (event_id, f"customer.bank.{sender}", amount + fee, "debit", "Transferência enviada"),
-                (event_id, f"customer.bank.{recipient}", amount, "credit", "Transferência recebida"),
-                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência"),
+                (event_id, f"customer.bank.{sender}", amount + fee, "debit", "Transferência enviada", guild_id),
+                (event_id, f"customer.bank.{recipient}", amount, "credit", "Transferência recebida", guild_id),
+                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência", guild_id),
             ]
         )
+        if idempotency_key is not None:
+            await db.execute(
+                "INSERT INTO idempotency_keys(idempotency_key,operation,request_hash,result_json) VALUES(?,?,?,?)",
+                (idempotency_key, "transfer", request_hash, json.dumps({"fee": fee})),
+            )
         await db.commit()
     return fee
-
 
 async def loan(uid, amount, interest):
     """Bloqueia o fluxo legado, que não possui contrato, reserva nem parcelas seguras.
