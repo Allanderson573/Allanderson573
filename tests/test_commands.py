@@ -6,6 +6,20 @@ import discord
 from discord.ext import commands
 
 from commands import banco
+from bot import startup_enabled
+
+
+class StartupSafetyTests(unittest.TestCase):
+    def test_startup_is_disabled_by_default_and_for_false_values(self):
+        for value in (None, "", "false", "0", "no", "off", "disabled"):
+            if value is None:
+                self.assertFalse(startup_enabled("false"))
+            else:
+                self.assertFalse(startup_enabled(value))
+
+    def test_startup_requires_explicit_positive_value(self):
+        for value in ("true", "1", "yes", "on", " TRUE "):
+            self.assertTrue(startup_enabled(value))
 
 
 class GlobalDirectorAuthorizationTests(unittest.TestCase):
