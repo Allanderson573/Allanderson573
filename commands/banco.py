@@ -5,7 +5,7 @@ from discord.ext import commands
 
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
-    parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls
+    parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls, ledger_integrity
 )
 from savings import savings_balance, deposit_savings, withdraw_savings
 from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
@@ -356,6 +356,25 @@ class Banco(commands.Cog):
             suffix = f" — {reason}" if reason else ""
             lines.append(f"**{module}**: {status}{suffix}")
         await interaction.response.send_message("\\n".join(lines), ephemeral=True)
+
+
+    @app_commands.command(name="ledgercheck", description="Diretoria: verifique se os lançamentos contábeis estão equilibrados.")
+    async def ledger_check_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Verificação exclusiva do Diretor-Geral.", ephemeral=True)
+            return
+        issues = await ledger_integrity()
+        if not issues:
+            await interaction.response.send_message(
+                "✅ Todos os eventos contábeis registrados estão equilibrados.",
+                ephemeral=True,
+            )
+            return
+        lines = [f"Evento {event}: débitos {debits} | créditos {credits}" for event, debits, credits in issues]
+        await interaction.response.send_message(
+            "⚠️ Foram encontrados eventos que precisam de auditoria:\\n" + "\\n".join(lines)[:1700],
+            ephemeral=True,
+        )
 
 
 async def setup(bot):
