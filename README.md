@@ -170,3 +170,9 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/fileclaim`: solicite indenização; o pedido fica pendente e não gera pagamento automático.
 - `/pendingclaims` e `/decideclaim`: Diretor-Geral analisa, aprova ou recusa sinistros.
 - O sistema inicia desativado até a Diretoria definir as condições. Indenizações exigem saldo suficiente na Tesouraria, ficam no livro-razão e cada apólice só pode receber uma indenização aprovada.
+
+### Recuperação de backup
+- Pare o bot antes de restaurar.
+- Execute `python restore_backup.py backups/ARQUIVO.sqlite3`; confirme digitando `RESTORE`.
+- A ferramenta valida a cópia, preserva o banco anterior em um arquivo `.pre-restore-*.sqlite3` e só então substitui o banco.
+- Em Docker, execute dentro do container com o volume montado e informe `--database /app/data/gringotes.db`.
