@@ -1,0 +1,53 @@
+import asyncio
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import database, shop, market
+
+class MarketTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.path=Path(self.tmp.name)/"market.db"
+        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path)]
+        for p in self.patches:p.start()
+        await database.init_db()
+        await shop.init_shop()
+        await market.init_market()
+
+    async def asyncTearDown(self):
+        for p in reversed(self.patches):p.stop()
+        self.tmp.cleanup()
+
+    async def seed(self):
+        await database.balances(601)
+        await shop.buy_item(601,"quill",2)
+        await database.balances(602)
+        await database.move(602,2*database.GALEAO,"bank","wallet","withdraw")
+
+    async def test_listing_purchase_transfers_item_and_funds(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO)
+        bought=await market.buy_listing(602,listing["id"])
+        self.assertEqual(bought["total"],database.GALEAO)
+        self.assertEqual((await shop.get_inventory(601))[0][2],1)
+        self.assertEqual((await shop.get_inventory(602))[0][2],1)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+    async def test_cancel_returns_reserved_item_only_to_owner(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO)
+        with self.assertRaises(ValueError):
+            await market.cancel_listing(602,listing["id"])
+        self.assertEqual(await market.cancel_listing(601,listing["id"]),1)
+        self.assertEqual((await shop.get_inventory(601))[0][2],2)
+
+    async def test_simultaneous_buyers_only_one_can_purchase_listing(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO)
+        results=await asyncio.gather(market.buy_listing(602,listing["id"]),market.buy_listing(603,listing["id"]),return_exceptions=True)
+        self.assertEqual(sum(isinstance(x,ValueError) for x in results),1)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+if __name__=="__main__":unittest.main()
