@@ -50,15 +50,18 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Valores e critérios configuráveis no `.env`.
 - Extensão de recompensas registrada no carregamento do bot.
 
-### Ainda não validado
-- Testes automatizados e teste de inicialização com as versões reais das dependências.
-- Testes concorrentes comprovando que somente uma chamada de recompensa é creditada.
-- Testes de transferência concorrente, empréstimos híbridos, auditoria, relatório econômico e carreiras independentes.
-- Migração de uma base SQLite já usada em produção.
-- Sincronização de comandos em ambiente de teste e verificação de permissões no Discord.
-- Testes concorrentes de transferências, empréstimos e cooldowns de carreira.
-- Teste de recuperação a partir de backup em ambiente separado.
-- Verificação completa de todos os fluxos financeiros e de carreira.
+### Validado por automação
+- GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
+- 25 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
+- Migração aditiva das tabelas antigas de empréstimos e transações testada.
+- Backup SQLite com verificação de integridade e política de retenção testados.
+
+### Ainda não validado em ambiente real
+- Login com token real e inicialização do bot conectado ao Discord.
+- Sincronização global dos comandos e teste das permissões em servidor de staging.
+- Restauração de um backup em uma instalação separada.
+- Carga, concorrência de múltiplas instâncias e migração para PostgreSQL antes de escala maior.
+- Monitoramento prolongado dos ciclos automáticos de presença e backup.
 
 ## Arquitetura desejada
 
@@ -148,7 +151,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Fase B — Economia
 - Padronizar ledger, transferências, taxas, empréstimos e pagamentos.
-- Implementar aprovação híbrida e vencimentos depois de definir os limites.
+- Aprovação híbrida e controles de idempotência implementados; multa por atraso e política de vencimento ainda dependem de definição.
 - Aceite: cada unidade emitida ou removida possui origem e justificativa rastreáveis.
 
 ### Fase C — Carreiras
@@ -157,8 +160,8 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Aceite: um usuário evolui separadamente nas três carreiras; nenhuma tarefa paga duas vezes.
 
 ### Fase D — Recompensas
-- Implementar testes unitários e concorrentes para os três períodos.
-- Criar configuração administrativa e relatórios de emissão monetária.
+- Testes unitários e concorrentes dos três períodos implementados e aprovados na CI.
+- Relatório de oferta monetária implementado; painel administrativo de configuração ainda pendente.
 - Aceite: resgate duplicado é impossível mesmo em comandos simultâneos.
 
 ### Fase E — Administração e painéis
