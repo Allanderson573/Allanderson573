@@ -17,6 +17,8 @@ from properties import init_properties
 from auctions import init_auctions, settle_expired_auctions
 from quests import init_quests
 from helpdesk import init_helpdesk
+from backup import create_backup
+from monitoring import database_health
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -33,6 +35,11 @@ class GringotesBot(commands.Bot):
         await init_auctions()
         await init_quests()
         await init_helpdesk()
+        try:
+            result = await create_backup()
+            print(f"[Gringotes] Backup inicial criado: {result['size_bytes']} bytes.")
+        except Exception as exc:
+            print(f"[Gringotes] Falha no backup inicial: {exc}")
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
@@ -100,8 +107,37 @@ async def before_auction_settlement_scheduler():
     await bot.wait_until_ready()
 
 
+@tasks.loop(hours=24)
+async def backup_scheduler():
+    try:
+        result = await create_backup()
+        print(f"[Gringotes] Backup automático concluído: {result['size_bytes']} bytes; backups antigos removidos: {result['removed']}.")
+    except Exception as exc:
+        print(f"[Gringotes] Falha no backup automático: {exc}")
+
+@backup_scheduler.before_loop
+async def before_backup_scheduler():
+    await bot.wait_until_ready()
+
+@tasks.loop(minutes=15)
+async def health_monitor_scheduler():
+    try:
+        status = await database_health()
+        if not status['healthy']:
+            print(f"[Gringotes] ALERTA DE INTEGRIDADE: SQLite={status['sqlite_check']}; divergências contábeis={status['ledger_issues']}.")
+    except Exception as exc:
+        print(f"[Gringotes] Falha no monitoramento de integridade: {exc}")
+
+@health_monitor_scheduler.before_loop
+async def before_health_monitor_scheduler():
+    await bot.wait_until_ready()
+
 @bot.event
 async def on_ready():
+    if not backup_scheduler.is_running():
+        backup_scheduler.start()
+    if not health_monitor_scheduler.is_running():
+        health_monitor_scheduler.start()
     if not savings_interest_scheduler.is_running():
         savings_interest_scheduler.start()
     if not auction_settlement_scheduler.is_running():
