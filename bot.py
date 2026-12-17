@@ -20,6 +20,7 @@ from helpdesk import init_helpdesk
 from backup import create_backup
 from monitoring import database_health
 from events import init_events
+from reputation import init_reputation
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -37,6 +38,7 @@ class GringotesBot(commands.Bot):
         await init_quests()
         await init_helpdesk()
         await init_events()
+        await init_reputation()
         try:
             result = await create_backup()
             print(f"[Gringotes] Backup inicial criado: {result['size_bytes']} bytes.")
