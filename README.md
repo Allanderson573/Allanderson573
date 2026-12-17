@@ -139,3 +139,10 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/reputation`: consulte a média e comentários recentes de um cliente.
 - Apenas comprador e vendedor de um anúncio concluído podem avaliar a contraparte; cada participante pode avaliar cada negócio uma única vez.
 - Avaliações não podem ser editadas nem removidas por comandos, reduzindo manipulação e avaliações repetidas.
+
+### Impostos mágicos
+- `/taxstatus`: consulte as taxas vigentes.
+- `/taxconfig`: Diretor-Geral configura taxas para vendas no mercado e em leilões usando pontos-base (100 pontos-base = 1%).
+- As taxas começam em **0%**, portanto não alteram os valores atuais até decisão explícita da Diretoria.
+- A cobrança é calculada sobre o valor bruto da venda, descontada do vendedor e creditada à Tesouraria no mesmo evento contábil. Comprador continua pagando o valor anunciado/lance.
+- Toda alteração fica auditada e só vale para transações futuras; não existe cobrança retroativa.
