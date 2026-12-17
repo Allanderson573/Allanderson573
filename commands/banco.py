@@ -15,6 +15,7 @@ from properties import list_properties, buy_property, my_properties
 from rankings import get_net_worth, get_richest
 from progression import get_progress
 from auctions import create_auction, list_auctions, place_bid, settle_auction
+from quests import daily_quests, claim_quest
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -504,6 +505,30 @@ class Banco(commands.Cog):
             else:
                 message=f"📦 Leilão #{auctionid} encerrado sem lances. Os artigos retornaram ao vendedor."
             await interaction.response.send_message(message,ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+
+    @app_commands.command(name="quests", description="Consulte as missões mágicas disponíveis hoje.")
+    async def quests_command(self, interaction: discord.Interaction):
+        rows = await daily_quests(interaction.user.id)
+        lines = []
+        for quest in rows:
+            status = "Resgatada" if quest["claimed"] else ("Concluída — use /claimquest" if quest["completed"] else "Pendente")
+            lines.append(f"**{quest['title']}** — {quest['xp']} XP\\n{quest['description']}\\nEstado: {status}")
+        await interaction.response.send_message("🧭 **Quadro de Missões Diárias**\\n\\n" + "\\n\\n".join(lines), ephemeral=True)
+
+    @app_commands.command(name="claimquest", description="Resgate a experiência de uma missão concluída.")
+    @app_commands.choices(quest=[
+        app_commands.Choice(name="Daily Reward", value="dailyreward"),
+        app_commands.Choice(name="Work Shift", value="workshift"),
+        app_commands.Choice(name="Shop Purchase", value="shoppurchase"),
+        app_commands.Choice(name="Bank Transfer", value="transfer"),
+    ])
+    async def claim_quest_command(self, interaction: discord.Interaction, quest: app_commands.Choice[str]):
+        try:
+            xp = await claim_quest(interaction.user.id,quest.value)
+            await interaction.response.send_message(f"✨ Missão resgatada. Você recebeu **{xp} XP**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
