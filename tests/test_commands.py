@@ -24,7 +24,7 @@ class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("modulecontrol", names)
             self.assertIn("emergencystop", names)
             self.assertIn("bankcontrols", names)
-            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet"):
+            for required in ("openrequest","myrequests","pendingrequests","answerrequest","closerequest","adminpanel","prophet","healthcheck"):
                 self.assertIn(required,names)
             module_control=next(command for command in registered if command.name=="modulecontrol")
             module_parameter=next(parameter for parameter in module_control.parameters if parameter.name=="module")
