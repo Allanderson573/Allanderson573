@@ -1,9 +1,33 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import discord
 from discord.ext import commands
 
 from commands import banco
+
+
+class GlobalDirectorAuthorizationTests(unittest.TestCase):
+    def test_director_is_authorized_without_owning_current_guild(self):
+        interaction = SimpleNamespace(user=SimpleNamespace(id=123456789), guild=None)
+        with patch.dict("os.environ", {"DIRECTOR_USER_ID": "123456789"}):
+            self.assertTrue(banco.bank_admin(interaction))
+
+    def test_server_owner_is_not_automatically_global_director(self):
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=222),
+            guild=SimpleNamespace(owner_id=222),
+        )
+        with patch.dict("os.environ", {"DIRECTOR_USER_ID": "111"}):
+            self.assertFalse(banco.bank_admin(interaction))
+
+    def test_missing_or_invalid_director_id_fails_closed(self):
+        interaction = SimpleNamespace(user=SimpleNamespace(id=123), guild=None)
+        with patch.dict("os.environ", {"DIRECTOR_USER_ID": "not-a-discord-id"}):
+            self.assertFalse(banco.bank_admin(interaction))
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertFalse(banco.bank_admin(interaction))
 
 
 class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
