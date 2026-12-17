@@ -36,6 +36,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/promotion` — verifica requisitos e solicita promoção.
 - `/workhistory` — consulta histórico profissional.
 - `/staffdiscipline` — adverte, suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
+- `/justifyabsence` — registra uma justificativa temporária de ausência, limitada a uma por 30 dias.
 
 ### Recompensas
 - `/rewards` — apresenta regras e valores das recompensas.
@@ -49,7 +50,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 2. Departamento de Manutenção.
 3. Departamento de Serviços.
 
-As carreiras são independentes: a mesma pessoa pode evoluir nas três. Os salários são pagos por expediente válido, há cooldown de quatro horas por departamento e as promoções exigem XP e quantidade mínima de expedientes.
+As carreiras são independentes: a mesma pessoa pode evoluir nas três. Os salários são pagos por expediente válido, há cooldown configurável por departamento e as promoções exigem XP, quantidade mínima de expedientes e desempenho. Sem expediente por 7 dias, há advertência automática; após 14 dias, suspensão automática. Uma justificativa de 1 a 14 dias pode ser registrada a cada 30 dias.
 
 ## Recompensas
 
