@@ -4,6 +4,7 @@ import aiosqlite
 
 from database import DB, ensure, assert_operation_allowed
 from shop import init_shop
+from taxes import init_taxes, get_tax_rate
 
 async def init_market():
     await init_shop()
@@ -29,6 +30,7 @@ async def create_listing(seller_id, item_code, quantity, unit_price):
     if not isinstance(quantity,int) or not 1 <= quantity <= 20 or not isinstance(unit_price,int) or unit_price <= 0:
         raise ValueError("Quantidade ou preço inválido.")
     await init_market()
+    await init_taxes()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         await assert_operation_allowed(db,"market")
@@ -84,12 +86,17 @@ async def buy_listing(buyer_id, listing_id):
         await ensure(db,buyer_id)
         await ensure(db,seller_id)
         total=quantity*unit_price
+        tax_bps=await get_tax_rate(db,"market")
+        tax=(total*tax_bps)//10000
+        seller_net=total-tax
         cur=await db.execute("SELECT wallet FROM accounts WHERE user_id=?",(buyer_id,))
         if (await cur.fetchone())[0] < total:
             await db.rollback()
             raise ValueError("Saldo insuficiente na carteira.")
         await db.execute("UPDATE accounts SET wallet=wallet-? WHERE user_id=?",(total,buyer_id))
-        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(total,seller_id))
+        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(seller_net,seller_id))
+        if tax:
+            await db.execute("UPDATE treasury SET balance=balance+? WHERE id=1",(tax,))
         await db.execute(
             "INSERT INTO inventory(user_id,item_code,quantity) VALUES(?,?,?) ON CONFLICT(user_id,item_code) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=CURRENT_TIMESTAMP",
             (buyer_id,item_code,quantity)
@@ -99,17 +106,19 @@ async def buy_listing(buyer_id, listing_id):
             (buyer_id,listing_id)
         )
         event=f"market:{uuid.uuid4().hex}"
-        await db.executemany(
-            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
-            [
-                (event,f"customer.wallet.{buyer_id}",total,"debit",f"Compra de anúncio #{listing_id}"),
-                (event,f"customer.wallet.{seller_id}",total,"credit",f"Venda de anúncio #{listing_id}"),
-            ]
-        )
+        entries=[
+            (event,f"customer.wallet.{buyer_id}",total,"debit",f"Compra de anúncio #{listing_id}"),
+            (event,f"customer.wallet.{seller_id}",seller_net,"credit",f"Venda de anúncio #{listing_id}"),
+        ]
+        if tax:
+            entries.append((event,"treasury.reserve",tax,"credit",f"Imposto mágico da venda #{listing_id}"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",entries)
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(buyer_id,"compra_mercado",total,f"Anúncio #{listing_id}"))
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"venda_mercado",total,f"Anúncio #{listing_id}"))
+        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"venda_mercado",seller_net,f"Anúncio #{listing_id}"))
+        if tax:
+            await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"imposto_magico",tax,f"Tributo da venda #{listing_id}"))
         await db.commit()
-    return {"seller_id":seller_id,"total":total,"quantity":quantity}
+    return {"seller_id":seller_id,"total":total,"seller_net":seller_net,"tax":tax,"quantity":quantity}
 
 async def cancel_listing(seller_id, listing_id):
     await init_market()
