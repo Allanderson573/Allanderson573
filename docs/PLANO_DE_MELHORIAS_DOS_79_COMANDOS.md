@@ -202,6 +202,7 @@ Um item só pode ser marcado como concluído após inspeção do código, testes
 ## Estado desta revisão
 
 - Inventário do código: 79 comandos slash identificados em `commands/banco.py`.
-- Alteração de código nesta revisão: `/balance` passou a apresentar o patrimônio bruto agregado, incluindo cofres e propriedades, com aviso explícito de que dívidas não são deduzidas.
+- Alterações de código nesta revisão: `/balance` apresenta o patrimônio bruto agregado, incluindo cofres e propriedades, com aviso explícito de que dívidas não são deduzidas; eventos de conclusão/erro dos comandos slash registram usuário, `guild_id`, nome do comando e classe do erro, sem armazenar argumentos nem valores financeiros; há testes para esses registros.
+- A auditoria de comandos ainda não substitui a propagação de `guild_id` para cada lançamento financeiro; esse trabalho permanece pendente.
 - Demais melhorias deste documento: escopo de execução; não são declarações de implementação concluída.
 - Bot permanece offline; `ENABLE_BOT=false`; nenhuma sincronização, deploy ou alteração da `main`.
