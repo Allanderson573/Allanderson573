@@ -2,7 +2,7 @@
 import uuid
 import aiosqlite
 
-from database import DB, GALEAO, ensure, assert_operation_allowed
+from database import DB, GALEAO, ensure, assert_operation_allowed, idempotency_lookup, idempotency_store
 
 CATALOG = {
     "ink": {"name": "Tinteiro de Tinta Permanente", "description": "Tinta que não desbota em pergaminhos.", "price": GALEAO // 2},
