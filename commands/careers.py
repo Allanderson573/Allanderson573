@@ -9,7 +9,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from database import DB, fmt
+from database import DB, ensure as ensure_account, fmt
 
 DEPARTMENTS = {
     "banking": {
@@ -105,10 +105,7 @@ async def do_work(user_id: int, department: str):
     now = datetime.now(timezone.utc)
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        await db.execute(
-            "INSERT OR IGNORE INTO accounts(user_id,bank) VALUES(?,?)",
-            (user_id, 100 * 493),
-        )
+        await ensure_account(db, user_id)
         await ensure_career(db, user_id, department)
         cur = await db.execute(
             "SELECT level,status,last_work_at FROM careers WHERE user_id=? AND department=?",
