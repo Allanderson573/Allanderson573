@@ -428,10 +428,10 @@ class Banco(commands.Cog):
         data = await get_progress(interaction.user.id)
         achievements = len(data["achievements"])
         await interaction.response.send_message(
-            f"🧙 **Registro de Cliente — Gringotes**\\n"
-            f"**Nível:** {data['level']}\\n"
-            f"**Experiência:** {data['xp']} XP\\n"
-            f"**Progresso:** {data['current_level_xp']}/100 XP para o próximo nível\\n"
+            f"🧙 **Registro de Cliente — Gringotes**\n"
+            f"**Nível:** {data['level']}\n"
+            f"**Experiência:** {data['xp']} XP\n"
+            f"**Progresso:** {data['current_level_xp']}/100 XP para o próximo nível\n"
             f"**Conquistas:** {achievements}",
             ephemeral=True,
         )
@@ -443,7 +443,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Seu registro ainda não possui conquistas. Continue participando das atividades de Gringotes.", ephemeral=True)
             return
         lines = [f"🏅 **{name}** — {description}" for code,name,description in data["achievements"]]
-        await interaction.response.send_message("📜 **Conquistas Registradas**\\n" + "\\n".join(lines), ephemeral=True)
+        await interaction.response.send_message("📜 **Conquistas Registradas**\n" + "\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
