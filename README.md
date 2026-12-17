@@ -38,6 +38,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/workhistory` — consulta histórico profissional.
 - `/staffdiscipline` — adverte, suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
 - `/justifyabsence` — registra uma justificativa temporária de ausência, limitada a uma por 30 dias.
+- `/staffrecords` — consulta o histórico profissional de um titular (proprietário global).
 
 ### Recompensas
 - `/rewards` — apresenta regras e valores das recompensas.
