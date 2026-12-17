@@ -21,6 +21,7 @@ from adminpanel import admin_overview
 from prophet import daily_bulletin
 from monitoring import database_health
 from events import create_event, list_events, join_event, leave_event, close_event
+from reputation import review_trade, get_reputation
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -722,6 +723,34 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
+    @app_commands.command(name="reviewtrade", description="Avalie uma negociação concluída no Mercado Bruxo.")
+    async def review_trade_command(
+        self, interaction: discord.Interaction, listingid: app_commands.Range[int,1,2147483647],
+        score: app_commands.Range[int,1,5], comment: str,
+    ):
+        try:
+            target=await review_trade(interaction.user.id,listingid,score,comment)
+            await interaction.response.send_message(
+                f"⭐ Sua avaliação foi registrada para <@{target}>. A reputação considera apenas negócios concluídos.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="reputation", description="Consulte a reputação comercial de um cliente.")
+    async def reputation_command(self, interaction: discord.Interaction, member: discord.Member):
+        data=await get_reputation(member.id)
+        if not data["count"]:
+            await interaction.response.send_message(f"<@{member.id}> ainda não possui avaliações de negócios concluídos.",ephemeral=True)
+            return
+        lines=[f"⭐ {score}/5 — {comment}" for score,comment,created in data["reviews"]]
+        await interaction.response.send_message(
+            f"🏅 **Reputação Comercial de {member.display_name}**\n"
+            f"Média: **{data['average']:.2f}/5** | Avaliações: **{data['count']}**\n\n"
+            +"\n".join(lines),
+            ephemeral=True,
+        )
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -779,6 +808,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Auctions", value="auctions"),
         app_commands.Choice(name="Goblin Support", value="support"),
         app_commands.Choice(name="Events and Tournaments", value="events"),
+        app_commands.Choice(name="Reputation", value="reputation"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
