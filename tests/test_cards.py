@@ -9,9 +9,12 @@ class VirtualCardTests(unittest.IsolatedAsyncioTestCase):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"cards.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(cards,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db();await shop.init_shop();await cards.init_cards()
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
     async def test_card_purchase_debits_bank_and_adds_inventory(self):
         await database.balances(1901)
