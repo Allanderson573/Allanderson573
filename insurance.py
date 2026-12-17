@@ -2,7 +2,7 @@
 from datetime import datetime,timedelta,timezone
 import uuid
 import aiosqlite
-from database import DB, ensure, assert_operation_allowed
+from database import DB, ensure, assert_operation_allowed, require_director
 from properties import init_properties
 
 async def init_insurance():
@@ -48,6 +48,7 @@ async def init_insurance():
         await db.commit()
 
 async def configure_insurance(admin_id,premium_bps,coverage_bps,duration_days):
+    require_director(admin_id)
     if not isinstance(premium_bps,int) or not 1<=premium_bps<=10000:
         raise ValueError("O prêmio deve ficar entre 1 e 10.000 pontos-base.")
     if not isinstance(coverage_bps,int) or not 1<=coverage_bps<=10000:
@@ -137,6 +138,7 @@ async def pending_claims(limit=20):
         return await cur.fetchall()
 
 async def decide_claim(claim_id,admin_id,approve,reason):
+    require_director(admin_id)
     reason=reason.strip()
     if not reason: raise ValueError("Informe a justificativa da decisão.")
     await init_insurance()
