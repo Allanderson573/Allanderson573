@@ -13,6 +13,7 @@ from shop import list_shop, buy_item, get_inventory
 from market import list_listings, create_listing, buy_listing, cancel_listing
 from properties import list_properties, buy_property, my_properties
 from rankings import get_net_worth, get_richest
+from progression import get_progress
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -420,6 +421,29 @@ class Banco(commands.Cog):
             "O cálculo inclui banco, carteira, poupança, cofres e valor de aquisição das propriedades.",
             ephemeral=True,
         )
+
+
+    @app_commands.command(name="profile", description="Consulte seu nível, experiência e conquistas em Gringotes.")
+    async def profile_command(self, interaction: discord.Interaction):
+        data = await get_progress(interaction.user.id)
+        achievements = len(data["achievements"])
+        await interaction.response.send_message(
+            f"🧙 **Registro de Cliente — Gringotes**\\n"
+            f"**Nível:** {data['level']}\\n"
+            f"**Experiência:** {data['xp']} XP\\n"
+            f"**Progresso:** {data['current_level_xp']}/100 XP para o próximo nível\\n"
+            f"**Conquistas:** {achievements}",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="achievements", description="Consulte suas conquistas desbloqueadas.")
+    async def achievements_command(self, interaction: discord.Interaction):
+        data = await get_progress(interaction.user.id)
+        if not data["achievements"]:
+            await interaction.response.send_message("Seu registro ainda não possui conquistas. Continue participando das atividades de Gringotes.", ephemeral=True)
+            return
+        lines = [f"🏅 **{name}** — {description}" for code,name,description in data["achievements"]]
+        await interaction.response.send_message("📜 **Conquistas Registradas**\\n" + "\\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
