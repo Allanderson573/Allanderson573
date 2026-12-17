@@ -53,4 +53,12 @@ class InsuranceTests(unittest.IsolatedAsyncioTestCase):
         await database.set_module_enabled(900,"insurance",False,"Manutenção")
         with self.assertRaisesRegex(ValueError,"manutenção"):
             await insurance.configure_insurance(900,500,10000,365)
+    async def test_insurance_configuration_and_claim_decision_require_director(self):
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await insurance.configure_insurance(901,500,10000,365)
+        policy=await self.setup_policy()
+        claim=await insurance.file_claim(2001,policy["id"],database.GALEAO,"Descrição suficientemente longa do sinistro.")
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await insurance.decide_claim(claim,901,False,"Tentativa sem autorização da Diretoria.")
+
 if __name__=="__main__":unittest.main()
