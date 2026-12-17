@@ -867,7 +867,7 @@ class Banco(commands.Cog):
     ])
     async def card_buy_command(self, interaction: discord.Interaction, item: app_commands.Choice[str], quantity: app_commands.Range[int,1,10] = 1):
         try:
-            result=await pay_with_card(interaction.user.id,item.value,quantity)
+            result=await pay_with_card(interaction.user.id,item.value,quantity,guild_id=interaction.guild_id,idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"🧾 Compra aprovada no cartão: **{result['quantity']}x {result['name']}**. "
                 f"Total debitado da conta bancária: **{fmt(result['total'])}**.",
