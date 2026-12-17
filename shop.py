@@ -45,12 +45,16 @@ async def list_shop():
         )
         return await cur.fetchall()
 
-async def buy_item(uid, code, quantity=1, guild_id=None):
+async def buy_item(uid, code, quantity=1, guild_id=None, idempotency_key=None):
     if code not in CATALOG or not isinstance(quantity, int) or not 1 <= quantity <= 10:
         raise ValueError("Artigo ou quantidade inválida. Escolha de 1 a 10 unidades.")
     await init_shop()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db,idempotency_key,"shop_purchase",{"user_id":uid,"item_code":code,"quantity":quantity})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db, "shop")
         await ensure(db, uid)
         cur = await db.execute(
@@ -91,8 +95,10 @@ async def buy_item(uid, code, quantity=1, guild_id=None):
                 (event, "shop.revenue", total, "credit", f"Venda: {quantity}x {name}", guild_id),
             ],
         )
+        result = {"name": name, "quantity": quantity, "total": total}
+        await idempotency_store(db,idempotency_key,"shop_purchase",{"user_id":uid,"item_code":code,"quantity":quantity},result)
         await db.commit()
-    return {"name": name, "quantity": quantity, "total": total}
+    return result
 
 async def get_inventory(uid):
     await init_shop()
