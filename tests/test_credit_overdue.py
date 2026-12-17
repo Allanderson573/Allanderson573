@@ -27,6 +27,21 @@ class CreditFineIntegrationTests(unittest.IsolatedAsyncioTestCase):
             item.stop()
         self.tempdir.cleanup()
 
+    async def test_credit_disbursement_and_repayment_record_originating_guild(self):
+        await database.balances(402)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("UPDATE treasury SET balance=? WHERE id=1", (100 * database.GALEAO,))
+            await db.commit()
+        contract = await credit.request_credit(402, database.GALEAO, 1, guild_id=781)
+        self.assertEqual(contract["status"], "active")
+        await credit.pay_credit(402, 100, guild_id=781)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT COUNT(*) FROM ledger_entries WHERE guild_id=781"
+            )
+            self.assertEqual((await cur.fetchone())[0], 4)
+        self.assertEqual(await database.ledger_integrity(), [])
+
     async def test_overdue_fine_is_recorded_once_and_balanced(self):
         due = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         async with aiosqlite.connect(self.db_path) as db:
