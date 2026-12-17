@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,17 @@ class EconomyLedgerTests(unittest.IsolatedAsyncioTestCase):
             )
             event_id = (await cur.fetchone())[0]
         await self.assert_event_balanced(event_id)
+
+    async def test_concurrent_daily_claims_pay_only_once(self):
+        results = await asyncio.gather(
+            economy.daily_reward(303),
+            economy.daily_reward(303),
+            return_exceptions=True,
+        )
+        self.assertEqual(sum(isinstance(result, ValueError) for result in results), 1)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute("SELECT COUNT(*) FROM daily_claims WHERE user_id=303")
+            self.assertEqual((await cur.fetchone())[0], 1)
 
     async def test_salary_is_double_entry(self):
         await economy.choose_job(302, "auror")
