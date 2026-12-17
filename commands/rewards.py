@@ -10,13 +10,14 @@ from discord.ext import commands
 
 from database import DB, GALEAO, ensure as ensure_account, fmt
 from presentation import embed_color
+from config import env_int
 
-DAILY_REWARD = int(os.getenv("DAILY_REWARD_GALLEONS", "7"))
-WEEKLY_REWARD = int(os.getenv("WEEKLY_REWARD_GALLEONS", "30"))
-MONTHLY_REWARD = int(os.getenv("MONTHLY_REWARD_GALLEONS", "80"))
-WEEKLY_ACTIVITY_DAYS = int(os.getenv("WEEKLY_ACTIVITY_DAYS", "3"))
-MONTHLY_ACTIVITY_DAYS = int(os.getenv("MONTHLY_ACTIVITY_DAYS", "10"))
-MAX_STREAK_BONUS = int(os.getenv("DAILY_STREAK_BONUS_MAX", "7"))
+DAILY_REWARD = env_int("DAILY_REWARD_GALLEONS", 7, 0, 1000000)
+WEEKLY_REWARD = env_int("WEEKLY_REWARD_GALLEONS", 30, 0, 1000000)
+MONTHLY_REWARD = env_int("MONTHLY_REWARD_GALLEONS", 80, 0, 1000000)
+WEEKLY_ACTIVITY_DAYS = env_int("WEEKLY_ACTIVITY_DAYS", 3, 1, 7)
+MONTHLY_ACTIVITY_DAYS = env_int("MONTHLY_ACTIVITY_DAYS", 10, 1, 31)
+MAX_STREAK_BONUS = env_int("DAILY_STREAK_BONUS_MAX", 7, 0, 1000000)
 
 
 def periods(now: datetime | None = None) -> tuple[str, str, str, str]:
