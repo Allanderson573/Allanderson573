@@ -1,0 +1,31 @@
+import unittest
+
+import discord
+from discord.ext import commands
+
+from commands.banco import Banco
+from commands.careers import Careers
+from commands.rewards import Rewards
+
+
+class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_all_cogs_register_without_invalid_slash_commands(self):
+        bot = commands.Bot(command_prefix="!", intents=discord.Intents.none())
+        await bot.add_cog(Banco(bot))
+        await bot.add_cog(Careers(bot))
+        await bot.add_cog(Rewards(bot))
+        names = {command.name for command in bot.tree.get_commands()}
+        expected = {
+            "balance", "deposit", "withdraw", "transfer", "loan", "repayloan",
+            "statement", "loanrequests", "approveloan", "rejectloan",
+            "adjustbalance", "auditlog", "economyreport",
+            "careers", "career", "work", "promotion", "workhistory", "staffdiscipline",
+            "rewards", "dailyreward", "weeklyreward", "monthlyreward",
+        }
+        self.assertEqual(names, expected)
+        self.assertTrue(all("_" not in name and " " not in name for name in names))
+        await bot.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
