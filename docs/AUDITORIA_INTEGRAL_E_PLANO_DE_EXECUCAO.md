@@ -46,7 +46,9 @@ O README descrevia o Diretor-Geral como proprietário do servidor. Isso está de
 
 - Transferências agora aceitam chave de idempotência, usam o ID da interação Discord no comando e rejeitam reutilização da chave com parâmetros diferentes.
 - Depósitos/resgates de poupança, depósitos/retiradas de cofres e compras da loja também passaram a usar a chave compartilhada de idempotência, alimentada pelo ID da interação Discord. Repetições retornam o resultado anterior sem repetir movimentação; reutilização com parâmetros diferentes é recusada. Foram incluídos testes para repetição e conflito.
+- A mesma proteção foi ampliada para movimentações entre conta e carteira, pagamentos de crédito, compras com cartão virtual, criação/compra de anúncios no mercado e criação/lances em leilões. Os comandos passam o ID da interação Discord, e os resultados anteriores são devolvidos sem repetir a movimentação.
 - A atribuição de origem por guild_id foi implementada e coberta por testes nos fluxos de transferências, recompensas diárias, folha de pagamento, poupança, cofres, compras da loja, compras do mercado, lances/liquidações de leilão e operações de crédito iniciadas/decididas no servidor.
+- A camada de serviço agora valida a identidade da Diretoria em configurações fiscais, configurações e decisões de sinistros, criação/encerramento de eventos e respostas/encerramentos administrativos de tickets. O controle de permissões não depende apenas da checagem no comando slash.
 - O esquema do ledger recebe migração compatível para a coluna guild_id; operações automáticas globais (por exemplo, rendimento mensal e liquidação acionada pelo scheduler) permanecem sem guild de origem e são identificadas como tarefas do sistema.
 - Foram adicionados testes para idempotência concorrente de transferências, conflito de chave, migração, tarifa zero e atribuição de servidor em diversos módulos.
 - A CI do commit 80e92d1870d65370c024bad0ebb2140801d87143 foi aprovada em Python 3.10, 3.11 e 3.12, com 105 testes aprovados e build Docker concluído. Isso valida a propagação de guild_id e os testes de idempotência presentes nesse commit.
@@ -54,7 +56,7 @@ O README descrevia o Diretor-Geral como proprietário do servidor. Isso está de
 
 ### Indicador de progresso
 
-Estimativa atual de preparação integral para produção: **35%**. É um indicador de engenharia, não uma contagem de comandos existentes. A estimativa considera que os módulos e 79 comandos já existem, mas segurança operacional, idempotência ampla, autorização integral, tarefas recuperáveis, infraestrutura externa e homologação ainda não estão concluídas. O percentual só deve subir quando novos critérios desta matriz forem implementados e validados.
+Estimativa atual de preparação integral para produção: **42%**. É um indicador de engenharia, não uma contagem de comandos existentes. A estimativa considera que os módulos e 79 comandos já existem, mas segurança operacional, idempotência ampla, autorização integral, tarefas recuperáveis, infraestrutura externa e homologação ainda não estão concluídas. O percentual só deve subir quando novos critérios desta matriz forem implementados e validados.
 
 ## Matriz de auditoria completa
 
