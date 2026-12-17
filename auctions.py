@@ -67,7 +67,7 @@ async def list_auctions(limit=15):
         )
         return await cur.fetchall()
 
-async def place_bid(bidder_id,auction_id,amount):
+async def place_bid(bidder_id,auction_id,amount,guild_id=None):
     if not isinstance(amount,int) or amount<=0:raise ValueError("O lance deve ser um valor positivo.")
     await init_auctions()
     async with aiosqlite.connect(DB) as db:
@@ -108,14 +108,14 @@ async def place_bid(bidder_id,auction_id,amount):
             (event,f"customer.wallet.{bidder_id}",amount,"debit",f"Lance no leilão #{auction_id}"),
             (event,f"auction.escrow.{auction_id}",amount,"credit",f"Valor em custódia no leilão #{auction_id}"),
         ])
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",entries)
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[(event,code,amount,direction,description,guild_id) for event,code,amount,direction,description in entries])
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(bidder_id,"auction_bid",amount,f"Leilão #{auction_id}"))
         if old_bidder is not None:
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(old_bidder,"auction_refund",old_bid,f"Lance superado no leilão #{auction_id}"))
         await db.commit()
     return {"amount":amount,"previous_bidder":old_bidder}
 
-async def settle_auction(auction_id):
+async def settle_auction(auction_id,guild_id=None):
     await init_auctions()
     await init_taxes()
     async with aiosqlite.connect(DB) as db:
