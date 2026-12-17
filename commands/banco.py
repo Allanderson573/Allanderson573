@@ -11,6 +11,7 @@ from savings import savings_balance, deposit_savings, withdraw_savings
 from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
 from shop import list_shop, buy_item, get_inventory
 from market import list_listings, create_listing, buy_listing, cancel_listing
+from properties import list_properties, buy_property, my_properties
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -371,6 +372,35 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error), ephemeral=True)
 
+
+    @app_commands.command(name="properties", description="Consulte as propriedades disponíveis para aquisição.")
+    async def properties_command(self, interaction: discord.Interaction):
+        rows = await list_properties()
+        lines = [f"**{name}** — {fmt(price)}\\n{description}\\nCódigo: `{code}`" for code,name,description,price in rows]
+        await interaction.response.send_message("🏡 **Registro Imobiliário de Gringotes**\\n\\n" + "\\n\\n".join(lines) + "\\n\\nUse /buyproperty para adquirir uma propriedade.", ephemeral=True)
+
+    @app_commands.command(name="buyproperty", description="Adquira uma propriedade com seu saldo bancário.")
+    @app_commands.choices(propertytype=[
+        app_commands.Choice(name="Country Cottage", value="cottage"),
+        app_commands.Choice(name="Wizard Residence", value="townhouse"),
+        app_commands.Choice(name="Enchanted Manor", value="manor"),
+    ])
+    async def buy_property_command(self, interaction: discord.Interaction, propertytype: app_commands.Choice[str]):
+        try:
+            result = await buy_property(interaction.user.id, propertytype.value)
+            await interaction.response.send_message(f"🏡 Escritura registrada em seu nome: **{result['name']}**. Valor pago: {fmt(result['price'])}.", ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="myproperties", description="Consulte as propriedades registradas em seu nome.")
+    async def my_properties_command(self, interaction: discord.Interaction):
+        rows = await my_properties(interaction.user.id)
+        if not rows:
+            await interaction.response.send_message("Não há propriedades registradas em seu nome.", ephemeral=True)
+            return
+        lines = [f"**{name}** — aquisição por {fmt(price)} em {date}" for code,name,price,date in rows]
+        await interaction.response.send_message("📜 **Escrituras registradas**\\n" + "\\n".join(lines), ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -424,6 +454,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Administration", value="administration"),
         app_commands.Choice(name="Shop", value="shop"),
         app_commands.Choice(name="Market", value="market"),
+        app_commands.Choice(name="Properties", value="properties"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
