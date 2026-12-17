@@ -162,3 +162,11 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/cardlimit`: configure um limite diário de 0 a 100 Galeões.
 - `/cardbuy`: compre artigos da loja debitando a conta bancária, com limite diário e lançamento contábil.
 - O cartão é exclusivo da economia do Discord: não possui número de pagamento real, não processa compras externas e não armazena dados de cartão bancário verdadeiro.
+
+### Seguro patrimonial
+- `/insuranceconfig`: Diretor-Geral define percentual do prêmio, percentual de cobertura e validade da apólice.
+- `/insuranceinfo`: consulte as condições vigentes.
+- `/insureproperty` e `/mypolicies`: contrate e consulte apólices para imóveis próprios.
+- `/fileclaim`: solicite indenização; o pedido fica pendente e não gera pagamento automático.
+- `/pendingclaims` e `/decideclaim`: Diretor-Geral analisa, aprova ou recusa sinistros.
+- O sistema inicia desativado até a Diretoria definir as condições. Indenizações exigem saldo suficiente na Tesouraria, ficam no livro-razão e cada apólice só pode receber uma indenização aprovada.
