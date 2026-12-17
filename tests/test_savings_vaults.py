@@ -90,5 +90,27 @@ class SavingsVaultIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await database.ledger_integrity(), [])
 
 
+    async def test_replayed_savings_and_vault_interactions_do_not_repeat_movements(self):
+        first = await savings.deposit_savings(101, 600, idempotency_key="savings:deposit:1")
+        replay = await savings.deposit_savings(101, 600, idempotency_key="savings:deposit:1")
+        self.assertEqual(first, replay)
+        vault_id, _ = await vaults.open_vault(101, "Idempotente", "standard")
+        await vaults.move_to_vault(101, vault_id, 200, idempotency_key="vault:deposit:1")
+        await vaults.move_to_vault(101, vault_id, 200, idempotency_key="vault:deposit:1")
+        await vaults.withdraw_from_vault(101, vault_id, 50, idempotency_key="vault:withdraw:1")
+        await vaults.withdraw_from_vault(101, vault_id, 50, idempotency_key="vault:withdraw:1")
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute("SELECT balance FROM savings_accounts WHERE user_id=101")
+            self.assertEqual((await cur.fetchone())[0], 600)
+            cur = await db.execute("SELECT balance FROM personal_vaults WHERE id=?", (vault_id,))
+            self.assertEqual((await cur.fetchone())[0], 150)
+        self.assertEqual(await database.ledger_integrity(), [])
+
+    async def test_idempotency_key_reuse_with_different_savings_amount_is_rejected(self):
+        await savings.deposit_savings(101, 100, idempotency_key="savings:conflict")
+        with self.assertRaises(ValueError):
+            await savings.deposit_savings(101, 200, idempotency_key="savings:conflict")
+
+
 if __name__ == "__main__":
     unittest.main()
