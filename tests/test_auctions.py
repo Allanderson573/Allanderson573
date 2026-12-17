@@ -39,6 +39,16 @@ class AuctionTests(unittest.IsolatedAsyncioTestCase):
         await auctions.place_bid(1003,auction["id"],2*database.GALEAO)
         self.assertEqual((await database.balances(1002))[1],before+database.GALEAO)
         self.assertEqual(await database.ledger_integrity(),[])
+    async def test_no_bid_auction_returns_reserved_item(self):
+        await self.seed()
+        auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1)
+        async with __import__("aiosqlite").connect(self.path) as db:
+            await db.execute("UPDATE auctions SET ends_at='2000-01-01T00:00:00+00:00' WHERE id=?",(auction["id"],))
+            await db.commit()
+        result=await auctions.settle_auction(auction["id"])
+        self.assertEqual(result["status"],"no_bids")
+        self.assertEqual((await shop.get_inventory(1001))[0][2],1)
+
     async def test_seller_cannot_bid_and_bids_must_increase(self):
         await self.seed()
         auction=await auctions.create_auction(1001,"quill",1,database.GALEAO,1)
