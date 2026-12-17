@@ -2,12 +2,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import database, shop, market, reputation
+import database, shop, market, reputation, taxes
 
 class ReputationTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"reputation.db"
-        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path),patch.object(reputation,"DB",self.path)]
+        self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path),patch.object(reputation,"DB",self.path),patch.object(taxes,"DB",self.path)]
         for p in self.patches:p.start()
         await database.init_db();await shop.init_shop();await market.init_market();await reputation.init_reputation()
     async def asyncTearDown(self):
