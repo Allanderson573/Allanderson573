@@ -30,8 +30,9 @@ FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
 
 def bank_admin(i):
-    # Ajustes diretos de saldo são operações extraordinárias: somente o proprietário.
-    return bool(i.guild and i.user.id == i.guild.owner_id)
+    # A Diretoria-Geral é global e não depende de ser proprietária de cada servidor.
+    director_id = os.getenv("DIRECTOR_USER_ID", "").strip()
+    return bool(director_id.isdigit() and i.user.id == int(director_id))
 
 
 class Banco(commands.Cog):
@@ -161,7 +162,7 @@ class Banco(commands.Cog):
 
     @app_commands.command(name="pendingloans", description="Diretoria-Geral: veja pedidos pendentes.")
     async def pedidos_credito(self,i:discord.Interaction):
-        if not i.guild or i.user.id!=i.guild.owner_id:
+        if not bank_admin(i):
             await i.response.send_message("Acesso exclusivo do Diretor-Geral.",ephemeral=True); return
         rows=await pending_credit()
         msg="\n".join([f"#{cid} — <@{uid}> — {fmt(principal)} — total {fmt(total)} — {parts} parcela(s)" for cid,uid,principal,total,parts,date in rows])
@@ -169,7 +170,7 @@ class Banco(commands.Cog):
 
     @app_commands.command(name="decideloan", description="Diretor-Geral: aprove ou recuse um pedido.")
     async def decidir_credito(self,i:discord.Interaction,contractid:int,decision:str):
-        if not i.guild or i.user.id!=i.guild.owner_id:
+        if not bank_admin(i):
             await i.response.send_message("Decisão exclusiva do Diretor-Geral.",ephemeral=True); return
         try:
             if decision.lower() not in ("approve","reject"): raise ValueError("Use approve or reject.")
@@ -179,13 +180,13 @@ class Banco(commands.Cog):
 
     @app_commands.command(name="treasury", description="Diretor-Geral: consulte a reserva.")
     async def tesouraria(self,i:discord.Interaction):
-        if not i.guild or i.user.id!=i.guild.owner_id:
+        if not bank_admin(i):
             await i.response.send_message("Acesso exclusivo do Diretor-Geral.",ephemeral=True); return
         await i.response.send_message(f"Reserva da Tesouraria: **{fmt(await treasury_balance())}**.",ephemeral=True)
 
     @app_commands.command(name="fundtreasury", description="Diretor-Geral: transfira saldo próprio à reserva.")
     async def capitalizar_tesouraria(self,i:discord.Interaction,amount:str):
-        if not i.guild or i.user.id!=i.guild.owner_id:
+        if not bank_admin(i):
             await i.response.send_message("Aporte exclusivo do Diretor-Geral.",ephemeral=True); return
         try:
             await fund_treasury(i.user.id,parse_amount(amount))
