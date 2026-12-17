@@ -10,8 +10,11 @@ class PropertyTests(unittest.IsolatedAsyncioTestCase):
         self.path=Path(self.tmp.name)/"property.db"
         self.patch=patch.object(database,"DB",self.path);self.patch.start()
         self.ppatch=patch.object(properties,"DB",self.path);self.ppatch.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "999"})
+        self.env_patch.start()
         await database.init_db();await properties.init_properties()
     async def asyncTearDown(self):
+        self.env_patch.stop()
         self.ppatch.stop();self.patch.stop();self.tmp.cleanup()
     async def test_property_purchase_is_accounted(self):
         await database.balances(701)
