@@ -14,6 +14,8 @@
 - Crédito: juros únicos de 10%; até três parcelas; multa única de 5% por parcela vencida; análise híbrida; sem confisco automático de carteira.
 - Operações financeiras devem ser atômicas, registradas no livro-razão e protegidas contra duplicidade.
 - Mensagens devem destacar informações importantes com **negrito** e valores/regras com citações em bloco (>).
+- Todos os comandos devem compartilhar um único padrão visual e uma única cor institucional, aplicada centralmente a todos os embeds e componentes compatíveis.
+- A cor institucional deve poder ser alterada por um único comando global `/setbankcolor`, acessível exclusivamente ao titular de `DIRECTOR_USER_ID` (Diretor-Geral); a alteração deve persistir no banco de dados e refletir em todos os servidores e comandos, inclusive os adicionados futuramente. Cargos administrativos e proprietários de servidores não podem alterar essa configuração.
 - Nenhuma etapa deste plano autoriza ativação do bot, sincronização de comandos em produção, deploy ou alteração/merge da `main`.
 
 ## Padrão obrigatório para cada operação
@@ -157,6 +159,8 @@
 
 ### Experiência e comunicação
 - Cabeçalho institucional consistente, nomes de departamentos e linguagem dos duendes.
+- Sistema visual centralizado: helper/factory compartilhada para embeds, cor institucional única, títulos, rodapés, ícones, espaçamento, mensagens de sucesso/erro/pendência e paginação consistentes; comandos não devem definir cores próprias.
+- `/setbankcolor`: comando global e exclusivo do Diretor-Geral para alterar a cor institucional por código hexadecimal validado; persistência no banco, auditoria de valor anterior/novo e aplicação imediata a todos os comandos e servidores. Falha fechada se `DIRECTOR_USER_ID` não estiver configurado.
 - Valores importantes em linhas `>` e negrito; explicações curtas, completas e sem ambiguidades.
 - Mensagens de sucesso, pendência, recusa e falha distintas.
 - Paginação e limites em listas; botões com proprietário, validade e confirmação.
@@ -202,6 +206,7 @@ Um item só pode ser marcado como concluído após inspeção do código, testes
 ## Estado desta revisão
 
 - Inventário do código: 79 comandos slash identificados em `commands/banco.py`.
+- Identidade visual uniforme e `/setbankcolor`: requisito formalizado nesta revisão no plano dos 79 comandos; implementação e testes ainda pendentes. A configuração será global, persistente e exclusiva do Diretor-Geral.
 - Alterações de código nesta revisão: `/balance` apresenta o patrimônio bruto agregado, incluindo cofres e propriedades, com aviso explícito de que dívidas não são deduzidas; eventos de conclusão/erro dos comandos slash registram usuário, `guild_id`, nome do comando e classe do erro, sem armazenar argumentos nem valores financeiros; há testes para esses registros.
 - Transferências: o comando `/transfer` usa o ID único da interação Discord como chave de idempotência; repetição da mesma interação retorna o resultado sem novo débito/crédito, e reutilização da chave com parâmetros diferentes é rejeitada. Os lançamentos contábeis da transferência também registram `guild_id` (com migração compatível para bancos existentes). Testes cobrem repetição e conflito de chave.
 - A propagação de `guild_id` foi iniciada no fluxo de transferências, mas ainda não está aplicada a todos os módulos e lançamentos financeiros.
