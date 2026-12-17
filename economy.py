@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from secrets import randbelow
 import aiosqlite
-from database import DB, ensure, GALEAO
+from database import DB, ensure, GALEAO, assert_operation_allowed
 
 JOBS = {
     "wandmaker": {"title":"Fabricante de Varinhas","salary":3*GALEAO},
@@ -36,7 +36,7 @@ async def choose_job(uid, code):
     if code not in JOBS: raise ValueError("Profissão inexistente no registro do Ministério.")
     await init_economy()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"jobs"); await ensure(db,uid)
         cur=await db.execute("SELECT job_code FROM employment WHERE user_id=?",(uid,))
         current=await cur.fetchone()
         if current:
@@ -50,7 +50,7 @@ async def daily_reward(uid):
     await init_economy()
     now=datetime.now(timezone.utc)
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"rewards"); await ensure(db,uid)
         cur=await db.execute("SELECT claimed_at FROM daily_claims WHERE user_id=?",(uid,))
         row=await cur.fetchone()
         if row:
@@ -80,7 +80,7 @@ async def work_shift(uid):
     await init_economy()
     now=datetime.now(timezone.utc)
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"jobs"); await ensure(db,uid)
         cur=await db.execute("SELECT job_code,last_work_at FROM employment WHERE user_id=?",(uid,))
         row=await cur.fetchone()
         if not row:
