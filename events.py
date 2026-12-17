@@ -1,7 +1,7 @@
 """Calendário de eventos e torneios com inscrições transacionais."""
 from datetime import datetime, timezone
 import aiosqlite
-from database import DB, assert_operation_allowed
+from database import DB, assert_operation_allowed, require_director
 
 def _parse_start(value):
     try: start=datetime.fromisoformat(value.replace("Z","+00:00"))
@@ -38,6 +38,7 @@ async def init_events():
         await db.commit()
 
 async def create_event(owner_id,title,description,start_at,capacity=50):
+    require_director(owner_id)
     title=title.strip(); description=description.strip()
     if not 5<=len(title)<=80: raise ValueError("O título deve ter entre 5 e 80 caracteres.")
     if not 10<=len(description)<=800: raise ValueError("A descrição deve ter entre 10 e 800 caracteres.")
@@ -98,7 +99,8 @@ async def leave_event(user_id,event_id):
         if cur.rowcount==0: await db.rollback(); raise ValueError("Você não possui inscrição neste evento.")
         await db.commit()
 
-async def close_event(event_id):
+async def close_event(event_id,director_id=None):
+    require_director(director_id)
     await init_events()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
