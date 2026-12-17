@@ -19,7 +19,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Empréstimo: juros de 10%, cobrados uma única vez.
 - Empréstimos: política desejada de aprovação híbrida, automática para valores comuns e manual para valores altos.
 - Multa por atraso: prevista nas regras do produto, mas a taxa, o calendário e a política de cobrança precisam ser formalizados antes de automatizar.
-- Valores de salários e recompensas ainda são configuráveis/propostas, não parâmetros econômicos finais aprovados.
+- Valores de salários e recompensas são configuráveis/propostas; os padrões atuais de recompensas são 7 Galeões diários, 30 semanais e 80 mensais.
 
 ## Estado da branch
 
@@ -29,19 +29,28 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - O expediente paga o salário do nível atual na conta bancária, registra transação e histórico na mesma base SQLite.
 - Cooldown de quatro horas por departamento para limitar repetição.
 - Promoções exigem XP e número acumulado de expedientes; desempenho mínimo é verificado.
-- Comandos novos: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
+- Comandos de carreira: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
 - Ações de suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`.
-- Comandos financeiros renomeados para inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`.
+- Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`.
 - `/adjustbalance` restrito ao ID global do proprietário configurado; permissões de administrador de servidor não concedem acesso financeiro.
-- A extensão de carreiras é carregada pelo bot.
+- Recompensas diária, semanal e mensal implementadas na extensão `commands/rewards.py`.
+- Comandos `/rewards`, `/dailyreward`, `/weeklyreward` e `/monthlyreward`.
+- Recompensas creditadas na mesma conta bancária e no mesmo extrato da economia.
+- Períodos UTC: dia UTC, semana ISO e mês UTC.
+- Resgate único por usuário/tipo/período garantido por restrição UNIQUE e transação `BEGIN IMMEDIATE`.
+- Sequência diária consecutiva com bônus incremental limitado por configuração.
+- Recompensa semanal exige três resgates diários na semana atual; mensal exige dez resgates diários no mês atual.
+- Valores e critérios configuráveis no `.env`.
+- Extensão de recompensas registrada no carregamento do bot.
 
 ### Ainda não validado
 - Testes automatizados e teste de inicialização com as versões reais das dependências.
+- Testes concorrentes comprovando que somente uma chamada de recompensa é creditada.
 - Migração de uma base SQLite já usada em produção.
 - Sincronização de comandos em ambiente de teste e verificação de permissões no Discord.
-- Testes concorrentes de pagamentos e cooldowns.
+- Testes concorrentes de transferências, empréstimos e cooldowns de carreira.
 - Teste de recuperação a partir de backup.
-- Verificação completa de todos os fluxos de empréstimo e transferências.
+- Verificação completa de todos os fluxos financeiros e de carreira.
 
 ## Arquitetura desejada
 
@@ -87,11 +96,13 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Revisar como desempenho pode cair/subir: não penalizar usuário apenas por ficar offline sem regra clara.
 
 ### 6. Recompensas e participação
-- Diária, semanal e mensal com períodos calculados de forma consistente.
-- Usar UTC internamente e exibir horário local quando possível.
-- Uma reivindicação por período por usuário, protegida por restrição no banco.
-- Valores configuráveis e relatório de emissão monetária.
-- Não misturar recompensas com salários de carreira nem duplicar pagamentos.
+- Implementadas: diária, semanal e mensal com janelas UTC.
+- Implementada: sequência diária e bônus progressivo limitado.
+- Implementado: mínimo de três resgates diários na semana para liberar o semanal.
+- Implementado: mínimo de dez resgates diários no mês para liberar o mensal.
+- Valores padrão configuráveis por variáveis de ambiente.
+- Próximo: testes concorrentes, painel administrativo de configuração e análise de inflação.
+- Recompensas e salários devem permanecer separados por tipo no extrato, mas na mesma contabilidade.
 
 ### 7. Administração e segurança
 - Proprietário global, administrador financeiro, administrador de pessoal, suporte, moderador e auditor com menor privilégio.
@@ -138,7 +149,8 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Aceite: um usuário evolui separadamente nas três carreiras; nenhuma tarefa paga duas vezes.
 
 ### Fase D — Recompensas
-- Implementar janelas diária, semanal e mensal sem ambiguidade de fuso.
+- Implementar testes unitários e concorrentes para os três períodos.
+- Criar configuração administrativa e relatórios de emissão monetária.
 - Aceite: resgate duplicado é impossível mesmo em comandos simultâneos.
 
 ### Fase E — Administração e painéis
@@ -157,7 +169,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 3. Política de faltas, tolerância e justificativa nas carreiras.
 4. Se promoções são automáticas ou aprovadas por responsável em cada departamento.
 5. Valores finais de recompensas diárias, semanais e mensais.
-6. Política de fuso para calendário de recompensas: semana ISO em UTC é a opção recomendada para bot global.
+6. Política de fuso para calendário de recompensas: semana ISO em UTC é o padrão adotado nesta implementação.
 
 ## Segurança da branch
 
