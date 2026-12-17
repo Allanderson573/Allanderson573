@@ -122,7 +122,8 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_admin_adjustment_has_balanced_ledger(self):
         await database.balances(105)
-        await database.adjust(999, 105, "wallet", 250, "Correção autorizada")
+        with patch.dict("os.environ", {"DIRECTOR_USER_ID": "999"}):
+            await database.adjust(999, 105, "wallet", 250, "Correção autorizada")
         async with aiosqlite.connect(self.db_path) as db:
             cur = await db.execute(
                 "SELECT event_id FROM ledger_entries WHERE description='Correção autorizada' LIMIT 1"
