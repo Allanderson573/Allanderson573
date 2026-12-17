@@ -42,4 +42,15 @@ class VirtualCardTests(unittest.IsolatedAsyncioTestCase):
         await database.set_module_enabled(900,"cards",False,"Manutenção")
         with self.assertRaisesRegex(ValueError,"manutenção"):
             await cards.pay_with_card(1903,"owlpost",1)
+    async def test_replayed_card_purchase_does_not_charge_twice(self):
+        await database.balances(2004)
+        await cards.issue_card(2004)
+        first=await cards.pay_with_card(2004,"quill",1,guild_id=782,idempotency_key="card:purchase:1")
+        replay=await cards.pay_with_card(2004,"quill",1,guild_id=782,idempotency_key="card:purchase:1")
+        self.assertEqual(first,replay)
+        inventory=await shop.get_inventory(2004)
+        self.assertEqual(inventory[0][2],1)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+
 if __name__=="__main__":unittest.main()
