@@ -219,15 +219,15 @@ class Banco(commands.Cog):
             await interaction.response.send_message(str(error),ephemeral=True)
 
     @app_commands.command(name="openvault", description="Abra um cofre pessoal em Gringotes.")
-    @app_commands.choices(vault_type=[
+    @app_commands.choices(vaulttype=[
         app_commands.Choice(name="Standard Vault",value="standard"),
         app_commands.Choice(name="Reinforced Vault",value="reinforced"),
         app_commands.Choice(name="Enchanted Vault",value="enchanted")
     ])
-    async def open_vault_command(self, interaction: discord.Interaction, name: str, vault_type: app_commands.Choice[str]):
+    async def open_vault_command(self, interaction: discord.Interaction, name: str, vaulttype: app_commands.Choice[str]):
         from vaults import open_vault
         try:
-            vault_id,details=await open_vault(interaction.user.id,name,vault_type.value)
+            vault_id,details=await open_vault(interaction.user.id,name,vaulttype.value)
             await interaction.response.send_message(f"🔐 O cofre **{name}** foi aberto. Registro nº **{vault_id}**. Tipo: **{details['title']}**. Proteção: {details['security']}.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
