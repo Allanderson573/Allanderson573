@@ -114,3 +114,11 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 ### Administração e comunicação
 - `/adminpanel`: painel privado com indicadores agregados, tesouraria, atendimentos, auditoria, estado dos departamentos e integridade contábil.
 - `/prophet`: boletim público com estatísticas agregadas das últimas 24 horas, sem expor saldos ou movimentações individuais.
+
+### Backups e monitoramento
+- O banco SQLite recebe uma cópia consistente na inicialização e, depois, a cada 24 horas.
+- A retenção local padrão é de 14 dias; configure `BACKUP_DIR` e `BACKUP_RETENTION_DAYS` no ambiente.
+- Os arquivos de backup ficam fora do Git e recebem permissões restritas quando o sistema operacional permite.
+- O monitoramento verifica a integridade do SQLite e o equilíbrio do livro-razão a cada 15 minutos.
+- `/healthcheck` e o painel administrativo mostram os indicadores de integridade apenas ao Diretor-Geral.
+- Backups locais não substituem cópias externas: a hospedagem de produção ainda precisa de armazenamento externo, monitoramento de processo e política de recuperação testada.
