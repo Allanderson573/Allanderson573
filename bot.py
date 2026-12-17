@@ -10,7 +10,7 @@ from database import init_db
 from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
 from credit import apply_overdue_fines
 from economy import init_economy
-from vaults import init_vaults
+from vaults import init_vaults\nfrom shop import init_shop
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -20,7 +20,7 @@ class GringotesBot(commands.Bot):
     async def setup_hook(self):
         await init_db()
         await init_economy()
-        await init_vaults()
+        await init_vaults()\n        await init_shop()
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
