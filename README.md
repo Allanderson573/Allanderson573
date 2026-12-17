@@ -122,3 +122,14 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - O monitoramento verifica a integridade do SQLite e o equilíbrio do livro-razão a cada 15 minutos.
 - `/healthcheck` e o painel administrativo mostram os indicadores de integridade apenas ao Diretor-Geral.
 - Backups locais não substituem cópias externas: a hospedagem de produção ainda precisa de armazenamento externo, monitoramento de processo e política de recuperação testada.
+
+### Eventos e torneios
+- `/createevent`: Diretor-Geral cria um evento com data ISO 8601 e fuso horário explícito, descrição e limite de participantes.
+- `/events`: consulte o calendário público.
+- `/joinevent` e `/leaveevent`: gerencie sua inscrição enquanto as inscrições estiverem abertas.
+- `/closeevent`: Diretor-Geral encerra as inscrições.
+- Inscrições são transacionais, limitadas pela capacidade e impedem duplicidade. O módulo pode ser colocado em manutenção separadamente.
+
+### Verificação operacional
+- `/healthcheck`: Diretor-Geral verifica SQLite, contas, movimentações e divergências do livro-razão.
+- `/adminpanel`: inclui o estado de saúde do banco de dados.
