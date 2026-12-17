@@ -7,7 +7,8 @@ Bot de Discord em Python para administrar uma economia fictícia inspirada no un
 - Conta bancária e carteira separadas, com saldo inicial de 100 Galeões no banco.
 - Depósitos, saques e transferências; tarifa padrão de 5% destinada à Tesouraria.
 - Poupança com rendimento mensal padrão de 1%, condicionado à disponibilidade integral da Tesouraria.
-- Cofres pessoais padrão, reforçados e encantados; até três por cliente.\n- Loja mágica com catálogo, compras transacionais e inventário individual.
+- Cofres pessoais padrão, reforçados e encantados; até três por cliente.
+- Loja mágica com catálogo, compras transacionais e inventário individual.
 - Empregos mágicos, salários por expediente e recompensa diária.
 - Crédito com juros únicos de 10%, até três parcelas, multa única de 5% por parcela vencida e aprovação híbrida.
 - Tesouraria com aportes, reservas e registros.
@@ -22,7 +23,8 @@ Todos os valores são armazenados como Nuques inteiros: 1 Galeão = 17 Sicles = 
 - Poupança: `/savings`, `/savingsdeposit`, `/savingswithdraw`.
 - Crédito: `/loan`, `/mycredit`, `/payloan`, `/creditlimit`.
 - Economia: `/dailyreward`, `/jobs`, `/choosejob`, `/work`.
-- Cofres: `/openvault`, `/vaults`, `/vaultdeposit`, `/vaultwithdraw`.\n- Comércio: `/shop`, `/buyitem`, `/inventory`.
+- Cofres: `/openvault`, `/vaults`, `/vaultdeposit`, `/vaultwithdraw`.
+- Comércio: `/shop`, `/buyitem`, `/inventory`.
 
 ## Comandos exclusivos do Diretor-Geral
 
