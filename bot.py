@@ -16,6 +16,7 @@ from market import init_market
 from properties import init_properties
 from auctions import init_auctions, settle_expired_auctions
 from quests import init_quests
+from helpdesk import init_helpdesk
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
@@ -31,6 +32,7 @@ class GringotesBot(commands.Bot):
         await init_properties()
         await init_auctions()
         await init_quests()
+        await init_helpdesk()
         await self.load_extension("commands.banco")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
