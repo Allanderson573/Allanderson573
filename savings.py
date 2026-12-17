@@ -9,7 +9,7 @@ import os
 import uuid
 import aiosqlite
 
-from database import DB, ensure, fmt, assert_operation_allowed
+from database import DB, ensure, fmt, assert_operation_allowed, idempotency_lookup, idempotency_store
 
 DEFAULT_RATE_BPS = int(os.getenv('SAVINGS_RATE_BPS', '100'))  # 1,00% ao mês por padrão
 
@@ -30,11 +30,15 @@ async def savings_balance(user_id: int) -> int:
         return (await cur.fetchone())[0]
 
 
-async def deposit_savings(user_id: int, amount: int, guild_id: int | None = None) -> int:
+async def deposit_savings(user_id: int, amount: int, guild_id: int | None = None, idempotency_key: str | None = None) -> int:
     if amount <= 0:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db, idempotency_key, "savings_deposit", {"user_id": user_id, "amount": amount})
+        if replay is not None:
+            await db.rollback()
+            return int(replay["balance"])
         await assert_operation_allowed(db, "savings")
         await ensure(db, user_id)
         await db.execute(
@@ -62,15 +66,22 @@ async def deposit_savings(user_id: int, amount: int, guild_id: int | None = None
                 (event_id, f"savings:{user_id}", amount, "credit", "Depósito na poupança", guild_id),
             ]
         )
+        cur = await db.execute("SELECT balance FROM savings_accounts WHERE user_id=?", (user_id,))
+        resulting_balance = (await cur.fetchone())[0]
+        await idempotency_store(db, idempotency_key, "savings_deposit", {"user_id": user_id, "amount": amount}, {"balance": resulting_balance})
         await db.commit()
-    return await savings_balance(user_id)
+    return resulting_balance
 
 
-async def withdraw_savings(user_id: int, amount: int, guild_id: int | None = None) -> int:
+async def withdraw_savings(user_id: int, amount: int, guild_id: int | None = None, idempotency_key: str | None = None) -> int:
     if amount <= 0:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db, idempotency_key, "savings_withdraw", {"user_id": user_id, "amount": amount})
+        if replay is not None:
+            await db.rollback()
+            return int(replay["balance"])
         await assert_operation_allowed(db, "savings")
         await ensure(db, user_id)
         await db.execute(
@@ -101,8 +112,11 @@ async def withdraw_savings(user_id: int, amount: int, guild_id: int | None = Non
                 (event_id, f"customer.bank.{user_id}", amount, "credit", "Resgate da poupança", guild_id),
             ]
         )
+        cur = await db.execute("SELECT balance FROM savings_accounts WHERE user_id=?", (user_id,))
+        resulting_balance = (await cur.fetchone())[0]
+        await idempotency_store(db, idempotency_key, "savings_withdraw", {"user_id": user_id, "amount": amount}, {"balance": resulting_balance})
         await db.commit()
-    return await savings_balance(user_id)
+    return resulting_balance
 
 
 async def accrue_monthly_interest(rate_bps: int = DEFAULT_RATE_BPS) -> dict:
