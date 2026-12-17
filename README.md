@@ -8,7 +8,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - 1 Galeão = 17 Sicles = 493 Nuques.
 - Depósitos e saques entre banco e carteira.
 - Transferências com taxa padrão de 5%.
-- Empréstimos com juros de 10% cobrados uma única vez.
+- Empréstimos com juros de 10% cobrados uma única vez; limite padrão de aprovação automática de 500 Galeões, configurável.
 - Banco e carteira armazenam valores inteiros em Nuques.
 - Recompensas são creditadas na mesma conta bancária e registradas no extrato.
 
@@ -19,7 +19,10 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/deposit` — deposita da carteira no banco.
 - `/withdraw` — saca do banco para a carteira.
 - `/transfer` — transfere para outro usuário.
-- `/loan` — solicita empréstimo.
+- `/loan` — solicita empréstimo; valores até 500 Galeões são aprovados automaticamente e valores superiores aguardam análise.
+- `/loanrequests` — lista solicitações pendentes (proprietário global).
+- `/approveloan` — aprova uma solicitação (proprietário global).
+- `/rejectloan` — recusa uma solicitação (proprietário global).
 - `/repayloan` — paga empréstimo.
 - `/statement` — consulta as últimas movimentações.
 - `/adjustbalance` — ajuste administrativo, restrito ao proprietário global configurado.
@@ -30,7 +33,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/work` — realiza expediente em um departamento.
 - `/promotion` — verifica requisitos e solicita promoção.
 - `/workhistory` — consulta histórico profissional.
-- `/staffdiscipline` — suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
+- `/staffdiscipline` — adverte, suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
 
 ### Recompensas
 - `/rewards` — apresenta regras e valores das recompensas.
@@ -54,6 +57,10 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 - Mensal: uma vez por mês UTC, após pelo menos dez resgates diários no mês.
 - Cada resgate usa restrição única no banco e transação atômica, impedindo pagamentos duplicados mesmo em chamadas simultâneas.
 - Valores e requisitos podem ser configurados por variáveis de ambiente.
+
+## Personalização dos painéis
+
+As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel.
 
 ## Segurança administrativa
 
