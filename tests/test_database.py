@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,6 +60,20 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
             )
             event_id = (await cur.fetchone())[0]
         self.assertEqual(await self.ledger_totals(event_id), {"credit": 1050, "debit": 1050})
+
+    async def test_concurrent_transfers_cannot_overdraw_sender(self):
+        await database.balances(109)
+        await database.balances(110)
+        await database.balances(111)
+        results = await asyncio.gather(
+            database.transfer(109, 110, 30000, 5),
+            database.transfer(109, 111, 30000, 5),
+            return_exceptions=True,
+        )
+        self.assertEqual(sum(isinstance(result, ValueError) for result in results), 1)
+        bank, wallet = await database.balances(109)
+        self.assertGreaterEqual(bank, 0)
+        self.assertEqual(bank, 100 * database.GALEAO - 31500)
 
     async def test_ledger_integrity_detects_unbalanced_events(self):
         await database.balances(108)
