@@ -123,7 +123,7 @@ class Banco(commands.Cog):
     async def depositar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            balance = await deposit_savings(i.user.id, amount)
+            balance = await deposit_savings(i.user.id, amount, guild_id=i.guild_id)
             await i.response.send_message(
                 f"Depósito de **{fmt(amount)}** efetuado.\n"
                 f"Novo saldo da poupança: **{fmt(balance)}**.\n"
@@ -137,7 +137,7 @@ class Banco(commands.Cog):
     async def resgatar_poupanca(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            balance = await withdraw_savings(i.user.id, amount)
+            balance = await withdraw_savings(i.user.id, amount, guild_id=i.guild_id)
             await i.response.send_message(
                 f"Resgate de **{fmt(amount)}** concluído.\n"
                 f"Saldo restante na poupança: **{fmt(balance)}**.",
@@ -217,7 +217,7 @@ class Banco(commands.Cog):
     async def daily_reward_command(self, interaction: discord.Interaction):
         from economy import daily_reward
         try:
-            amount=await daily_reward(interaction.user.id)
+            amount=await daily_reward(interaction.user.id, guild_id=interaction.guild_id)
             await interaction.response.send_message(f"🎁 Os duendes creditam **{fmt(amount)}** à sua carteira. Volte após 24 horas.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -250,7 +250,7 @@ class Banco(commands.Cog):
     async def work_command(self, interaction: discord.Interaction):
         from economy import work_shift
         try:
-            job,salary=await work_shift(interaction.user.id)
+            job,salary=await work_shift(interaction.user.id, guild_id=interaction.guild_id)
             await interaction.response.send_message(f"🪄 Expediente concluído como **{job['title']}**. A Tesouraria creditou **{fmt(salary)}** à sua carteira. Próximo expediente após 20 horas.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -282,7 +282,7 @@ class Banco(commands.Cog):
     async def vault_deposit_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import move_to_vault
         try:
-            value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value)
+            value=parse_amount(amount); await move_to_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id)
             await interaction.response.send_message(f"Depósito de **{fmt(value)}** registrado no cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
@@ -291,7 +291,7 @@ class Banco(commands.Cog):
     async def vault_withdraw_command(self, interaction: discord.Interaction, vaultid: int, amount: str):
         from vaults import withdraw_from_vault
         try:
-            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value)
+            value=parse_amount(amount); await withdraw_from_vault(interaction.user.id,vaultid,value,guild_id=interaction.guild_id)
             await interaction.response.send_message(f"Resgate de **{fmt(value)}** concluído do cofre **#{vaultid}**.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
