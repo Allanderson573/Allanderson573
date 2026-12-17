@@ -29,6 +29,8 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
     async def test_retention_removes_only_old_gringotts_backups(self):
         target=self.root/"backups";target.mkdir()
         old=target/"gringotes-20000101T000000Z.sqlite3";old.write_bytes(b"old")
+        import os
+        os.utime(old,(1,1))
         keep=target/"manual-copy.sqlite3";keep.write_bytes(b"keep")
         result=await backup.create_backup(target,retention_days=14)
         self.assertFalse(old.exists());self.assertTrue(keep.exists())
