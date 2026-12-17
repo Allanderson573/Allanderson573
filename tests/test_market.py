@@ -22,7 +22,7 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
 
     async def seed(self):
         await database.balances(601)
-        await shop.buy_item(601,"quill",2)
+        await database.move(601,3*database.GALEAO,"bank","wallet","withdraw")\n        await shop.buy_item(601,"quill",2)
         await database.balances(602)
         await database.move(602,2*database.GALEAO,"bank","wallet","withdraw")
 
