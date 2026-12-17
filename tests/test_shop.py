@@ -16,11 +16,14 @@ class ShopTests(unittest.IsolatedAsyncioTestCase):
         self.db_patch.start()
         self.shop_patch = patch.object(shop, "DB", self.path)
         self.shop_patch.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "999"})
+        self.env_patch.start()
         await database.init_db()
         await shop.init_shop()
 
     async def asyncTearDown(self):
         self.shop_patch.stop()
+        self.env_patch.stop()
         self.db_patch.stop()
         self.tempdir.cleanup()
 
