@@ -154,3 +154,11 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - Os volumes `gringotes-data` e `gringotes-backups` preservam dados entre atualizações do container. `docker compose down -v` apaga esses volumes e deve ser evitado.
 - Para funcionamento 24/7, escolha uma hospedagem que mantenha containers ativos e volumes persistentes. Planos gratuitos podem suspender serviços; o repositório não consegue garantir disponibilidade do provedor.
 - O deploy ainda não foi executado. É necessário configurar o token e escolher/autorizar a hospedagem.
+
+### Cartão virtual interno
+- `/issuecard`: emita um cartão virtual vinculado à conta bancária.
+- `/mycard`: consulte estado, limite e utilização diária.
+- `/lockcard` e `/unlockcard`: bloqueie ou reative o cartão.
+- `/cardlimit`: configure um limite diário de 0 a 100 Galeões.
+- `/cardbuy`: compre artigos da loja debitando a conta bancária, com limite diário e lançamento contábil.
+- O cartão é exclusivo da economia do Discord: não possui número de pagamento real, não processa compras externas e não armazena dados de cartão bancário verdadeiro.
