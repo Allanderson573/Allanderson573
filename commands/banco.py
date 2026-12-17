@@ -10,7 +10,7 @@ from presentation import embed_color
 from config import env_int
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
-    pending_loans, decide_loan, parse_amount, fmt, GALEAO, audit_history, economy_report,
+    pending_loans, decide_loan, loan_status as fetch_loan_status, parse_amount, fmt, GALEAO, audit_history, economy_report,
 )
 
 FEE = env_int("TRANSFER_FEE_PERCENT", 5, 0, 100)
@@ -126,6 +126,30 @@ class Banco(commands.Cog):
             )
         except ValueError as exc:
             await interaction.response.send_message(str(exc), ephemeral=True)
+
+    @app_commands.command(name="loanstatus", description="Consulte sua dívida ou solicitação de empréstimo atual.")
+    async def loanstatus(self, interaction: discord.Interaction):
+        row = await fetch_loan_status(interaction.user.id)
+        if not row:
+            await interaction.response.send_message(
+                "📜 Você não possui empréstimo ativo nem solicitação aguardando aprovação.",
+                ephemeral=True,
+            )
+            return
+        loan_id, principal, due, status, requested_at = row
+        embed = discord.Embed(
+            title="📜 Registro de Crédito de Gringotes",
+            description=f"Solicitação/contrato **#{loan_id}**",
+            color=embed_color("LOAN_STATUS_PANEL_COLOR", discord.Color.gold()),
+        )
+        embed.add_field(name="Situação", value="Aguardando aprovação" if status == "pending" else "Empréstimo ativo", inline=False)
+        embed.add_field(name="Valor solicitado", value=fmt(principal), inline=True)
+        if status == "active":
+            embed.add_field(name="Saldo devedor", value=f"**{fmt(due)}**", inline=True)
+            embed.add_field(name="Juros únicos", value=f"{INTEREST}%", inline=True)
+        embed.add_field(name="Solicitado em", value=requested_at, inline=False)
+        embed.set_footer(text="Vencimento e eventual multa ainda dependem de política financeira definida.")
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, interaction: discord.Interaction):
