@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 import aiosqlite
-from database import DB, ensure, GALEAO, assert_operation_allowed, require_director
+from database import DB, ensure, GALEAO, assert_operation_allowed, require_director, idempotency_lookup, idempotency_store
 
 AUTO_CAP=50*GALEAO
 ABSOLUTE_CAP=200*GALEAO
@@ -159,11 +159,16 @@ async def apply_overdue_fines():
         await db.commit()
     return len(rows)
 
-async def pay_credit(uid,amount,guild_id=None):
+async def pay_credit(uid,amount,guild_id=None,idempotency_key=None):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await apply_overdue_fines()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"credit"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"credit_payment",{"user_id":uid,"amount":amount})
+        if replay is not None:
+            await db.rollback()
+            return int(replay["remaining"])
+        await assert_operation_allowed(db,"credit"); await ensure(db,uid)
         cur=await db.execute("SELECT id,remaining FROM credit_contracts WHERE user_id=? AND status IN ('active','overdue') ORDER BY id LIMIT 1",(uid,))
         row=await cur.fetchone()
         if not row: await db.rollback(); raise ValueError("Não há contrato ativo.")
