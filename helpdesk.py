@@ -1,6 +1,6 @@
 """Atendimento privado dos duendes, com histórico e acesso administrativo restrito."""
 import aiosqlite
-from database import DB, assert_operation_allowed
+from database import DB, assert_operation_allowed, require_director
 
 CATEGORIES={"account":"Conta bancária","credit":"Crédito","vault":"Cofres","commerce":"Comércio","other":"Outros assuntos"}
 STATUSES={"open":"Aberto","answered":"Respondido","closed":"Encerrado"}
@@ -61,6 +61,7 @@ async def get_ticket(ticket_id):
         return await cur.fetchone()
 
 async def answer_ticket(ticket_id,responder_id,response):
+    require_director(responder_id)
     response=response.strip()
     if not 10<=len(response)<=1500: raise ValueError("A resposta deve ter entre 10 e 1.500 caracteres.")
     await init_helpdesk()
@@ -75,6 +76,8 @@ async def answer_ticket(ticket_id,responder_id,response):
         await db.commit()
 
 async def close_ticket(ticket_id,actor_id,owner_only=False):
+    if owner_only:
+        require_director(actor_id)
     await init_helpdesk()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
