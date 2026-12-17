@@ -17,7 +17,11 @@ logger = logging.getLogger("gringotes.maintenance")
 class Maintenance(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.daily_backup.start()
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        if not self.daily_backup.is_running():
+            self.daily_backup.start()
 
     def cog_unload(self):
         self.daily_backup.cancel()
