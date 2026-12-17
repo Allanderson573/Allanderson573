@@ -77,6 +77,17 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await database.transfer(5, 6, 1, 101)
 
+    async def test_loan_status_reports_active_and_pending_contracts(self):
+        active_user, pending_user = 1015, 1016
+        await database.loan(active_user, 10 * database.GALEAO, 10, 500 * database.GALEAO)
+        await database.loan(pending_user, 600 * database.GALEAO, 10, 500 * database.GALEAO)
+        active = await database.loan_status(active_user)
+        pending = await database.loan_status(pending_user)
+        self.assertEqual(active[3], "active")
+        self.assertEqual(active[2], 11 * database.GALEAO)
+        self.assertEqual(pending[3], "pending")
+        self.assertEqual(pending[2], 660 * database.GALEAO)
+
     async def test_small_loan_is_automatic_and_repayable(self):
         user = 2001
         result = await database.loan(user, 100 * database.GALEAO, 10, 500 * database.GALEAO)
