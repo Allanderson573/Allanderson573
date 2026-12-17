@@ -194,7 +194,7 @@ class Banco(commands.Cog):
             await i.response.send_message("Decisão exclusiva do Diretor-Geral.",ephemeral=True); return
         try:
             if decision.lower() not in ("approve","reject"): raise ValueError("Use approve or reject.")
-            result=await decide_credit(contractid,i.user.id,decision.lower()=="approve")
+            result=await decide_credit(contractid,i.user.id,decision.lower()=="approve",guild_id=i.guild_id)
             await i.response.send_message("Pedido aprovado e crédito liberado." if result["approved"] else "Pedido recusado; nenhum valor foi liberado.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
@@ -529,7 +529,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="settleauction", description="Consulte e liquide um leilão cujo prazo terminou.")
     async def settle_auction_command(self, interaction: discord.Interaction, auctionid: app_commands.Range[int,1,2147483647]):
         try:
-            result = await settle_auction(auctionid)
+            result = await settle_auction(auctionid,guild_id=interaction.guild_id)
             if result["status"] == "sold":
                 message=f"🏆 Leilão #{auctionid} encerrado. O vencedor foi <@{result['buyer_id']}>; o vendedor recebeu {fmt(result['amount'])}."
             else:
