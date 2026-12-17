@@ -79,6 +79,34 @@ class CareerSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row[4], "active")
         self.assertGreater(until, careers.datetime.now(careers.timezone.utc))
 
+    async def test_justification_is_rate_limited_to_once_per_30_days(self):
+        user = 3006
+        await careers.fetch_career(user, "maintenance")
+        await careers.justify_absence(user, "maintenance", 2, "Licença temporária")
+        with self.assertRaisesRegex(ValueError, "últimos 30 dias"):
+            await careers.justify_absence(user, "maintenance", 2, "Nova justificativa")
+
+    async def test_reinstatement_resets_automatic_absence_stage(self):
+        user = 3007
+        await careers.fetch_career(user, "banking")
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE careers SET status='suspended',absence_stage=2 WHERE user_id=? AND department='banking'",
+                (user,),
+            )
+            await db.commit()
+        await careers.change_status(999, user, "banking", "reinstate", "Retorno autorizado")
+        row = await careers.fetch_career(user, "banking")
+        self.assertEqual(row[4], "active")
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT absence_stage,last_activity_at FROM careers WHERE user_id=? AND department='banking'",
+                (user,),
+            )
+            stage, activity = await cur.fetchone()
+        self.assertEqual(stage, 0)
+        self.assertIsNotNone(activity)
+
     async def test_invalid_department_and_empty_reason_are_rejected(self):
         with self.assertRaises(ValueError):
             await careers.do_work(3003, "treasury")
