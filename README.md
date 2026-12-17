@@ -45,6 +45,11 @@ O Diretor-Geral é identificado globalmente pelo ID numérico configurado em `DI
 - Operações financeiras usam transações SQLite e lançamentos no ledger.
 - Multas de crédito têm registro próprio e proteção contra aplicação duplicada.
 
+
+## Trava de inicialização
+
+O projeto não conecta ao Discord nem sincroniza comandos por padrão. `ENABLE_BOT` assume `false`; somente defina `ENABLE_BOT=true` após autorização expressa do Diretor-Geral e depois de concluir homologação, credenciais e infraestrutura. Ter `DISCORD_TOKEN` configurado, por si só, não inicia o bot.
+
 ## Instalação e configuração
 
 1. Use Python 3.10 ou superior.
