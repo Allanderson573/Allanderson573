@@ -2,7 +2,7 @@
 import hashlib
 import uuid
 import aiosqlite
-from database import DB, ensure, assert_operation_allowed
+from database import DB, ensure, assert_operation_allowed, idempotency_lookup, idempotency_store
 from shop import init_shop
 
 DEFAULT_DAILY_LIMIT=10*493
@@ -39,6 +39,10 @@ async def issue_card(user_id):
     last4=token[-4:].upper()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"card_purchase",{"user_id":user_id,"item_code":item_code,"quantity":quantity})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"cards")
         await ensure(db,user_id)
         cur=await db.execute("SELECT last4,status,daily_limit FROM virtual_cards WHERE user_id=?",(user_id,))
@@ -86,7 +90,7 @@ async def set_card_limit(user_id,amount):
         await db.commit()
     return amount
 
-async def pay_with_card(user_id,item_code,quantity=1):
+async def pay_with_card(user_id,item_code,quantity=1,guild_id=None,idempotency_key=None):
     if not isinstance(quantity,int) or not 1<=quantity<=10: raise ValueError("A quantidade deve ficar entre 1 e 10 unidades.")
     await init_cards()
     async with aiosqlite.connect(DB) as db:
@@ -115,9 +119,11 @@ async def pay_with_card(user_id,item_code,quantity=1):
         await db.execute("INSERT INTO card_spends(user_id,amount,item_code) VALUES(?,?,?)",(user_id,total,item_code))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(user_id,"compra_cartao",total,f"{quantity}x {name}"))
         event=f"cardpurchase:{uuid.uuid4().hex}"
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
-            (event,f"customer.bank.{user_id}",total,"debit",f"Compra com cartão virtual: {quantity}x {name}"),
-            (event,"shop.revenue",total,"credit",f"Venda por cartão virtual: {quantity}x {name}"),
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[
+            (event,f"customer.bank.{user_id}",total,"debit",f"Compra com cartão virtual: {quantity}x {name}",guild_id),
+            (event,"shop.revenue",total,"credit",f"Venda por cartão virtual: {quantity}x {name}",guild_id),
         ])
+        result={"name":name,"quantity":quantity,"total":total}
+        await idempotency_store(db,idempotency_key,"card_purchase",{"user_id":user_id,"item_code":item_code,"quantity":quantity},result)
         await db.commit()
-    return {"name":name,"quantity":quantity,"total":total}
+    return result
