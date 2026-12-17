@@ -22,6 +22,7 @@ class GringotesBot(commands.Bot):
         await self.load_extension("commands.banco")
         await self.load_extension("commands.careers")
         await self.load_extension("commands.rewards")
+        await self.load_extension("commands.maintenance")
         if GUILD_ID:
             guild = discord.Object(id=int(GUILD_ID))
             self.tree.copy_global_to(guild=guild)
