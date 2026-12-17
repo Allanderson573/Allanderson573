@@ -458,7 +458,7 @@ class Banco(commands.Cog):
             f"| mínimo inicial: {fmt(start)} | encerra: {ends} | vendedor <@{seller}>"
             for aid,seller,name,quantity,bid,bidder,start,ends in rows
         ]
-        await interaction.response.send_message("🔔 **Salão de Leilões de Gringotes**\\n" + "\\n".join(lines), ephemeral=True)
+        await interaction.response.send_message("🔔 **Salão de Leilões de Gringotes**\n" + "\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="createauction", description="Envie um artigo do inventário ao salão de leilões.")
     @app_commands.choices(item=[
