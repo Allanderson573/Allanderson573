@@ -64,6 +64,11 @@ python -m compileall -q .
 
 O GitHub Actions executa os testes e a compilação na branch de desenvolvimento.
 
+
+## Guia de experiência e comandos
+
+Consulte [`docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md`](docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md) para o padrão de mensagens, melhorias propostas para cada comando, ideias de evolução e prioridades de execução.
+
 ## Estado do projeto
 
 O bot permanece offline e não está liberado para produção. Ainda são necessários testes ampliados de concorrência e integração, revisão de todas as operações financeiras, backup e restauração, revisão final de permissões, documentação de implantação e hospedagem. A branch principal não deve ser alterada sem autorização.
