@@ -103,3 +103,14 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/quests`: veja atividades diárias e o estado de cada missão.
 - `/claimquest`: resgate XP somente após a atividade correspondente estar registrada.
 - Cada missão só pode ser resgatada uma vez por dia. O XP é somado ao perfil e não cria dinheiro na economia.
+
+### Atendimento dos Duendes
+- `/openrequest`: abra uma solicitação privada por categoria, assunto e descrição.
+- `/myrequests`: acompanhe respostas e situação dos seus pedidos.
+- `/closerequest`: encerre uma solicitação própria.
+- `/pendingrequests`, `/answerrequest`: ferramentas exclusivas do Diretor-Geral; respostas podem ser enviadas por mensagem privada e ficam salvas no histórico.
+- Limite de três solicitações simultâneas por cliente, com bloqueio de novas solicitações durante manutenção do departamento.
+
+### Administração e comunicação
+- `/adminpanel`: painel privado com indicadores agregados, tesouraria, atendimentos, auditoria, estado dos departamentos e integridade contábil.
+- `/prophet`: boletim público com estatísticas agregadas das últimas 24 horas, sem expor saldos ou movimentações individuais.
