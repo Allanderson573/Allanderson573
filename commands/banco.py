@@ -374,7 +374,7 @@ class Banco(commands.Cog):
         quantity: app_commands.Range[int, 1, 20], price: str,
     ):
         try:
-            listing = await create_listing(interaction.user.id, item.value, quantity, parse_amount(price))
+            listing = await create_listing(interaction.user.id, item.value, quantity, parse_amount(price), idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"📜 Anúncio **#{listing['id']}** publicado: {listing['quantity']}x {listing['name']} "
                 f"por {fmt(listing['unit_price'])} cada. Os artigos ficaram reservados até venda ou cancelamento.",
@@ -386,7 +386,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="buylisting", description="Compre um anúncio ativo do mercado.")
     async def buy_listing_command(self, interaction: discord.Interaction, listingid: app_commands.Range[int, 1, 2147483647]):
         try:
-            result = await buy_listing(interaction.user.id, listingid, guild_id=interaction.guild_id)
+            result = await buy_listing(interaction.user.id, listingid, guild_id=interaction.guild_id, idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"🤝 Compra concluída. Foram transferidas {result['quantity']} unidade(s) "
                 f"por {fmt(result['total'])}. O vendedor recebeu o pagamento.",
