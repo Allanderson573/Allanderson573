@@ -64,6 +64,30 @@ async def init_db():
             description TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS bank_control_state(
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            emergency_stop INTEGER NOT NULL DEFAULT 0 CHECK(emergency_stop IN (0,1)),
+            updated_by INTEGER,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT OR IGNORE INTO bank_control_state(id,emergency_stop) VALUES(1,0);
+        CREATE TABLE IF NOT EXISTS module_controls(
+            module TEXT PRIMARY KEY,
+            enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+            reason TEXT NOT NULL DEFAULT '',
+            updated_by INTEGER,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS control_audit(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER NOT NULL,
+            scope TEXT NOT NULL,
+            target TEXT NOT NULL,
+            old_value TEXT NOT NULL,
+            new_value TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         CREATE TABLE IF NOT EXISTS credit_contracts(
           id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL,
           principal INTEGER NOT NULL, total_due INTEGER NOT NULL, remaining INTEGER NOT NULL,
@@ -82,6 +106,74 @@ async def init_db():
         CREATE INDEX IF NOT EXISTS idx_ledger_event ON ledger_entries(event_id);
         """)
         await db.commit()
+
+
+MODULES = {"banking", "transfers", "savings", "credit", "rewards", "jobs", "vaults", "treasury", "administration"}
+
+
+async def assert_operation_allowed(db, module):
+    if module not in MODULES:
+        raise ValueError("Módulo bancário desconhecido.")
+    cur = await db.execute("SELECT emergency_stop FROM bank_control_state WHERE id=1")
+    row = await cur.fetchone()
+    if row and row[0]:
+        raise ValueError("Gringotes está em pausa de emergência. Nenhuma nova operação financeira pode ser realizada.")
+    cur = await db.execute("SELECT enabled,reason FROM module_controls WHERE module=?", (module,))
+    row = await cur.fetchone()
+    if row and not row[0]:
+        detail = f" Motivo: {row[1]}" if row[1] else ""
+        raise ValueError(f"O departamento {module} está temporariamente em manutenção.{detail}")
+
+
+async def set_module_enabled(admin_id, module, enabled, reason):
+    if module not in MODULES or not reason or not reason.strip():
+        raise ValueError("Departamento ou justificativa inválida.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute("SELECT enabled FROM module_controls WHERE module=?", (module,))
+        row = await cur.fetchone()
+        old = bool(row[0]) if row else True
+        new = bool(enabled)
+        await db.execute(
+            "INSERT INTO module_controls(module,enabled,reason,updated_by,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) "
+            "ON CONFLICT(module) DO UPDATE SET enabled=excluded.enabled,reason=excluded.reason,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP",
+            (module, int(new), reason.strip(), admin_id),
+        )
+        await db.execute(
+            "INSERT INTO control_audit(admin_id,scope,target,old_value,new_value,reason) VALUES(?,?,?,?,?,?)",
+            (admin_id, "module", module, str(old), str(new), reason.strip()),
+        )
+        await db.commit()
+    return old, new
+
+
+async def set_emergency_stop(admin_id, enabled, reason):
+    if not reason or not reason.strip():
+        raise ValueError("Informe o motivo da alteração.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute("SELECT emergency_stop FROM bank_control_state WHERE id=1")
+        old = bool((await cur.fetchone())[0])
+        new = bool(enabled)
+        await db.execute(
+            "UPDATE bank_control_state SET emergency_stop=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=1",
+            (int(new), admin_id),
+        )
+        await db.execute(
+            "INSERT INTO control_audit(admin_id,scope,target,old_value,new_value,reason) VALUES(?,?,?,?,?,?)",
+            (admin_id, "global", "emergency_stop", str(old), str(new), reason.strip()),
+        )
+        await db.commit()
+    return old, new
+
+
+async def get_bank_controls():
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute("SELECT emergency_stop,updated_by,updated_at FROM bank_control_state WHERE id=1")
+        emergency = await cur.fetchone()
+        cur = await db.execute("SELECT module,enabled,reason,updated_by,updated_at FROM module_controls ORDER BY module")
+        modules = await cur.fetchall()
+    return emergency, modules
 
 
 async def ensure(db, uid):
@@ -114,6 +206,7 @@ async def move(uid, amount, source, dest, kind):
         raise ValueError("Valor ou conta inválida.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "banking")
         await ensure(db, uid)
         cur = await db.execute(f"SELECT {source} FROM accounts WHERE user_id=?", (uid,))
         if (await cur.fetchone())[0] < amount:
@@ -144,6 +237,7 @@ async def transfer(sender, recipient, amount, fee_pct):
     fee = (amount * fee_pct + 99) // 100
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "transfers")
         await ensure(db, sender)
         await ensure(db, recipient)
         cur = await db.execute("SELECT bank FROM accounts WHERE user_id=?", (sender,))
@@ -245,6 +339,7 @@ async def adjust(admin, target, account, delta, reason):
         raise ValueError("Dados do ajuste inválidos.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db, "administration")
         await ensure(db, target)
         cur = await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?", (target,))
         if (await cur.fetchone())[0] + delta < 0:
