@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 import aiosqlite
-from database import DB, ensure, assert_operation_allowed
+from database import DB, ensure, assert_operation_allowed, idempotency_lookup, idempotency_store
 from shop import init_shop
 from taxes import init_taxes, get_tax_rate
 
@@ -27,7 +27,7 @@ async def init_auctions():
         """)
         await db.commit()
 
-async def create_auction(seller_id,item_code,quantity,starting_bid,duration_hours=24):
+async def create_auction(seller_id,item_code,quantity,starting_bid,duration_hours=24,idempotency_key=None):
     if not isinstance(quantity,int) or not 1<=quantity<=10 or not isinstance(starting_bid,int) or starting_bid<=0:
         raise ValueError("Quantidade ou lance inicial inválido.")
     if not isinstance(duration_hours,int) or not 1<=duration_hours<=168:
@@ -35,6 +35,10 @@ async def create_auction(seller_id,item_code,quantity,starting_bid,duration_hour
     await init_auctions()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"auction_create",{"seller_id":seller_id,"item_code":item_code,"quantity":quantity,"starting_bid":starting_bid,"duration_hours":duration_hours})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"auctions")
         cur=await db.execute("SELECT name FROM shop_items WHERE code=? AND active=1",(item_code,))
         item=await cur.fetchone()
@@ -54,8 +58,10 @@ async def create_auction(seller_id,item_code,quantity,starting_bid,duration_hour
             (seller_id,item_code,quantity,starting_bid,ends)
         )
         auction_id=cur.lastrowid
+        result={"id":auction_id,"name":item[0],"quantity":quantity,"ends_at":ends}
+        await idempotency_store(db,idempotency_key,"auction_create",{"seller_id":seller_id,"item_code":item_code,"quantity":quantity,"starting_bid":starting_bid,"duration_hours":duration_hours},result)
         await db.commit()
-    return {"id":auction_id,"name":item[0],"quantity":quantity,"ends_at":ends}
+    return result
 
 async def list_auctions(limit=15):
     await init_auctions()
@@ -67,11 +73,15 @@ async def list_auctions(limit=15):
         )
         return await cur.fetchall()
 
-async def place_bid(bidder_id,auction_id,amount,guild_id=None):
+async def place_bid(bidder_id,auction_id,amount,guild_id=None,idempotency_key=None):
     if not isinstance(amount,int) or amount<=0:raise ValueError("O lance deve ser um valor positivo.")
     await init_auctions()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"auction_bid",{"bidder_id":bidder_id,"auction_id":auction_id,"amount":amount})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"auctions")
         cur=await db.execute(
             "SELECT seller_id,high_bid,high_bidder,starting_bid,ends_at,status FROM auctions WHERE id=?",
@@ -112,8 +122,10 @@ async def place_bid(bidder_id,auction_id,amount,guild_id=None):
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(bidder_id,"auction_bid",amount,f"Leilão #{auction_id}"))
         if old_bidder is not None:
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(old_bidder,"auction_refund",old_bid,f"Lance superado no leilão #{auction_id}"))
+        result={"amount":amount,"previous_bidder":old_bidder}
+        await idempotency_store(db,idempotency_key,"auction_bid",{"bidder_id":bidder_id,"auction_id":auction_id,"amount":amount},result)
         await db.commit()
-    return {"amount":amount,"previous_bidder":old_bidder}
+    return result
 
 async def settle_auction(auction_id,guild_id=None):
     await init_auctions()
