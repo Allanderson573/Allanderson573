@@ -43,6 +43,8 @@ class InsuranceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"],"rejected")
         self.assertEqual((await database.balances(2001))[0],before)
     async def test_insurance_defaults_disabled_and_module_guarded(self):
+        await database.balances(2003)
+        await properties.buy_property(2003,"cottage")
         with self.assertRaisesRegex(ValueError,"não foi configurado"):
             await insurance.buy_policy(2003,"cottage")
         await database.set_module_enabled(900,"insurance",False,"Manutenção")
