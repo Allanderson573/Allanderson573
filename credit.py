@@ -204,7 +204,7 @@ async def treasury_balance():
 async def fund_treasury(uid,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"credit"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"treasury"); await ensure(db,uid)
         cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount: await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?",(amount,uid))
