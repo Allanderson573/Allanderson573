@@ -34,7 +34,7 @@ Todos os valores são armazenados como Nuques inteiros: 1 Galeão = 17 Sicles = 
 - Pausa geral: `/emergencystop`.
 - Consulta de controles: `/bankcontrols`.
 
-O Diretor-Geral é identificado como proprietário do servidor Discord. As operações de administração e manutenção são verificadas no servidor e registradas em auditoria. Administradores auxiliares não recebem autoridade automaticamente.
+O Diretor-Geral é identificado globalmente pelo ID numérico configurado em `DIRECTOR_USER_ID`, independentemente de quem seja proprietário ou administrador do servidor Discord atual. Se a variável estiver ausente ou inválida, os comandos exclusivos da Diretoria negam acesso. As operações de administração e manutenção são registradas em auditoria. Administradores auxiliares não recebem autoridade automaticamente.
 
 ## Controles de segurança
 
@@ -76,6 +76,11 @@ Consulte [`docs/PLANO_DE_EVOLUCAO_INTEGRAL.md`](docs/PLANO_DE_EVOLUCAO_INTEGRAL.
 ## Guia de experiência e comandos
 
 Consulte [`docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md`](docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md) para o padrão de mensagens, melhorias propostas para cada comando, ideias de evolução e prioridades de execução.
+
+
+## Auditoria integral e plano de execução
+
+Consulte [`docs/AUDITORIA_INTEGRAL_E_PLANO_DE_EXECUCAO.md`](docs/AUDITORIA_INTEGRAL_E_PLANO_DE_EXECUCAO.md) para a matriz completa de revisão de comandos, finanças, segurança, dados, automações, experiência, infraestrutura, testes e critérios de conclusão.
 
 ## Estado do projeto
 
