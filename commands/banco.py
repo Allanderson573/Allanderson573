@@ -14,6 +14,7 @@ from market import list_listings, create_listing, buy_listing, cancel_listing
 from properties import list_properties, buy_property, my_properties
 from rankings import get_net_worth, get_richest
 from progression import get_progress
+from auctions import create_auction, list_auctions, place_bid, settle_auction
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -445,6 +446,67 @@ class Banco(commands.Cog):
         lines = [f"🏅 **{name}** — {description}" for code,name,description in data["achievements"]]
         await interaction.response.send_message("📜 **Conquistas Registradas**\n" + "\n".join(lines), ephemeral=True)
 
+
+    @app_commands.command(name="auctionhouse", description="Consulte os leilões ativos de Gringotes.")
+    async def auctionhouse_command(self, interaction: discord.Interaction):
+        rows = await list_auctions()
+        if not rows:
+            await interaction.response.send_message("Não há leilões ativos no momento.", ephemeral=True)
+            return
+        lines = [
+            f"**#{aid} — {name}** | {quantity} unidade(s) | lance atual: {fmt(bid)} "
+            f"| mínimo inicial: {fmt(start)} | encerra: {ends} | vendedor <@{seller}>"
+            for aid,seller,name,quantity,bid,bidder,start,ends in rows
+        ]
+        await interaction.response.send_message("🔔 **Salão de Leilões de Gringotes**\\n" + "\\n".join(lines), ephemeral=True)
+
+    @app_commands.command(name="createauction", description="Envie um artigo do inventário ao salão de leilões.")
+    @app_commands.choices(item=[
+        app_commands.Choice(name="Permanent Ink", value="ink"),
+        app_commands.Choice(name="Eagle Quill", value="quill"),
+        app_commands.Choice(name="Potion Kit", value="potionkit"),
+        app_commands.Choice(name="Protection Amulet", value="safeguard"),
+        app_commands.Choice(name="Owl Post Stamps", value="owlpost"),
+    ])
+    async def create_auction_command(
+        self, interaction: discord.Interaction, item: app_commands.Choice[str],
+        quantity: app_commands.Range[int,1,10], startingbid: str,
+        duration: app_commands.Range[int,1,168] = 24,
+    ):
+        try:
+            result = await create_auction(interaction.user.id,item.value,quantity,parse_amount(startingbid),duration)
+            await interaction.response.send_message(
+                f"🔔 Leilão **#{result['id']}** aberto para {result['quantity']}x {result['name']}. "
+                f"Encerramento previsto: {result['ends_at']}. Os artigos estão reservados.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="bidauction", description="Registre um lance em um leilão ativo.")
+    async def bid_auction_command(self, interaction: discord.Interaction, auctionid: app_commands.Range[int,1,2147483647], amount: str):
+        try:
+            result = await place_bid(interaction.user.id,auctionid,parse_amount(amount))
+            await interaction.response.send_message(
+                f"⚖️ Lance de **{fmt(result['amount'])}** registrado no leilão #{auctionid}. "
+                "O valor fica reservado em custódia; lances superados são devolvidos automaticamente.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="settleauction", description="Consulte e liquide um leilão cujo prazo terminou.")
+    async def settle_auction_command(self, interaction: discord.Interaction, auctionid: app_commands.Range[int,1,2147483647]):
+        try:
+            result = await settle_auction(auctionid)
+            if result["status"] == "sold":
+                message=f"🏆 Leilão #{auctionid} encerrado. O vencedor foi <@{result['buyer_id']}>; o vendedor recebeu {fmt(result['amount'])}."
+            else:
+                message=f"📦 Leilão #{auctionid} encerrado sem lances. Os artigos retornaram ao vendedor."
+            await interaction.response.send_message(message,ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -499,6 +561,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Shop", value="shop"),
         app_commands.Choice(name="Market", value="market"),
         app_commands.Choice(name="Properties", value="properties"),
+        app_commands.Choice(name="Auctions", value="auctions"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
