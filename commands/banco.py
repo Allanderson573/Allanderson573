@@ -149,7 +149,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="loan", description="Solicite crédito ao Departamento de Crédito.")
     async def emprestimo(self, i: discord.Interaction, amount: str, installments: app_commands.Range[int,1,3] = 3):
         try:
-            r=await request_credit(i.user.id,parse_amount(amount),installments)
+            r=await request_credit(i.user.id,parse_amount(amount),installments,guild_id=i.guild_id)
             if r["status"]=="active":
                 msg=f"📜 **Contrato nº {r['id']} aprovado automaticamente.**\nLiberado: {fmt(r['principal'])}\nTotal com juros únicos de 10%: {fmt(r['total'])}\nParcelas: {r['parts']}. Consulte /mycredit."
             else:
@@ -172,7 +172,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="payloan", description="Pague parcelas ou quite seu contrato.")
     async def pagar_emprestimo(self,i:discord.Interaction,amount:str):
         try:
-            rem=await pay_credit(i.user.id,parse_amount(amount))
+            rem=await pay_credit(i.user.id,parse_amount(amount),guild_id=i.guild_id)
             await i.response.send_message(f"Pagamento registrado. Saldo devedor: **{fmt(rem)}**.",ephemeral=True)
         except ValueError as ex: await i.response.send_message(str(ex),ephemeral=True)
 
@@ -326,7 +326,7 @@ class Banco(commands.Cog):
         quantity: app_commands.Range[int, 1, 10] = 1,
     ):
         try:
-            result = await buy_item(interaction.user.id, item.value, quantity)
+            result = await buy_item(interaction.user.id, item.value, quantity, guild_id=interaction.guild_id)
             await interaction.response.send_message(
                 f"🧾 Compra concluída: **{result['quantity']}x {result['name']}**. "
                 f"Total debitado: **{fmt(result['total'])}**. O artigo foi registrado em /inventory.",
@@ -386,7 +386,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="buylisting", description="Compre um anúncio ativo do mercado.")
     async def buy_listing_command(self, interaction: discord.Interaction, listingid: app_commands.Range[int, 1, 2147483647]):
         try:
-            result = await buy_listing(interaction.user.id, listingid)
+            result = await buy_listing(interaction.user.id, listingid, guild_id=interaction.guild_id)
             await interaction.response.send_message(
                 f"🤝 Compra concluída. Foram transferidas {result['quantity']} unidade(s) "
                 f"por {fmt(result['total'])}. O vendedor recebeu o pagamento.",
@@ -517,7 +517,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="bidauction", description="Registre um lance em um leilão ativo.")
     async def bid_auction_command(self, interaction: discord.Interaction, auctionid: app_commands.Range[int,1,2147483647], amount: str):
         try:
-            result = await place_bid(interaction.user.id,auctionid,parse_amount(amount))
+            result = await place_bid(interaction.user.id,auctionid,parse_amount(amount),guild_id=interaction.guild_id)
             await interaction.response.send_message(
                 f"⚖️ Lance de **{fmt(result['amount'])}** registrado no leilão #{auctionid}. "
                 "O valor fica reservado em custódia; lances superados são devolvidos automaticamente.",
