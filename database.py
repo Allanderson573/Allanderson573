@@ -124,7 +124,7 @@ async def init_db():
         await db.commit()
 
 
-MODULES = {"banking", "transfers", "savings", "credit", "rewards", "jobs", "vaults", "treasury", "administration", "shop", "market"}
+MODULES = {"banking", "transfers", "savings", "credit", "rewards", "jobs", "vaults", "treasury", "administration", "shop", "market", "properties"}
 
 
 async def assert_operation_allowed(db, module):
