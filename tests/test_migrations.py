@@ -21,6 +21,9 @@ class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
                     "kind TEXT NOT NULL,amount INTEGER NOT NULL,fee INTEGER NOT NULL DEFAULT 0,"
                     "note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
                 )
+                await db.execute(
+                    "INSERT INTO loans(user_id,principal,due,status) VALUES(77,100,110,'pending')"
+                )
                 await db.commit()
             await database.init_db()
             async with aiosqlite.connect(database.DB) as db:
@@ -32,7 +35,11 @@ class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
                 }
             self.assertIn("approved_by", loan_columns)
             self.assertIn("due_at", loan_columns)
+            self.assertIn("requested_at", loan_columns)
             self.assertIn("operation_key", transaction_columns)
+            pending = await database.pending_loans()
+            self.assertEqual(len(pending), 1)
+            self.assertIsNotNone(pending[0][4])
 
 
 if __name__ == "__main__":
