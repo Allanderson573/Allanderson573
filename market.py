@@ -66,7 +66,7 @@ async def list_listings(limit=15):
         )
         return await cur.fetchall()
 
-async def buy_listing(buyer_id, listing_id):
+async def buy_listing(buyer_id, listing_id, guild_id=None):
     await init_market()
     await init_taxes()
     async with aiosqlite.connect(DB) as db:
@@ -113,7 +113,7 @@ async def buy_listing(buyer_id, listing_id):
         ]
         if tax:
             entries.append((event,"treasury.reserve",tax,"credit",f"Imposto mágico da venda #{listing_id}"))
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",entries)
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",[(event,code,amount,direction,description,guild_id) for event,code,amount,direction,description in entries])
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(buyer_id,"compra_mercado",total,f"Anúncio #{listing_id}"))
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"venda_mercado",seller_net,f"Anúncio #{listing_id}"))
         if tax:
