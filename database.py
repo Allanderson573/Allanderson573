@@ -89,6 +89,17 @@ async def init_db():
             reason TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS command_audit(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            guild_id INTEGER,
+            command_name TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('success','error')),
+            error_type TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_command_audit_created ON command_audit(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_command_audit_guild ON command_audit(guild_id, created_at DESC);
         CREATE TABLE IF NOT EXISTS credit_contracts(
           id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL,
           principal INTEGER NOT NULL, total_due INTEGER NOT NULL, remaining INTEGER NOT NULL,
@@ -415,3 +426,22 @@ def fmt(value):
     if n or not out:
         out.append(f"{n} Nuques")
     return ", ".join(out)
+
+
+async def record_command_audit(user_id, guild_id, command_name, outcome, error_type=None):
+    """Registra metadados mínimos de execução sem armazenar argumentos ou dados financeiros."""
+    if not isinstance(user_id, int) or user_id <= 0:
+        raise ValueError("Identidade inválida para auditoria.")
+    if not isinstance(command_name, str) or not command_name.strip():
+        raise ValueError("Nome de comando inválido para auditoria.")
+    if outcome not in ("success", "error"):
+        raise ValueError("Resultado de comando inválido.")
+    safe_error = None
+    if outcome == "error" and error_type:
+        safe_error = str(error_type)[:120]
+    async with aiosqlite.connect(DB) as db:
+        await db.execute(
+            "INSERT INTO command_audit(user_id,guild_id,command_name,outcome,error_type) VALUES(?,?,?,?,?)",
+            (user_id, guild_id, command_name.strip()[:100], outcome, safe_error),
+        )
+        await db.commit()
