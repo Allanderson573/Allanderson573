@@ -4,7 +4,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import (
-    balances, move, transfer, loan, pay_loan, history, adjust,
+    balances, move, transfer, history, adjust,
     parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls, ledger_integrity
 )
 from savings import savings_balance, deposit_savings, withdraw_savings
