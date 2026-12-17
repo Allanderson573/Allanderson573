@@ -1,7 +1,7 @@
 """Cofres pessoais de Gringotes. Saldos ficam separados da conta bancária."""
 import uuid
 import aiosqlite
-from database import DB, ensure, GALEAO, fmt
+from database import DB, ensure, GALEAO, fmt, assert_operation_allowed
 
 VAULT_TYPES={
  "standard":{"title":"Cofre Padrão","security":"Fechadura encantada"},
@@ -29,7 +29,7 @@ async def open_vault(uid,name,vault_type):
     if not name or len(name)>32: raise ValueError("O nome do cofre deve ter entre 1 e 32 caracteres.")
     if vault_type not in VAULT_TYPES: raise ValueError("Tipo de cofre inválido.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT COUNT(*) FROM personal_vaults WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]>=MAX_VAULTS:
             await db.rollback(); raise ValueError("Cada cliente pode manter até três cofres.")
@@ -50,7 +50,7 @@ async def move_to_vault(uid,vault_id,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await init_vaults()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount:
             await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
@@ -69,7 +69,7 @@ async def withdraw_from_vault(uid,vault_id,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await init_vaults()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT balance FROM personal_vaults WHERE id=? AND user_id=?",(vault_id,uid))
         row=await cur.fetchone()
         if not row:
