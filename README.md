@@ -133,3 +133,9 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 ### Verificação operacional
 - `/healthcheck`: Diretor-Geral verifica SQLite, contas, movimentações e divergências do livro-razão.
 - `/adminpanel`: inclui o estado de saúde do banco de dados.
+
+### Reputação comercial
+- `/reviewtrade`: avalie uma negociação concluída no Mercado Bruxo.
+- `/reputation`: consulte a média e comentários recentes de um cliente.
+- Apenas comprador e vendedor de um anúncio concluído podem avaliar a contraparte; cada participante pode avaliar cada negócio uma única vez.
+- Avaliações não podem ser editadas nem removidas por comandos, reduzindo manipulação e avaliações repetidas.
