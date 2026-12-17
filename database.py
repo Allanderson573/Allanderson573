@@ -334,13 +334,15 @@ async def transfer(sender, recipient, amount, fee_pct, idempotency_key=None, gui
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (recipient, "transferencia_recebida", amount, f"De {sender}")
         )
+        entries = [
+            (event_id, f"customer.bank.{sender}", amount + fee, "debit", "Transferência enviada", guild_id),
+            (event_id, f"customer.bank.{recipient}", amount, "credit", "Transferência recebida", guild_id),
+        ]
+        if fee:
+            entries.append((event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência", guild_id))
         await db.executemany(
             "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",
-            [
-                (event_id, f"customer.bank.{sender}", amount + fee, "debit", "Transferência enviada", guild_id),
-                (event_id, f"customer.bank.{recipient}", amount, "credit", "Transferência recebida", guild_id),
-                (event_id, "treasury.transfer_fees", fee, "credit", "Tarifa de transferência", guild_id),
-            ]
+            entries,
         )
         if idempotency_key is not None:
             await db.execute(
