@@ -43,8 +43,10 @@ async def create_auction(seller_id,item_code,quantity,starting_bid,duration_hour
         row=await cur.fetchone()
         if not row or row[0]<quantity:
             await db.rollback();raise ValueError("Você não possui essa quantidade para leiloar.")
-        await db.execute("UPDATE inventory SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND item_code=?",(quantity,seller_id,item_code))
-        await db.execute("DELETE FROM inventory WHERE user_id=? AND item_code=? AND quantity=0",(seller_id,item_code))
+        if row[0] == quantity:
+            await db.execute("DELETE FROM inventory WHERE user_id=? AND item_code=?",(seller_id,item_code))
+        else:
+            await db.execute("UPDATE inventory SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND item_code=?",(quantity,seller_id,item_code))
         ends=(datetime.now(timezone.utc)+timedelta(hours=duration_hours)).isoformat()
         cur=await db.execute(
             "INSERT INTO auctions(seller_id,item_code,quantity,starting_bid,ends_at) VALUES(?,?,?,?,?)",
