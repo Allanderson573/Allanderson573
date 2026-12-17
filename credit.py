@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 import aiosqlite
-from database import DB, ensure, GALEAO
+from database import DB, ensure, GALEAO, assert_operation_allowed
 
 AUTO_CAP=50*GALEAO
 ABSOLUTE_CAP=200*GALEAO
@@ -58,7 +58,7 @@ async def request_credit(uid,amount,count=3):
     if not 1<=count<=MAX_PARTS: raise ValueError("Escolha de uma a três parcelas.")
     await init_credit_schema()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"credit"); await ensure(db,uid)
         cur=await db.execute("SELECT 1 FROM credit_contracts WHERE user_id=? AND status IN ('pending','active','overdue')",(uid,))
         if await cur.fetchone(): await db.rollback(); raise ValueError("Você já possui pedido pendente ou contrato em aberto.")
         cur=await db.execute("SELECT COUNT(*) FROM credit_contracts WHERE user_id=? AND status='paid'",(uid,))
@@ -99,6 +99,7 @@ async def decide_credit(cid,director,approve):
     await init_credit_schema()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await assert_operation_allowed(db,"credit")
         cur=await db.execute("SELECT request_id,user_id,principal,total_due,installment_count,status FROM credit_contracts WHERE id=?",(cid,))
         row=await cur.fetchone()
         if not row or row[5]!='pending': await db.rollback(); raise ValueError("Pedido inexistente ou já decidido.")
@@ -160,7 +161,7 @@ async def pay_credit(uid,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await apply_overdue_fines()
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"credit"); await ensure(db,uid)
         cur=await db.execute("SELECT id,remaining FROM credit_contracts WHERE user_id=? AND status IN ('active','overdue') ORDER BY id LIMIT 1",(uid,))
         row=await cur.fetchone()
         if not row: await db.rollback(); raise ValueError("Não há contrato ativo.")
@@ -203,7 +204,7 @@ async def treasury_balance():
 async def fund_treasury(uid,amount):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE"); await ensure(db,uid)
+        await db.execute("BEGIN IMMEDIATE"); await assert_operation_allowed(db,"credit"); await ensure(db,uid)
         cur=await db.execute("SELECT bank FROM accounts WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]<amount: await db.rollback(); raise ValueError("Saldo bancário insuficiente.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?",(amount,uid))
