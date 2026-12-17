@@ -1,8 +1,9 @@
 import aiosqlite
+import os
 from pathlib import Path
 import uuid
 
-DB = Path(__file__).with_name("gringotes.db")
+DB = Path(os.getenv("DATABASE_PATH", str(Path(__file__).with_name("gringotes.db"))))
 GALEAO, SICLE = 493, 29
 
 
