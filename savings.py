@@ -30,7 +30,7 @@ async def savings_balance(user_id: int) -> int:
         return (await cur.fetchone())[0]
 
 
-async def deposit_savings(user_id: int, amount: int) -> int:
+async def deposit_savings(user_id: int, amount: int, guild_id: int | None = None) -> int:
     if amount <= 0:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
@@ -56,17 +56,17 @@ async def deposit_savings(user_id: int, amount: int) -> int:
         )
         event_id = f"savings-deposit:{uuid.uuid4().hex}"
         await db.executemany(
-            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",
             [
-                (event_id, f"customer.bank.{user_id}", amount, "debit", "Depósito na poupança"),
-                (event_id, f"savings:{user_id}", amount, "credit", "Depósito na poupança"),
+                (event_id, f"customer.bank.{user_id}", amount, "debit", "Depósito na poupança", guild_id),
+                (event_id, f"savings:{user_id}", amount, "credit", "Depósito na poupança", guild_id),
             ]
         )
         await db.commit()
     return await savings_balance(user_id)
 
 
-async def withdraw_savings(user_id: int, amount: int) -> int:
+async def withdraw_savings(user_id: int, amount: int, guild_id: int | None = None) -> int:
     if amount <= 0:
         raise ValueError("Informe um valor positivo.")
     async with aiosqlite.connect(DB) as db:
@@ -95,10 +95,10 @@ async def withdraw_savings(user_id: int, amount: int) -> int:
         )
         event_id = f"savings-withdraw:{uuid.uuid4().hex}"
         await db.executemany(
-            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",
             [
-                (event_id, f"savings:{user_id}", amount, "debit", "Resgate da poupança"),
-                (event_id, f"customer.bank.{user_id}", amount, "credit", "Resgate da poupança"),
+                (event_id, f"savings:{user_id}", amount, "debit", "Resgate da poupança", guild_id),
+                (event_id, f"customer.bank.{user_id}", amount, "credit", "Resgate da poupança", guild_id),
             ]
         )
         await db.commit()
