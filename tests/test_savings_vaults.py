@@ -62,6 +62,20 @@ class SavingsVaultIntegrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await cur.fetchone())[0], 100 * database.GALEAO - 2_000)
         self.assertEqual(await database.ledger_integrity(), [])
 
+    async def test_savings_and_vault_ledger_keep_originating_guild(self):
+        await savings.deposit_savings(101, 500, guild_id=777)
+        await savings.withdraw_savings(101, 100, guild_id=777)
+        vault_id, _ = await vaults.open_vault(101, "Origem", "standard")
+        await vaults.move_to_vault(101, vault_id, 200, guild_id=777)
+        await vaults.withdraw_from_vault(101, vault_id, 50, guild_id=777)
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute(
+                "SELECT COUNT(*) FROM ledger_entries WHERE guild_id=777 AND description IN "
+                "('Depósito na poupança','Resgate da poupança','Depósito no cofre #1','Resgate do cofre #1')"
+            )
+            self.assertEqual((await cur.fetchone())[0], 8)
+        self.assertEqual(await database.ledger_integrity(), [])
+
     async def test_monthly_interest_is_funded_and_idempotent(self):
         await savings.deposit_savings(101, 10_000)
         await savings.deposit_savings(202, 20_000)
