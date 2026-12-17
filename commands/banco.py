@@ -321,8 +321,8 @@ class Banco(commands.Cog):
             for listing_id, seller, name, quantity, price in rows
         ]
         await interaction.response.send_message(
-            "🛍️ **Mercado Bruxo**\\n" + "\\n".join(lines) +
-            "\\n\\nUse /buylisting com o número do anúncio para concluir a compra.",
+            "🛍️ **Mercado Bruxo**\n" + "\n".join(lines) +
+            "\n\nUse /buylisting com o número do anúncio para concluir a compra.",
             ephemeral=True,
         )
 
