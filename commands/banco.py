@@ -7,14 +7,15 @@ from discord import app_commands
 from discord.ext import commands
 
 from presentation import embed_color
+from config import env_int
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
     pending_loans, decide_loan, parse_amount, fmt, GALEAO,
 )
 
-FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
-INTEREST = int(os.getenv("LOAN_INTEREST_PERCENT", "10"))
-AUTO_LOAN_LIMIT = int(os.getenv("AUTO_LOAN_LIMIT_GALLEONS", "500")) * GALEAO
+FEE = env_int("TRANSFER_FEE_PERCENT", 5, 0, 100)
+INTEREST = env_int("LOAN_INTEREST_PERCENT", 10, 0, 100)
+AUTO_LOAN_LIMIT = env_int("AUTO_LOAN_LIMIT_GALLEONS", 500, 1, 100000) * GALEAO
 
 
 def configured_owner_id() -> int:
@@ -83,7 +84,7 @@ class Banco(commands.Cog):
             embed = discord.Embed(
                 title="✨ Transferência concluída",
                 description=f"Os cofres registraram o envio para {destinatario.mention}.",
-                color=discord.Color.gold(),
+                color=embed_color("TRANSFER_PANEL_COLOR", discord.Color.gold()),
             )
             embed.add_field(name="Valor enviado", value=fmt(amount), inline=True)
             embed.add_field(name=f"Taxa ({FEE}%)", value=fmt(fee), inline=True)
