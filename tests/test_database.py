@@ -129,6 +129,12 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
             cur = await db.execute("SELECT DISTINCT guild_id FROM ledger_entries WHERE description='Transferência enviada'")
             self.assertEqual((await cur.fetchone())[0], 555)
 
+    async def test_zero_fee_transfer_keeps_ledger_valid(self):
+        await database.balances(135)
+        await database.balances(136)
+        self.assertEqual(await database.transfer(135, 136, 100, 0), 0)
+        self.assertEqual(await database.ledger_integrity(), [])
+
     async def test_idempotency_key_cannot_be_reused_for_different_transfer(self):
         await database.balances(132)
         await database.balances(133)
