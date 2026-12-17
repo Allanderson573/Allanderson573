@@ -9,9 +9,12 @@ class InsuranceTests(unittest.IsolatedAsyncioTestCase):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"insurance.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(properties,"DB",self.path),patch.object(insurance,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db();await properties.init_properties();await insurance.init_insurance()
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
     async def setup_policy(self):
         await database.balances(2001)
