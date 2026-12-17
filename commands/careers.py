@@ -444,7 +444,6 @@ class Careers(commands.Cog):
             embed.add_field(name=f"{event} · {created}", value=details, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="staffdiscipline", description="Proprietário: advirta, suspenda, reintegre ou demita por departamento.")
     @app_commands.command(name="justifyabsence", description="Registre uma justificativa temporária de ausência.")
     @app_commands.choices(department=[
         app_commands.Choice(name="Departamento Bancário", value="banking"),
