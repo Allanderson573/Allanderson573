@@ -53,7 +53,7 @@ async def credit_limit(uid):
         income=(await cur.fetchone())[0]
     return min(ABSOLUTE_CAP,10*GALEAO+paid*15*GALEAO+income//20)
 
-async def request_credit(uid,amount,count=3):
+async def request_credit(uid,amount,count=3,guild_id=None):
     if amount<=0 or amount>ABSOLUTE_CAP: raise ValueError("Valor deve ser positivo e não superar 200 Galeões.")
     if not 1<=count<=MAX_PARTS: raise ValueError("Escolha de uma a três parcelas.")
     await init_credit_schema()
@@ -159,7 +159,7 @@ async def apply_overdue_fines():
         await db.commit()
     return len(rows)
 
-async def pay_credit(uid,amount):
+async def pay_credit(uid,amount,guild_id=None):
     if amount<=0: raise ValueError("Informe um valor positivo.")
     await apply_overdue_fines()
     async with aiosqlite.connect(DB) as db:
