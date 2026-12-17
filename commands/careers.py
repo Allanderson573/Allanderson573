@@ -102,6 +102,8 @@ async def fetch_career(user_id: int, department: str):
 
 
 async def do_work(user_id: int, department: str):
+    if department not in DEPARTMENTS:
+        raise ValueError('Departamento inválido.')
     now = datetime.now(timezone.utc)
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
@@ -146,6 +148,8 @@ async def do_work(user_id: int, department: str):
 
 
 async def promote_user(user_id: int, department: str):
+    if department not in DEPARTMENTS:
+        raise ValueError('Departamento inválido.')
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         cur = await db.execute(
@@ -185,19 +189,29 @@ async def promote_user(user_id: int, department: str):
 
 
 async def change_status(actor_id: int, target_id: int, department: str, action: str, reason: str):
-    allowed = {"suspend": "suspended", "reinstate": "active", "dismiss": "dismissed"}
+    if department not in DEPARTMENTS:
+        raise ValueError('Departamento inválido.')
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 300:
+        raise ValueError('Informe um motivo com até 300 caracteres.')
+    allowed = {'suspend': 'suspended', 'reinstate': 'active', 'dismiss': 'dismissed', 'warn': None}
     if action not in allowed:
-        raise ValueError("Ação inválida.")
+        raise ValueError('Ação inválida.')
     async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE")
+        await db.execute('BEGIN IMMEDIATE')
         await ensure_career(db, target_id, department)
+        if action == 'warn':
+            await db.execute(
+                'UPDATE careers SET performance=MAX(0,performance-10),updated_at=CURRENT_TIMESTAMP '
+                'WHERE user_id=? AND department=?', (target_id, department)
+            )
+        else:
+            await db.execute(
+                'UPDATE careers SET status=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?',
+                (allowed[action], target_id, department),
+            )
         await db.execute(
-            "UPDATE careers SET status=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
-            (allowed[action], target_id, department),
-        )
-        await db.execute(
-            "INSERT INTO career_history(user_id,department,event,details,actor_id) VALUES(?,?,?,?,?)",
-            (target_id, department, action, reason, actor_id),
+            'INSERT INTO career_history(user_id,department,event,details,actor_id) VALUES(?,?,?,?,?)',
+            (target_id, department, action, reason.strip(), actor_id),
         )
         await db.commit()
 
@@ -312,7 +326,7 @@ class Careers(commands.Cog):
             embed.add_field(name=f"{event} · {created}", value=details, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="staffdiscipline", description="Proprietário: suspenda, reintegre ou demita em um departamento.")
+    @app_commands.command(name="staffdiscipline", description="Proprietário: advirta, suspenda, reintegre ou demita por departamento.")
     @app_commands.choices(department=[
         app_commands.Choice(name="Departamento Bancário", value="banking"),
         app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
@@ -322,6 +336,7 @@ class Careers(commands.Cog):
         app_commands.Choice(name="Suspender", value="suspend"),
         app_commands.Choice(name="Reintegrar", value="reinstate"),
         app_commands.Choice(name="Demitir", value="dismiss"),
+        app_commands.Choice(name="Advertir", value="warn"),
     ])
     async def staffdiscipline(
         self, interaction: discord.Interaction, member: discord.Member,
