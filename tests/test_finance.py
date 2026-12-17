@@ -77,6 +77,18 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         _, wallet = await database.balances(user)
         self.assertEqual(wallet, 0)
 
+    async def test_adjustment_is_audited_and_economy_report_reconciles(self):
+        user = 2005
+        await database.adjust(999, user, "bank", 25 * database.GALEAO, "Correção autorizada")
+        rows = await database.audit_history()
+        self.assertEqual(rows[0][0], 999)
+        self.assertEqual(rows[0][1], user)
+        self.assertEqual(rows[0][3], 25 * database.GALEAO)
+        report = await database.economy_report()
+        self.assertEqual(report["accounts"], 1)
+        self.assertEqual(report["bank_total"], 125 * database.GALEAO)
+        self.assertEqual(report["money_supply"], 125 * database.GALEAO)
+
     async def test_user_cannot_have_two_active_or_pending_loans(self):
         user = 2004
         await database.loan(user, 50 * database.GALEAO, 10, 500 * database.GALEAO)
