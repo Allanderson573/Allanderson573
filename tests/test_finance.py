@@ -1,0 +1,88 @@
+import asyncio
+import tempfile
+import unittest
+from pathlib import Path
+
+import aiosqlite
+
+import database
+
+
+class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temp_dir.name) / "finance.db"
+        database.DB = self.db_path
+        await database.init_db()
+
+    async def asyncTearDown(self):
+        self.temp_dir.cleanup()
+
+    async def test_amount_parser_rejects_ambiguous_and_oversized_values(self):
+        self.assertEqual(database.parse_amount("2g 3s 4n"), 2 * 493 + 3 * 29 + 4)
+        for raw in ("", "1g 2g", "-1g", "1.5g", "1x", "999999999999999999999g"):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                database.parse_amount(raw)
+
+    async def test_transfer_is_atomic_under_concurrent_requests(self):
+        sender, recipient = 1001, 1002
+        await database.balances(sender)
+        results = await asyncio.gather(
+            database.transfer(sender, recipient, 60 * database.GALEAO, 5),
+            database.transfer(sender, recipient, 60 * database.GALEAO, 5),
+            return_exceptions=True,
+        )
+        self.assertEqual(sum(not isinstance(item, Exception) for item in results), 1)
+        self.assertEqual(sum(isinstance(item, ValueError) for item in results), 1)
+        bank, _ = await database.balances(sender)
+        self.assertEqual(bank, 37 * database.GALEAO)
+        recipient_bank, _ = await database.balances(recipient)
+        self.assertEqual(recipient_bank, 160 * database.GALEAO)
+
+    async def test_transfer_rejects_self_and_invalid_fee(self):
+        with self.assertRaises(ValueError):
+            await database.transfer(5, 5, 1, 5)
+        with self.assertRaises(ValueError):
+            await database.transfer(5, 6, 1, 101)
+
+    async def test_small_loan_is_automatic_and_repayable(self):
+        user = 2001
+        result = await database.loan(user, 100 * database.GALEAO, 10, 500 * database.GALEAO)
+        self.assertEqual(result["status"], "active")
+        self.assertEqual(result["due"], 110 * database.GALEAO)
+        _, wallet = await database.balances(user)
+        self.assertEqual(wallet, 100 * database.GALEAO)
+        remaining = await database.pay_loan(user, 40 * database.GALEAO)
+        self.assertEqual(remaining, 70 * database.GALEAO)
+
+    async def test_large_loan_requires_owner_approval_and_is_not_credited_early(self):
+        user = 2002
+        result = await database.loan(user, 600 * database.GALEAO, 10, 500 * database.GALEAO)
+        self.assertEqual(result["status"], "pending")
+        _, wallet = await database.balances(user)
+        self.assertEqual(wallet, 0)
+        pending = await database.pending_loans()
+        self.assertEqual(len(pending), 1)
+        uid, principal, due = await database.decide_loan(999, result["id"], True)
+        self.assertEqual((uid, principal, due), (user, 600 * database.GALEAO, 660 * database.GALEAO))
+        _, wallet = await database.balances(user)
+        self.assertEqual(wallet, 600 * database.GALEAO)
+        with self.assertRaisesRegex(ValueError, "já analisada"):
+            await database.decide_loan(999, result["id"], True)
+
+    async def test_rejected_loan_never_credits_wallet(self):
+        user = 2003
+        result = await database.loan(user, 700 * database.GALEAO, 10, 500 * database.GALEAO)
+        await database.decide_loan(999, result["id"], False)
+        _, wallet = await database.balances(user)
+        self.assertEqual(wallet, 0)
+
+    async def test_user_cannot_have_two_active_or_pending_loans(self):
+        user = 2004
+        await database.loan(user, 50 * database.GALEAO, 10, 500 * database.GALEAO)
+        with self.assertRaisesRegex(ValueError, "empréstimo ativo"):
+            await database.loan(user, 60 * database.GALEAO, 10, 500 * database.GALEAO)
+
+
+if __name__ == "__main__":
+    unittest.main()
