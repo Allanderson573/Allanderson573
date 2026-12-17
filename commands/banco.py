@@ -267,12 +267,12 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Os balcões estão temporariamente sem artigos.", ephemeral=True)
             return
         lines = [
-            f"**{name}** — {fmt(price)}\\n{description}\\nCódigo: `{code}`"
+            f"**{name}** — {fmt(price)}\n{description}\nCódigo: `{code}`"
             for code, name, description, price, stock in rows
         ]
         await interaction.response.send_message(
-            "🏬 **Balcão de Artigos Mágicos**\\n" + "\\n\\n".join(lines) +
-            "\\n\\nUse /buyitem para adquirir um artigo. As compras são debitadas da carteira.",
+            "🏬 **Balcão de Artigos Mágicos**\n" + "\n\n".join(lines) +
+            "\n\nUse /buyitem para adquirir um artigo. As compras são debitadas da carteira.",
             ephemeral=True,
         )
 
@@ -305,7 +305,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Seu inventário ainda está vazio. Visite /shop.", ephemeral=True)
             return
         lines = [f"**{name}** — {quantity} unidade(s) `{code}`" for code, name, quantity in rows]
-        await interaction.response.send_message("🎒 **Inventário pessoal**\\n" + "\\n".join(lines), ephemeral=True)
+        await interaction.response.send_message("🎒 **Inventário pessoal**\n" + "\n".join(lines), ephemeral=True)
 
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
@@ -403,7 +403,7 @@ class Banco(commands.Cog):
             status = "Ativo" if enabled else "Em manutenção"
             suffix = f" — {reason}" if reason else ""
             lines.append(f"**{module}**: {status}{suffix}")
-        await interaction.response.send_message("\\n".join(lines), ephemeral=True)
+        await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
 
     @app_commands.command(name="ledgercheck", description="Diretoria: verifique se os lançamentos contábeis estão equilibrados.")
@@ -420,7 +420,7 @@ class Banco(commands.Cog):
             return
         lines = [f"Evento {event}: débitos {debits} | créditos {credits}" for event, debits, credits in issues]
         await interaction.response.send_message(
-            "⚠️ Foram encontrados eventos que precisam de auditoria:\\n" + "\\n".join(lines)[:1700],
+            "⚠️ Foram encontrados eventos que precisam de auditoria:\n" + "\n".join(lines)[:1700],
             ephemeral=True,
         )
 
