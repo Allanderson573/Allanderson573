@@ -294,63 +294,22 @@ async def transfer(sender, recipient, amount, fee_pct):
 
 
 async def loan(uid, amount, interest):
-    if amount <= 0:
-        raise ValueError("Valor inválido.")
-    due = amount + (amount * interest + 99) // 100
-    async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE")
-        await assert_operation_allowed(db, "credit")
-        await ensure(db, uid)
-        cur = await db.execute("SELECT 1 FROM loans WHERE user_id=? AND status='active'", (uid,))
-        if await cur.fetchone():
-            await db.rollback()
-            raise ValueError("Você já tem empréstimo em aberto.")
-        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?", (amount, uid))
-        await db.execute(
-            "INSERT INTO loans(user_id,principal,due) VALUES(?,?,?)",
-            (uid, amount, due)
-        )
-        await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-            (uid, "emprestimo", amount, f"Total a pagar: {due} nuques")
-        )
-        await db.commit()
-    return due
+    """Bloqueia o fluxo legado, que não possui contrato, reserva nem parcelas seguras.
+
+    Novas solicitações devem usar credit.request_credit pelo comando /loan.
+    """
+    raise ValueError(
+        "O empréstimo legado foi desativado por segurança. "
+        "Use /loan para solicitar um contrato pelo Departamento de Crédito."
+    )
 
 
 async def pay_loan(uid, amount):
-    if amount <= 0:
-        raise ValueError("Valor inválido.")
-    async with aiosqlite.connect(DB) as db:
-        await db.execute("BEGIN IMMEDIATE")
-        await assert_operation_allowed(db, "credit")
-        await ensure(db, uid)
-        cur = await db.execute(
-            "SELECT id,due FROM loans WHERE user_id=? AND status='active' ORDER BY id LIMIT 1",
-            (uid,)
-        )
-        row = await cur.fetchone()
-        if not row:
-            await db.rollback()
-            raise ValueError("Você não tem empréstimo ativo.")
-        lid, due = row
-        cur = await db.execute("SELECT wallet FROM accounts WHERE user_id=?", (uid,))
-        if (await cur.fetchone())[0] < amount or amount > due:
-            await db.rollback()
-            raise ValueError("Carteira insuficiente ou pagamento maior que a dívida.")
-        remaining = due - amount
-        await db.execute("UPDATE accounts SET wallet=wallet-? WHERE user_id=?", (amount, uid))
-        await db.execute(
-            "UPDATE loans SET due=?,status=? WHERE id=?",
-            (remaining, "paid" if remaining == 0 else "active", lid)
-        )
-        await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-            (uid, "pagamento_emprestimo", amount, f"Restante: {remaining} nuques")
-        )
-        await db.commit()
-    return remaining
-
+    """Bloqueia pagamentos do modelo antigo sem contrato e conciliação de parcelas."""
+    raise ValueError(
+        "O pagamento legado foi desativado por segurança. "
+        "Use /payloan para pagar seu contrato registrado."
+    )
 
 async def ledger_integrity():
     """Retorna eventos contábeis cujos débitos e créditos não fecham."""
