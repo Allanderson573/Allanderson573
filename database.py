@@ -190,6 +190,16 @@ async def loan(uid, amount, interest, auto_limit, operation_key=None):
     return {"id": loan_id, "status": status, "principal": amount, "due": due}
 
 
+async def loan_status(uid):
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            "SELECT id,principal,due,status,requested_at FROM loans "
+            "WHERE user_id=? AND status IN ('active','pending') ORDER BY id LIMIT 1",
+            (uid,),
+        )
+        return await cur.fetchone()
+
+
 async def pending_loans():
     async with aiosqlite.connect(DB) as db:
         cur = await db.execute(
