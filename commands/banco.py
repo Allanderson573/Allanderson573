@@ -8,7 +8,7 @@ from database import (
     parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls, ledger_integrity
 )
 from savings import savings_balance, deposit_savings, withdraw_savings
-from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
+from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury\nfrom shop import list_shop, buy_item, get_inventory
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -259,6 +259,54 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
+
+    @app_commands.command(name="shop", description="Consulte o catálogo do Beco dos Artefatos de Gringotes.")
+    async def shop_command(self, interaction: discord.Interaction):
+        rows = await list_shop()
+        if not rows:
+            await interaction.response.send_message("Os balcões estão temporariamente sem artigos.", ephemeral=True)
+            return
+        lines = [
+            f"**{name}** — {fmt(price)}\\n{description}\\nCódigo: `{code}`"
+            for code, name, description, price, stock in rows
+        ]
+        await interaction.response.send_message(
+            "🏬 **Balcão de Artigos Mágicos**\\n" + "\\n\\n".join(lines) +
+            "\\n\\nUse /buyitem para adquirir um artigo. As compras são debitadas da carteira.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="buyitem", description="Compre um artigo no balcão de Gringotes.")
+    @app_commands.choices(item=[
+        app_commands.Choice(name="Permanent Ink", value="ink"),
+        app_commands.Choice(name="Eagle Quill", value="quill"),
+        app_commands.Choice(name="Potion Kit", value="potionkit"),
+        app_commands.Choice(name="Protection Amulet", value="safeguard"),
+        app_commands.Choice(name="Owl Post Stamps", value="owlpost"),
+    ])
+    async def buy_item_command(
+        self, interaction: discord.Interaction, item: app_commands.Choice[str],
+        quantity: app_commands.Range[int, 1, 10] = 1,
+    ):
+        try:
+            result = await buy_item(interaction.user.id, item.value, quantity)
+            await interaction.response.send_message(
+                f"🧾 Compra concluída: **{result['quantity']}x {result['name']}**. "
+                f"Total debitado: **{fmt(result['total'])}**. O artigo foi registrado em /inventory.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+
+    @app_commands.command(name="inventory", description="Consulte os artigos registrados em seu inventário.")
+    async def inventory_command(self, interaction: discord.Interaction):
+        rows = await get_inventory(interaction.user.id)
+        if not rows:
+            await interaction.response.send_message("Seu inventário ainda está vazio. Visite /shop.", ephemeral=True)
+            return
+        lines = [f"**{name}** — {quantity} unidade(s) `{code}`" for code, name, quantity in rows]
+        await interaction.response.send_message("🎒 **Inventário pessoal**\\n" + "\\n".join(lines), ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -309,7 +357,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Jobs", value="jobs"),
         app_commands.Choice(name="Vaults", value="vaults"),
         app_commands.Choice(name="Treasury", value="treasury"),
-        app_commands.Choice(name="Administration", value="administration"),
+        app_commands.Choice(name="Administration", value="administration"),\n        app_commands.Choice(name="Shop", value="shop"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
