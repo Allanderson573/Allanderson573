@@ -18,7 +18,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         await bot.add_cog(Maintenance(bot))
         names = {command.name for command in bot.tree.get_commands()}
         expected = {
-            "balance", "deposit", "withdraw", "transfer", "loan", "repayloan",
+            "balance", "deposit", "withdraw", "transfer", "loan", "repayloan", "loanstatus",
             "statement", "loanrequests", "approveloan", "rejectloan",
             "adjustbalance", "auditlog", "economyreport", "backupdatabase",
             "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence", "staffrecords",
