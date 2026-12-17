@@ -34,9 +34,16 @@ class EventTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0][6],2)
     async def test_close_event_prevents_new_registrations(self):
         event_id=await events.create_event(900,"Concurso de Poções","Desafio de preparo de poções.",future(),10)
-        await events.close_event(event_id)
+        await events.close_event(event_id,900)
         with self.assertRaisesRegex(ValueError,"encerradas"):
             await events.join_event(1701,event_id)
+    async def test_event_creation_and_closure_require_director(self):
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await events.create_event(901,"Torneio Proibido","Evento criado por usuário sem autoridade.",future(),10)
+        event_id=await events.create_event(900,"Torneio Autorizado","Evento institucional da Diretoria.",future(),10)
+        with self.assertRaisesRegex(ValueError,"exclusiva"):
+            await events.close_event(event_id,901)
+
     async def test_event_requires_timezone_and_future_date(self):
         with self.assertRaisesRegex(ValueError,"fuso horário"):
             await events.create_event(900,"Torneio Arcano","Competição de magia.", "2030-01-01T12:00:00",10)
