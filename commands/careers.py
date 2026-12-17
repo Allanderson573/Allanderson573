@@ -336,6 +336,7 @@ class Careers(commands.Cog):
     @absence_monitor.before_loop
     async def before_absence_monitor(self):
         await self.bot.wait_until_ready()
+        await apply_absence_discipline()
 
     @app_commands.command(name="careers", description="Consulte os três departamentos e suas hierarquias.")
     async def careers(self, interaction: discord.Interaction):
@@ -444,17 +445,6 @@ class Careers(commands.Cog):
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="staffdiscipline", description="Proprietário: advirta, suspenda, reintegre ou demita por departamento.")
-    @app_commands.choices(department=[
-        app_commands.Choice(name="Departamento Bancário", value="banking"),
-        app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
-        app_commands.Choice(name="Departamento de Serviços", value="services"),
-    ])
-    @app_commands.choices(action=[
-        app_commands.Choice(name="Suspender", value="suspend"),
-        app_commands.Choice(name="Reintegrar", value="reinstate"),
-        app_commands.Choice(name="Demitir", value="dismiss"),
-        app_commands.Choice(name="Advertir", value="warn"),
-    ])
     @app_commands.command(name="justifyabsence", description="Registre uma justificativa temporária de ausência.")
     @app_commands.choices(department=[
         app_commands.Choice(name="Departamento Bancário", value="banking"),
@@ -475,6 +465,18 @@ class Careers(commands.Cog):
         except ValueError as exc:
             await interaction.response.send_message(str(exc), ephemeral=True)
 
+    @app_commands.command(name="staffdiscipline", description="Proprietário: advirta, suspenda, reintegre ou demita por departamento.")
+    @app_commands.choices(department=[
+        app_commands.Choice(name="Departamento Bancário", value="banking"),
+        app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
+        app_commands.Choice(name="Departamento de Serviços", value="services"),
+    ])
+    @app_commands.choices(action=[
+        app_commands.Choice(name="Suspender", value="suspend"),
+        app_commands.Choice(name="Reintegrar", value="reinstate"),
+        app_commands.Choice(name="Demitir", value="dismiss"),
+        app_commands.Choice(name="Advertir", value="warn"),
+    ])
     async def staffdiscipline(
         self, interaction: discord.Interaction, member: discord.User,
         department: app_commands.Choice[str], action: app_commands.Choice[str], reason: str,
