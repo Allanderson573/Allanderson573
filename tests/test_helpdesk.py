@@ -10,9 +10,12 @@ class HelpdeskTests(unittest.IsolatedAsyncioTestCase):
         self.tmp=tempfile.TemporaryDirectory(); self.path=Path(self.tmp.name)/"support.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(helpdesk,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch = patch.dict("os.environ", {"DIRECTOR_USER_ID": "900"})
+        self.env_patch.start()
         await database.init_db(); await helpdesk.init_helpdesk()
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
     async def test_private_ticket_lifecycle_and_owner_scope(self):
         tid=await helpdesk.open_ticket(1201,"account","Acesso à conta","Preciso de ajuda para entender meu extrato bancário.")
