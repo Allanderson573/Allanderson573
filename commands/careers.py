@@ -444,6 +444,47 @@ class Careers(commands.Cog):
             embed.add_field(name=f"{event} · {created}", value=details, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
+    @app_commands.command(name="staffrecords", description="Proprietário: consulte o histórico profissional de um titular.")
+    @app_commands.choices(department=[
+        app_commands.Choice(name="Departamento Bancário", value="banking"),
+        app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
+        app_commands.Choice(name="Departamento de Serviços", value="services"),
+    ])
+    async def staffrecords(
+        self, interaction: discord.Interaction, member: discord.User,
+        department: app_commands.Choice[str],
+    ):
+        if not OWNER_ID or interaction.user.id != OWNER_ID:
+            await interaction.response.send_message(
+                "Apenas o proprietário global pode consultar registros de outros titulares.",
+                ephemeral=True,
+            )
+            return
+        level, xp, completed, performance, status, last_work = await fetch_career(member.id, department.value)
+        async with aiosqlite.connect(DB) as db:
+            cur = await db.execute(
+                "SELECT event,details,created_at FROM career_history "
+                "WHERE user_id=? AND department=? ORDER BY id DESC LIMIT 10",
+                (member.id, department.value),
+            )
+            rows = await cur.fetchall()
+        info = DEPARTMENTS[department.value]
+        embed = discord.Embed(
+            title=f"🔏 Registro funcional • {info['name']}",
+            description=f"Titular: {member.mention}\nCargo: **{info['titles'][level - 1]}**\n"
+                        f"Situação: **{status.upper()}**",
+            color=embed_color("STAFF_RECORDS_PANEL_COLOR", discord.Color.dark_gold()),
+        )
+        embed.add_field(name="Experiência", value=f"{xp:,} XP", inline=True)
+        embed.add_field(name="Expedientes", value=str(completed), inline=True)
+        embed.add_field(name="Desempenho", value=f"{performance}%", inline=True)
+        if rows:
+            for event, details, created in rows:
+                embed.add_field(name=f"{event} • {created}", value=details[:900], inline=False)
+        else:
+            embed.add_field(name="Histórico", value="Nenhum evento registrado.", inline=False)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
     @app_commands.command(name="justifyabsence", description="Registre uma justificativa temporária de ausência.")
     @app_commands.choices(department=[
         app_commands.Choice(name="Departamento Bancário", value="banking"),
