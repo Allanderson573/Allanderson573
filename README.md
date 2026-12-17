@@ -26,6 +26,8 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/repayloan` — paga empréstimo.
 - `/statement` — consulta as últimas movimentações.
 - `/adjustbalance` — ajuste administrativo, restrito ao proprietário global configurado.
+- `/auditlog` — consulta os últimos ajustes financeiros (proprietário global).
+- `/economyreport` — relatório consolidado da economia global (proprietário global).
 
 ### Carreiras
 - `/careers` — apresenta os três departamentos.
@@ -60,7 +62,11 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 
 ## Personalização dos painéis
 
-As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel.
+As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel. O intervalo entre expedientes também é configurável por `CAREER_COOLDOWN_HOURS`.
+
+## Empréstimos e auditoria
+
+O padrão é aprovar automaticamente solicitações de até 500 Galeões. Valores maiores ficam pendentes e só o proprietário global pode aprovar ou recusar com `/approveloan` ou `/rejectloan`; `/loanrequests` lista a fila. O relatório `/economyreport` mostra oferta monetária, empréstimos ativos e taxas acumuladas. `/auditlog` apresenta ajustes administrativos registrados.
 
 ## Segurança administrativa
 
