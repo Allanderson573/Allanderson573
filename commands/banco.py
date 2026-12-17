@@ -16,6 +16,9 @@ from rankings import get_net_worth, get_richest
 from progression import get_progress
 from auctions import create_auction, list_auctions, place_bid, settle_auction
 from quests import daily_quests, claim_quest
+from helpdesk import CATEGORIES, open_ticket, my_tickets, pending_tickets, get_ticket, answer_ticket, close_ticket
+from adminpanel import admin_overview
+from prophet import daily_bulletin
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -532,6 +535,119 @@ class Banco(commands.Cog):
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
 
+
+    @app_commands.command(name="openrequest", description="Solicite atendimento privado aos duendes de Gringotes.")
+    @app_commands.choices(category=[
+        app_commands.Choice(name="Bank Account",value="account"),
+        app_commands.Choice(name="Credit Department",value="credit"),
+        app_commands.Choice(name="Personal Vaults",value="vault"),
+        app_commands.Choice(name="Magical Commerce",value="commerce"),
+        app_commands.Choice(name="Other Matters",value="other"),
+    ])
+    async def open_request_command(self, interaction: discord.Interaction, category: app_commands.Choice[str], subject: str, message: str):
+        try:
+            ticket_id=await open_ticket(interaction.user.id,category.value,subject,message)
+            await interaction.response.send_message(
+                f"🧙 Sua solicitação **#{ticket_id}** foi registrada no balcão dos duendes. "
+                "O atendimento é privado; consulte /myrequests para acompanhar a resposta.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="myrequests", description="Consulte suas solicitações privadas de atendimento.")
+    async def my_requests_command(self, interaction: discord.Interaction):
+        rows=await my_tickets(interaction.user.id)
+        if not rows:
+            await interaction.response.send_message("Você ainda não possui solicitações registradas.",ephemeral=True)
+            return
+        lines=[]
+        for ticket_id,category,subject,status,response,created,updated in rows:
+            line=f"**#{ticket_id} — {subject}** | {CATEGORIES.get(category,category)} | {status}"
+            if response: line += f"\\nResposta dos duendes: {response[:500]}"
+            lines.append(line)
+        await interaction.response.send_message("📜 **Seus atendimentos em Gringotes**\\n\\n"+"\\n\\n".join(lines)[:1900],ephemeral=True)
+
+    @app_commands.command(name="pendingrequests", description="Diretoria-Geral: consulte a fila de atendimento.")
+    async def pending_requests_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Acesso exclusivo do Diretor-Geral.",ephemeral=True)
+            return
+        rows=await pending_tickets()
+        if not rows:
+            await interaction.response.send_message("A fila de atendimento está vazia.",ephemeral=True)
+            return
+        lines=[f"**#{tid}** — <@{uid}> | {CATEGORIES.get(category,category)} | {subject} | {status}\\n{message[:180]}" for tid,uid,category,subject,message,status,created in rows]
+        await interaction.response.send_message("🧾 **Livro de Atendimento dos Duendes**\\n\\n"+"\\n\\n".join(lines)[:1900],ephemeral=True)
+
+    @app_commands.command(name="answerrequest", description="Diretoria-Geral: responda a uma solicitação de cliente.")
+    async def answer_request_command(self, interaction: discord.Interaction, ticketid: app_commands.Range[int,1,2147483647], response: str):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("A resposta administrativa é exclusiva do Diretor-Geral.",ephemeral=True)
+            return
+        try:
+            ticket=await get_ticket(ticketid)
+            if not ticket: raise ValueError("Solicitação não encontrada.")
+            await answer_ticket(ticketid,interaction.user.id,response)
+            delivered=False
+            try:
+                customer=interaction.client.get_user(ticket[1]) or await interaction.client.fetch_user(ticket[1])
+                await customer.send(f"🧙 **Uma mensagem dos duendes de Gringotes — solicitação #{ticketid}**\\n{response}\\nAcompanhe pelo comando /myrequests.")
+                delivered=True
+            except (discord.HTTPException,discord.NotFound):
+                pass
+            delivery="O cliente recebeu uma mensagem privada." if delivered else "A resposta foi salva; o cliente poderá consultá-la em /myrequests."
+            await interaction.response.send_message(f"Resposta registrada na solicitação **#{ticketid}**. {delivery}",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="closerequest", description="Encerre uma solicitação sua ou, como Diretor-Geral, um atendimento.")
+    async def close_request_command(self, interaction: discord.Interaction, ticketid: app_commands.Range[int,1,2147483647]):
+        try:
+            owner=bank_admin(interaction)
+            await close_ticket(ticketid,interaction.user.id,owner_only=owner)
+            await interaction.response.send_message(f"Solicitação **#{ticketid}** encerrada.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="adminpanel", description="Diretoria-Geral: consulte o painel operacional de Gringotes.")
+    async def admin_panel_command(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Painel reservado ao Diretor-Geral.",ephemeral=True)
+            return
+        data=await admin_overview()
+        modules=[f"**{name}**: {'Ativo' if enabled else 'Manutenção'}" for name,enabled,reason,by,at in data["modules"]]
+        state="ATIVADA" if data["emergency"] else "desativada"
+        message=(
+            "🏦 **Painel da Diretoria-Geral — Gringotes**\\n"
+            f"Clientes registrados: **{data['customers']}**\\n"
+            f"Movimentações nas últimas 24h: **{data['daily_transactions']}**\\n"
+            f"Clientes ativos nas últimas 24h: **{data['active_customers'] if 'active_customers' in data else '—'}**\\n"
+            f"Atendimentos em andamento: **{data['open_tickets']}**\\n"
+            f"Reserva da Tesouraria: **{fmt(data['treasury'])}**\\n"
+            f"Contratos legados ativos: **{data['legacy_loans']}**\\n"
+            f"Ajustes administrativos: **{data['balance_adjustments']}**\\n"
+            f"Alterações de controle: **{data['control_changes']}**\\n"
+            f"Eventos contábeis com divergência: **{data['ledger_issues']}**\\n"
+            f"Pausa de emergência: **{state}**\\n"
+            "**Departamentos:**\\n"+"\\n".join(modules)
+        )
+        await interaction.response.send_message(message[:1950],ephemeral=True)
+
+    @app_commands.command(name="prophet", description="Leia o boletim diário público de Gringotes.")
+    async def prophet_command(self, interaction: discord.Interaction):
+        data=await daily_bulletin()
+        await interaction.response.send_message(
+            "📰 **O Profeta Diário — Edição de Gringotes**\\n"
+            "Resumo estatístico das últimas 24 horas; nenhum dado bancário individual é publicado.\\n\\n"
+            f"Movimentações registradas: **{data['transactions']}**\\n"
+            f"Clientes com atividade: **{data['active_customers']}**\\n"
+            f"Transferências realizadas: **{data['transfers']}**\\n"
+            f"Negócios concluídos no mercado: **{data['market_sales']}**\\n"
+            f"Leilões liquidados: **{data['auction_sales']}**",
+            ephemeral=False,
+        )
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -587,6 +703,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Market", value="market"),
         app_commands.Choice(name="Properties", value="properties"),
         app_commands.Choice(name="Auctions", value="auctions"),
+        app_commands.Choice(name="Goblin Support", value="support"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
