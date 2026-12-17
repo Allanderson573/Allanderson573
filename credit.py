@@ -199,6 +199,7 @@ async def pay_credit(uid,amount,guild_id=None,idempotency_key=None):
             (event_id,f"customer.wallet.{uid}",amount,"debit","Pagamento de contrato de crédito",guild_id),
             (event_id,"treasury.loan_repayments",amount,"credit","Pagamento de contrato de crédito",guild_id),
         ])
+        await idempotency_store(db,idempotency_key,"credit_payment",{"user_id":uid,"amount":amount},{"remaining":rem})
         await db.commit()
     return rem
 
