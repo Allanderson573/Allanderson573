@@ -505,7 +505,7 @@ class Banco(commands.Cog):
         duration: app_commands.Range[int,1,168] = 24,
     ):
         try:
-            result = await create_auction(interaction.user.id,item.value,quantity,parse_amount(startingbid),duration)
+            result = await create_auction(interaction.user.id,item.value,quantity,parse_amount(startingbid),duration,idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"🔔 Leilão **#{result['id']}** aberto para {result['quantity']}x {result['name']}. "
                 f"Encerramento previsto: {result['ends_at']}. Os artigos estão reservados.",
@@ -517,7 +517,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="bidauction", description="Registre um lance em um leilão ativo.")
     async def bid_auction_command(self, interaction: discord.Interaction, auctionid: app_commands.Range[int,1,2147483647], amount: str):
         try:
-            result = await place_bid(interaction.user.id,auctionid,parse_amount(amount),guild_id=interaction.guild_id)
+            result = await place_bid(interaction.user.id,auctionid,parse_amount(amount),guild_id=interaction.guild_id,idempotency_key=str(interaction.id))
             await interaction.response.send_message(
                 f"⚖️ Lance de **{fmt(result['amount'])}** registrado no leilão #{auctionid}. "
                 "O valor fica reservado em custódia; lances superados são devolvidos automaticamente.",
