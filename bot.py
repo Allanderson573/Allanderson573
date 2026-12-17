@@ -100,7 +100,9 @@ async def before_auction_settlement_scheduler():
 async def on_ready():
     if not savings_interest_scheduler.is_running():
         savings_interest_scheduler.start()
-    if not auction_settlement_scheduler.is_running():\n        auction_settlement_scheduler.start()\n    if not credit_collection_scheduler.is_running():
+    if not auction_settlement_scheduler.is_running():
+        auction_settlement_scheduler.start()
+    if not credit_collection_scheduler.is_running():
         credit_collection_scheduler.start()
     print(f"Gringotes conectado como {bot.user}.")
 
