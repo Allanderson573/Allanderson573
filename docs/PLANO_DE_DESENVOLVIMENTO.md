@@ -278,3 +278,7 @@ O modelo oficial de emissão e distribuição de Galeões será **híbrido**, pr
 - Painel operacional privado com indicadores agregados, tesouraria, integridade contábil e estado dos departamentos.
 - Profeta Diário publica apenas métricas agregadas das últimas 24 horas.
 - O departamento de suporte possui controle de manutenção independente.
+
+## Eventos e torneios
+- Calendário com data e fuso horário explícitos, inscrições limitadas, prevenção de inscrições duplicadas e encerramento pela Diretoria-Geral.
+- A inscrição não movimenta dinheiro; premiações monetárias precisam de regra e aprovação próprias antes de serem adicionadas.
