@@ -65,6 +65,10 @@ python -m compileall -q .
 O GitHub Actions executa os testes e a compilação na branch de desenvolvimento.
 
 
+## Plano de evolução integral
+
+Consulte [`docs/PLANO_DE_EVOLUCAO_INTEGRAL.md`](docs/PLANO_DE_EVOLUCAO_INTEGRAL.md) para a estratégia de melhorias em segurança, economia, automação, experiência, administração e novos serviços, com prioridades e critérios de conclusão.
+
 ## Guia de experiência e comandos
 
 Consulte [`docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md`](docs/GUIA_DE_COMANDOS_E_EXPERIENCIA.md) para o padrão de mensagens, melhorias propostas para cada comando, ideias de evolução e prioridades de execução.
