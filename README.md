@@ -82,3 +82,7 @@ O mercado não permite comprar o próprio anúncio, vender itens que não possui
 - `/myproperties`: consulta das escrituras registradas.
 
 Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e registrada no livro-razão; não há venda ou aluguel automático nesta primeira versão.
+
+### Patrimônio e classificação
+- `/richest`: classificação dos dez maiores patrimônios.
+- `/networth`: patrimônio individual somando banco, carteira, poupança, cofres e valor de aquisição de imóveis.
