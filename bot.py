@@ -10,7 +10,8 @@ from database import init_db
 from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
 from credit import apply_overdue_fines
 from economy import init_economy
-from vaults import init_vaults\nfrom shop import init_shop
+from vaults import init_vaults
+from shop import init_shop
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
