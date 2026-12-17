@@ -11,8 +11,6 @@ from savings import savings_balance, deposit_savings, withdraw_savings
 from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
-INTEREST = int(os.getenv("LOAN_INTEREST_PERCENT", "10"))
-ADMIN_ROLE = os.getenv("ADMIN_ROLE_ID")
 
 
 def bank_admin(i):
