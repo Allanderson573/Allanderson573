@@ -377,8 +377,8 @@ class Banco(commands.Cog):
     @app_commands.command(name="properties", description="Consulte as propriedades disponíveis para aquisição.")
     async def properties_command(self, interaction: discord.Interaction):
         rows = await list_properties()
-        lines = [f"**{name}** — {fmt(price)}\\n{description}\\nCódigo: `{code}`" for code,name,description,price in rows]
-        await interaction.response.send_message("🏡 **Registro Imobiliário de Gringotes**\\n\\n" + "\\n\\n".join(lines) + "\\n\\nUse /buyproperty para adquirir uma propriedade.", ephemeral=True)
+        lines = [f"**{name}** — {fmt(price)}\n{description}\nCódigo: `{code}`" for code,name,description,price in rows]
+        await interaction.response.send_message("🏡 **Registro Imobiliário de Gringotes**\n\n" + "\n\n".join(lines) + "\n\nUse /buyproperty para adquirir uma propriedade.", ephemeral=True)
 
     @app_commands.command(name="buyproperty", description="Adquira uma propriedade com seu saldo bancário.")
     @app_commands.choices(propertytype=[
@@ -400,7 +400,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Não há propriedades registradas em seu nome.", ephemeral=True)
             return
         lines = [f"**{name}** — aquisição por {fmt(price)} em {date}" for code,name,price,date in rows]
-        await interaction.response.send_message("📜 **Escrituras registradas**\\n" + "\\n".join(lines), ephemeral=True)
+        await interaction.response.send_message("📜 **Escrituras registradas**\n" + "\n".join(lines), ephemeral=True)
 
 
     @app_commands.command(name="richest", description="Consulte a classificação dos maiores patrimônios de Gringotes.")
@@ -410,7 +410,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Ainda não há patrimônios registrados.", ephemeral=True)
             return
         lines = [f"**{index}.** <@{uid}> — {fmt(total)}" for index,(uid,total) in enumerate(rows,1)]
-        await interaction.response.send_message("🏆 **Os Maiores Patrimônios de Gringotes**\\n" + "\\n".join(lines))
+        await interaction.response.send_message("🏆 **Os Maiores Patrimônios de Gringotes**\n" + "\n".join(lines))
 
     @app_commands.command(name="networth", description="Consulte o valor total dos seus bens registrados.")
     async def networth_command(self, interaction: discord.Interaction):
