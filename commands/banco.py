@@ -43,10 +43,17 @@ class Banco(commands.Cog):
     async def saldo(self, i: discord.Interaction):
         bank, wallet = await balances(i.user.id)
         savings = await savings_balance(i.user.id)
+        net_worth = await get_net_worth(i.user.id)
         await i.response.send_message(
-            f"🏦 **Conta bancária:** {fmt(bank)}\n"
-            f"👛 **Carteira:** {fmt(wallet)}\n"
-            f"✨ **Poupança:** {fmt(savings)}",
+            "🏦 **BANCO DE GRINGOTES — POSIÇÃO PATRIMONIAL**\n"
+            "Os registros dos duendes apresentam a seguinte posição de sua conta:\n\n"
+            f"> **Conta bancária:** {fmt(bank)}\n"
+            f"> **Carteira:** {fmt(wallet)}\n"
+            f"> **Poupança:** {fmt(savings)}\n"
+            f"> **Patrimônio bruto registrado:** {fmt(net_worth)}\n\n"
+            "O patrimônio bruto também considera os saldos dos cofres e o valor de aquisição "
+            "das propriedades registradas. Dívidas e contratos de crédito são consultados em /mycredit. "
+            "Esta consulta não movimenta valores.",
             ephemeral=True
         )
 
