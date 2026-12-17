@@ -98,3 +98,8 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/bidauction`: faça um lance com valor reservado em custódia.
 - `/settleauction`: liquide manualmente um leilão encerrado.
 - Um processo automático verifica leilões vencidos a cada cinco minutos. Lances superados são devolvidos; o vencedor recebe os artigos e o vendedor recebe o pagamento.
+
+### Missões Diárias
+- `/quests`: veja atividades diárias e o estado de cada missão.
+- `/claimquest`: resgate XP somente após a atividade correspondente estar registrada.
+- Cada missão só pode ser resgatada uma vez por dia. O XP é somado ao perfil e não cria dinheiro na economia.
