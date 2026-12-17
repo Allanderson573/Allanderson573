@@ -203,6 +203,7 @@ Um item só pode ser marcado como concluído após inspeção do código, testes
 
 - Inventário do código: 79 comandos slash identificados em `commands/banco.py`.
 - Alterações de código nesta revisão: `/balance` apresenta o patrimônio bruto agregado, incluindo cofres e propriedades, com aviso explícito de que dívidas não são deduzidas; eventos de conclusão/erro dos comandos slash registram usuário, `guild_id`, nome do comando e classe do erro, sem armazenar argumentos nem valores financeiros; há testes para esses registros.
-- A auditoria de comandos ainda não substitui a propagação de `guild_id` para cada lançamento financeiro; esse trabalho permanece pendente.
+- Transferências: o comando `/transfer` usa o ID único da interação Discord como chave de idempotência; repetição da mesma interação retorna o resultado sem novo débito/crédito, e reutilização da chave com parâmetros diferentes é rejeitada. Os lançamentos contábeis da transferência também registram `guild_id` (com migração compatível para bancos existentes). Testes cobrem repetição e conflito de chave.
+- A propagação de `guild_id` foi iniciada no fluxo de transferências, mas ainda não está aplicada a todos os módulos e lançamentos financeiros.
 - Demais melhorias deste documento: escopo de execução; não são declarações de implementação concluída.
 - Bot permanece offline; `ENABLE_BOT=false`; nenhuma sincronização, deploy ou alteração da `main`.
