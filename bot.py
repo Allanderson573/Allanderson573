@@ -6,7 +6,7 @@ load_dotenv()
 import discord
 from discord.ext import commands, tasks
 
-from database import init_db
+from database import init_db, record_command_audit
 from savings import accrue_monthly_interest, DEFAULT_RATE_BPS
 from credit import apply_overdue_fines
 from economy import init_economy
@@ -67,6 +67,32 @@ class GringotesBot(commands.Bot):
 
 
 bot = GringotesBot(command_prefix="!", intents=discord.Intents.default())
+
+async def _record_interaction(interaction, outcome, error_type=None):
+    command = getattr(interaction, "command", None)
+    command_name = getattr(command, "qualified_name", None) or "unknown"
+    try:
+        await record_command_audit(
+            user_id=interaction.user.id,
+            guild_id=interaction.guild_id,
+            command_name=command_name,
+            outcome=outcome,
+            error_type=error_type,
+        )
+    except Exception as exc:
+        # Auditoria não deve ocultar o resultado original do comando.
+        print(f"[Gringotes] Falha ao registrar auditoria de comando: {type(exc).__name__}")
+
+
+@bot.event
+async def on_app_command_completion(interaction, command):
+    await _record_interaction(interaction, "success")
+
+
+@bot.event
+async def on_app_command_error(interaction, error):
+    await _record_interaction(interaction, "error", type(error).__name__)
+
 
 
 @tasks.loop(hours=24)
