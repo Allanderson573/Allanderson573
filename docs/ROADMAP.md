@@ -29,7 +29,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - O expediente paga o salário do nível atual na conta bancária, registra transação e histórico na mesma base SQLite.
 - Cooldown de quatro horas por departamento para limitar repetição.
 - Promoções exigem XP e número acumulado de expedientes; desempenho mínimo é verificado.
-- Comandos de carreira: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
+- Comandos de carreira: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`, `/justifyabsence` e `/staffrecords`.
 - Ações de advertência, suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`; advertências reduzem desempenho e expedientes válidos recuperam um ponto por vez.
 - Disciplina automática de presença: advertência após sete dias sem expediente e suspensão após quatorze dias, com limiares configuráveis.
 - Justificativa de ausência de 1 a 14 dias, limitada a uma a cada 30 dias e registrada no histórico; reintegração reinicia o período de acompanhamento.
