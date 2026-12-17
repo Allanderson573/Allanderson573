@@ -7,7 +7,9 @@ from database import DB
 
 PROJECT_DIR=Path(__file__).resolve().parent
 
-async def create_backup(backup_dir=None,retention_days=14):
+async def create_backup(backup_dir=None,retention_days=None):
+    if retention_days is None:
+        retention_days=int(os.getenv("BACKUP_RETENTION_DAYS","14"))
     if not isinstance(retention_days,int) or retention_days<1:
         raise ValueError("A retenção deve ser de pelo menos um dia.")
     source_path=Path(DB)
@@ -16,7 +18,7 @@ async def create_backup(backup_dir=None,retention_days=14):
     destination=Path(backup_dir) if backup_dir else Path(os.getenv("BACKUP_DIR",str(PROJECT_DIR/"backups")))
     destination.mkdir(parents=True,exist_ok=True)
     now=datetime.now(timezone.utc)
-    target=destination/f"gringotes-{now.strftime('%Y%m%dT%H%M%SZ')}.sqlite3"
+    target=destination/f"gringotes-{now.strftime('%Y%m%dT%H%M%S%fZ')}.sqlite3"
     async with aiosqlite.connect(source_path) as source:
         async with aiosqlite.connect(target) as replica:
             await source.backup(replica)
