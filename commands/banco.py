@@ -61,7 +61,7 @@ class Banco(commands.Cog):
     async def depositar(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            await move(i.user.id, amount, "wallet", "bank", "deposito")
+            await move(i.user.id, amount, "wallet", "bank", "deposito", idempotency_key=str(i.id), guild_id=i.guild_id)
             await i.response.send_message(
                 f"Os duendes confirmam o depósito de **{fmt(amount)}**. Não foi cobrada tarifa.",
                 ephemeral=True
@@ -73,7 +73,7 @@ class Banco(commands.Cog):
     async def sacar(self, i: discord.Interaction, amount: str):
         try:
             amount = parse_amount(amount)
-            await move(i.user.id, amount, "bank", "wallet", "saque")
+            await move(i.user.id, amount, "bank", "wallet", "saque", idempotency_key=str(i.id), guild_id=i.guild_id)
             await i.response.send_message(
                 f"Saque de **{fmt(amount)}** concluído. Não foi cobrada tarifa.",
                 ephemeral=True
