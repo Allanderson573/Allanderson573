@@ -6,6 +6,7 @@ e o ciclo mensal ainda não foi processado.
 """
 from datetime import datetime, timezone
 import os
+import uuid
 import aiosqlite
 
 from database import DB, ensure, fmt, assert_operation_allowed
@@ -52,7 +53,7 @@ async def deposit_savings(user_id: int, amount: int) -> int:
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (user_id, "deposito_poupanca", amount, "Transferência da conta bancária para a poupança")
         )
-        event_id = f"savings-deposit:{user_id}:{datetime.now(timezone.utc).timestamp()}"
+        event_id = f"savings-deposit:{uuid.uuid4().hex}"
         await db.executemany(
             "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
             [
@@ -91,7 +92,7 @@ async def withdraw_savings(user_id: int, amount: int) -> int:
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (user_id, "resgate_poupanca", amount, "Transferência da poupança para a conta bancária")
         )
-        event_id = f"savings-withdraw:{user_id}:{datetime.now(timezone.utc).timestamp()}"
+        event_id = f"savings-withdraw:{uuid.uuid4().hex}"
         await db.executemany(
             "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
             [
