@@ -34,6 +34,9 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wallet, 0)
         totals = await self.ledger_totals("initial:101")
         self.assertEqual(totals, {"credit": 100 * database.GALEAO, "debit": 100 * database.GALEAO})
+        async with aiosqlite.connect(self.db_path) as db:
+            cur = await db.execute("SELECT account_code FROM ledger_entries WHERE event_id='initial:101' AND direction='credit'")
+            self.assertEqual((await cur.fetchone())[0], "customer.bank.101")
 
     async def test_internal_move_has_balanced_ledger(self):
         await database.balances(102)
@@ -56,6 +59,13 @@ class DatabaseLedgerTests(unittest.IsolatedAsyncioTestCase):
             )
             event_id = (await cur.fetchone())[0]
         self.assertEqual(await self.ledger_totals(event_id), {"credit": 1050, "debit": 1050})
+
+    async def test_transfer_rejects_invalid_fee_rate(self):
+        await database.balances(106)
+        await database.balances(107)
+        for rate in (-1, 101):
+            with self.assertRaises(ValueError):
+                await database.transfer(106, 107, 100, rate)
 
     async def test_admin_adjustment_has_balanced_ledger(self):
         await database.balances(105)
