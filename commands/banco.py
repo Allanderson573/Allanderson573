@@ -8,7 +8,8 @@ from database import (
     parse_amount, fmt, set_module_enabled, set_emergency_stop, get_bank_controls, ledger_integrity
 )
 from savings import savings_balance, deposit_savings, withdraw_savings
-from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury\nfrom shop import list_shop, buy_item, get_inventory
+from credit import request_credit, pay_credit, credit_limit, credit_statement, pending_credit, decide_credit, treasury_balance, fund_treasury
+from shop import list_shop, buy_item, get_inventory
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
