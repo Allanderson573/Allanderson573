@@ -564,9 +564,9 @@ class Banco(commands.Cog):
         lines=[]
         for ticket_id,category,subject,status,response,created,updated in rows:
             line=f"**#{ticket_id} — {subject}** | {CATEGORIES.get(category,category)} | {status}"
-            if response: line += f"\\nResposta dos duendes: {response[:500]}"
+            if response: line += f"\nResposta dos duendes: {response[:500]}"
             lines.append(line)
-        await interaction.response.send_message("📜 **Seus atendimentos em Gringotes**\\n\\n"+"\\n\\n".join(lines)[:1900],ephemeral=True)
+        await interaction.response.send_message("📜 **Seus atendimentos em Gringotes**\n\n"+"\n\n".join(lines)[:1900],ephemeral=True)
 
     @app_commands.command(name="pendingrequests", description="Diretoria-Geral: consulte a fila de atendimento.")
     async def pending_requests_command(self, interaction: discord.Interaction):
@@ -577,8 +577,8 @@ class Banco(commands.Cog):
         if not rows:
             await interaction.response.send_message("A fila de atendimento está vazia.",ephemeral=True)
             return
-        lines=[f"**#{tid}** — <@{uid}> | {CATEGORIES.get(category,category)} | {subject} | {status}\\n{message[:180]}" for tid,uid,category,subject,message,status,created in rows]
-        await interaction.response.send_message("🧾 **Livro de Atendimento dos Duendes**\\n\\n"+"\\n\\n".join(lines)[:1900],ephemeral=True)
+        lines=[f"**#{tid}** — <@{uid}> | {CATEGORIES.get(category,category)} | {subject} | {status}\n{message[:180]}" for tid,uid,category,subject,message,status,created in rows]
+        await interaction.response.send_message("🧾 **Livro de Atendimento dos Duendes**\n\n"+"\n\n".join(lines)[:1900],ephemeral=True)
 
     @app_commands.command(name="answerrequest", description="Diretoria-Geral: responda a uma solicitação de cliente.")
     async def answer_request_command(self, interaction: discord.Interaction, ticketid: app_commands.Range[int,1,2147483647], response: str):
@@ -592,7 +592,7 @@ class Banco(commands.Cog):
             delivered=False
             try:
                 customer=interaction.client.get_user(ticket[1]) or await interaction.client.fetch_user(ticket[1])
-                await customer.send(f"🧙 **Uma mensagem dos duendes de Gringotes — solicitação #{ticketid}**\\n{response}\\nAcompanhe pelo comando /myrequests.")
+                await customer.send(f"🧙 **Uma mensagem dos duendes de Gringotes — solicitação #{ticketid}**\n{response}\nAcompanhe pelo comando /myrequests.")
                 delivered=True
             except (discord.HTTPException,discord.NotFound):
                 pass
@@ -619,18 +619,17 @@ class Banco(commands.Cog):
         modules=[f"**{name}**: {'Ativo' if enabled else 'Manutenção'}" for name,enabled,reason,by,at in data["modules"]]
         state="ATIVADA" if data["emergency"] else "desativada"
         message=(
-            "🏦 **Painel da Diretoria-Geral — Gringotes**\\n"
-            f"Clientes registrados: **{data['customers']}**\\n"
-            f"Movimentações nas últimas 24h: **{data['daily_transactions']}**\\n"
-            f"Clientes ativos nas últimas 24h: **{data['active_customers'] if 'active_customers' in data else '—'}**\\n"
-            f"Atendimentos em andamento: **{data['open_tickets']}**\\n"
-            f"Reserva da Tesouraria: **{fmt(data['treasury'])}**\\n"
-            f"Contratos legados ativos: **{data['legacy_loans']}**\\n"
-            f"Ajustes administrativos: **{data['balance_adjustments']}**\\n"
-            f"Alterações de controle: **{data['control_changes']}**\\n"
-            f"Eventos contábeis com divergência: **{data['ledger_issues']}**\\n"
-            f"Pausa de emergência: **{state}**\\n"
-            "**Departamentos:**\\n"+"\\n".join(modules)
+            "🏦 **Painel da Diretoria-Geral — Gringotes**\n"
+            f"Clientes registrados: **{data['customers']}**\n"
+            f"Movimentações nas últimas 24h: **{data['daily_transactions']}**\n"
+            f"Atendimentos em andamento: **{data['open_tickets']}**\n"
+            f"Reserva da Tesouraria: **{fmt(data['treasury'])}**\n"
+            f"Contratos legados ativos: **{data['legacy_loans']}**\n"
+            f"Ajustes administrativos: **{data['balance_adjustments']}**\n"
+            f"Alterações de controle: **{data['control_changes']}**\n"
+            f"Eventos contábeis com divergência: **{data['ledger_issues']}**\n"
+            f"Pausa de emergência: **{state}**\n"
+            "**Departamentos:**\n"+"\n".join(modules)
         )
         await interaction.response.send_message(message[:1950],ephemeral=True)
 
@@ -638,12 +637,12 @@ class Banco(commands.Cog):
     async def prophet_command(self, interaction: discord.Interaction):
         data=await daily_bulletin()
         await interaction.response.send_message(
-            "📰 **O Profeta Diário — Edição de Gringotes**\\n"
-            "Resumo estatístico das últimas 24 horas; nenhum dado bancário individual é publicado.\\n\\n"
-            f"Movimentações registradas: **{data['transactions']}**\\n"
-            f"Clientes com atividade: **{data['active_customers']}**\\n"
-            f"Transferências realizadas: **{data['transfers']}**\\n"
-            f"Negócios concluídos no mercado: **{data['market_sales']}**\\n"
+            "📰 **O Profeta Diário — Edição de Gringotes**\n"
+            "Resumo estatístico das últimas 24 horas; nenhum dado bancário individual é publicado.\n\n"
+            f"Movimentações registradas: **{data['transactions']}**\n"
+            f"Clientes com atividade: **{data['active_customers']}**\n"
+            f"Transferências realizadas: **{data['transfers']}**\n"
+            f"Negócios concluídos no mercado: **{data['market_sales']}**\n"
             f"Leilões liquidados: **{data['auction_sales']}**",
             ephemeral=False,
         )
