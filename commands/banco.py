@@ -742,7 +742,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("O encerramento administrativo é exclusivo do Diretor-Geral.",ephemeral=True)
             return
         try:
-            await close_event(eventid)
+            await close_event(eventid,interaction.user.id)
             await interaction.response.send_message(f"As inscrições do evento **#{eventid}** foram encerradas.",ephemeral=True)
         except ValueError as error:
             await interaction.response.send_message(str(error),ephemeral=True)
