@@ -104,6 +104,22 @@ async def init_db():
         CREATE INDEX IF NOT EXISTS idx_credit_due ON credit_installments(status,due_at);
         CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id, id DESC);
         CREATE INDEX IF NOT EXISTS idx_ledger_event ON ledger_entries(event_id);
+        CREATE TRIGGER IF NOT EXISTS ledger_entries_validate_insert
+        BEFORE INSERT ON ledger_entries
+        WHEN NEW.amount <= 0 OR trim(NEW.event_id) = '' OR trim(NEW.account_code) = ''
+        BEGIN
+            SELECT RAISE(ABORT, 'Lançamento contábil inválido.');
+        END;
+        CREATE TRIGGER IF NOT EXISTS ledger_entries_immutable_update
+        BEFORE UPDATE ON ledger_entries
+        BEGIN
+            SELECT RAISE(ABORT, 'O livro-razão é imutável; registre um lançamento de ajuste.');
+        END;
+        CREATE TRIGGER IF NOT EXISTS ledger_entries_immutable_delete
+        BEFORE DELETE ON ledger_entries
+        BEGIN
+            SELECT RAISE(ABORT, 'O livro-razão é imutável; registre um lançamento de estorno.');
+        END;
         """)
         await db.commit()
 
@@ -181,9 +197,12 @@ async def get_bank_controls():
 
 
 async def ensure(db, uid):
-    cur = await db.execute("SELECT 1 FROM accounts WHERE user_id=?", (uid,))
-    if not await cur.fetchone():
-        await db.execute("INSERT INTO accounts(user_id,bank) VALUES(?,?)", (uid, 100*GALEAO))
+    # INSERT OR IGNORE torna a abertura segura mesmo quando dois comandos chegam juntos.
+    cur = await db.execute(
+        "INSERT OR IGNORE INTO accounts(user_id,bank) VALUES(?,?)",
+        (uid, 100*GALEAO),
+    )
+    if cur.rowcount == 1:
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (uid, "bonus_inicial", 100*GALEAO, "Abertura: 100 Galeões")
@@ -199,6 +218,7 @@ async def ensure(db, uid):
 
 async def balances(uid):
     async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
         await ensure(db, uid)
         await db.commit()
         cur = await db.execute("SELECT bank,wallet FROM accounts WHERE user_id=?", (uid,))
