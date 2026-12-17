@@ -27,7 +27,7 @@ Todos os valores são armazenados como Nuques inteiros: 1 Galeão = 17 Sicles = 
 ## Comandos exclusivos do Diretor-Geral
 
 - Crédito e Tesouraria: `/pendingloans`, `/decideloan`, `/treasury`, `/fundtreasury`.
-- Administração financeira: `/adjustbalance`.
+- Administração financeira: `/adjustbalance`, `/ledgercheck` (auditoria de partidas contábeis).
 - Manutenção seletiva: `/modulecontrol`.
 - Pausa geral: `/emergencystop`.
 - Consulta de controles: `/bankcontrols`.
