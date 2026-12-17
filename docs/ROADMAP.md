@@ -31,6 +31,8 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Promoções exigem XP e número acumulado de expedientes; desempenho mínimo é verificado.
 - Comandos de carreira: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
 - Ações de advertência, suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`; advertências reduzem desempenho e expedientes válidos recuperam um ponto por vez.
+- Disciplina automática de presença: advertência após sete dias sem expediente e suspensão após quatorze dias, com limiares configuráveis.
+- Justificativa de ausência de 1 a 14 dias, limitada a uma a cada 30 dias e registrada no histórico; reintegração reinicia o período de acompanhamento.
 - Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`, `/loanrequests`, `/approveloan`, `/rejectloan`, `/auditlog` e `/economyreport`.
 - `/adjustbalance` restrito ao ID global do proprietário configurado; permissões de administrador de servidor não concedem acesso financeiro.
 - Recompensas diária, semanal e mensal implementadas na extensão `commands/rewards.py`.
@@ -96,7 +98,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Progressão difícil: XP, expedientes, desempenho, frequência e requisitos de mérito.
 - Promoção automática ou manual configurável por departamento.
 - Avaliação, advertência, suspensão, demissão e reintegração com histórico.
-- Ausência justificada e período de tolerância antes de sanções automáticas.
+- Ausência justificada e período de tolerância antes de sanções automáticas (implementados com padrões de 7/14 dias e justificativa de até 14 dias).
 - Revisar como desempenho pode cair/subir: não penalizar usuário apenas por ficar offline sem regra clara.
 
 ### 6. Recompensas e participação
@@ -175,7 +177,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 5. Valores finais de recompensas diárias, semanais e mensais.
 6. Política de fuso para calendário de recompensas: semana ISO em UTC é o padrão adotado nesta implementação.
 
-Advertências manuais e recuperação de desempenho estão implementadas. A disciplina automática por faltas permanece pendente: não será ativada até haver regra explícita de tolerância, justificativa e prazo, para evitar punições injustas por inatividade.
+A disciplina automática usa parâmetros provisórios configuráveis: advertência após 7 dias e suspensão após 14 dias sem expediente. A justificativa permite até 14 dias de proteção e só pode ser usada uma vez em cada janela de 30 dias. Esses padrões devem ser revistos em staging antes da produção.
 
 ## Segurança da branch
 
