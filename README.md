@@ -91,3 +91,10 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 - `/profile`: nível e experiência calculados pelo histórico real de atividades.
 - `/achievements`: marcos desbloqueados por atividades, empregos, cofres, propriedades e crédito.
 - A experiência é derivada do livro de transações; não existe comando para fabricar XP.
+
+### Salão de Leilões
+- `/auctionhouse`: veja os leilões ativos.
+- `/createauction`: reserve artigos do inventário e abra um leilão por 1 a 168 horas.
+- `/bidauction`: faça um lance com valor reservado em custódia.
+- `/settleauction`: liquide manualmente um leilão encerrado.
+- Um processo automático verifica leilões vencidos a cada cinco minutos. Lances superados são devolvidos; o vencedor recebe os artigos e o vendedor recebe o pagamento.
