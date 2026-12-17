@@ -89,4 +89,16 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await database.ledger_integrity(),[])
 
 
+    async def test_replayed_market_listing_and_purchase_are_idempotent(self):
+        await self.seed()
+        listing=await market.create_listing(601,"quill",1,database.GALEAO,idempotency_key="market:create:1")
+        replay_listing=await market.create_listing(601,"quill",1,database.GALEAO,idempotency_key="market:create:1")
+        self.assertEqual(listing,replay_listing)
+        first=await market.buy_listing(602,listing["id"],idempotency_key="market:buy:1")
+        replay=await market.buy_listing(602,listing["id"],idempotency_key="market:buy:1")
+        self.assertEqual(first,replay)
+        self.assertEqual((await shop.get_inventory(602))[0][2],1)
+        self.assertEqual(await database.ledger_integrity(),[])
+
+
 if __name__=="__main__":unittest.main()
