@@ -44,6 +44,15 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await market.cancel_listing(601,listing["id"]),1)
         self.assertEqual((await shop.get_inventory(601))[0][2],2)
 
+    async def test_listing_all_inventory_and_cancel_restores_it(self):
+        await self.seed()
+        rows=await shop.get_inventory(601)
+        quantity=rows[0][2]
+        listing=await market.create_listing(601,"quill",quantity,database.GALEAO)
+        self.assertEqual(await shop.get_inventory(601),[])
+        await market.cancel_listing(601,listing["id"])
+        self.assertEqual((await shop.get_inventory(601))[0][2],quantity)
+
     async def test_simultaneous_buyers_only_one_can_purchase_listing(self):
         await self.seed()
         listing=await market.create_listing(601,"quill",1,database.GALEAO)
