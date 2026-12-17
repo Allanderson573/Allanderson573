@@ -19,7 +19,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "balance", "deposit", "withdraw", "transfer", "loan", "repayloan",
             "statement", "loanrequests", "approveloan", "rejectloan",
             "adjustbalance", "auditlog", "economyreport",
-            "careers", "career", "work", "promotion", "workhistory", "staffdiscipline",
+            "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence",
             "rewards", "dailyreward", "weeklyreward", "monthlyreward",
         }
         self.assertEqual(names, expected)
