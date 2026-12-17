@@ -73,7 +73,7 @@ class Banco(commands.Cog):
 
     @app_commands.command(name="transfer", description="Envie Galeões para outro bruxo.")
     async def transferir(
-        self, interaction: discord.Interaction, destinatario: discord.Member, valor: str
+        self, interaction: discord.Interaction, destinatario: discord.User, valor: str
     ):
         if destinatario.bot:
             await interaction.response.send_message("Contas de criaturas automatizadas não recebem transferências.", ephemeral=True)
