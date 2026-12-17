@@ -23,6 +23,7 @@ from monitoring import database_health
 from events import create_event, list_events, join_event, leave_event, close_event
 from reputation import review_trade, get_reputation
 from taxes import OPERATIONS, configure_tax, tax_status
+from cards import issue_card, card_details, set_card_locked, set_card_limit, pay_with_card
 
 FEE = int(os.getenv("TRANSFER_FEE_PERCENT", "5"))
 
@@ -783,6 +784,76 @@ class Banco(commands.Cog):
         lines=[f"**{OPERATIONS[operation]}:** {rate/100:.2f}%" for operation,rate,admin,updated in rows]
         await interaction.response.send_message("📜 **Livro de Tributos Mágicos**\n"+"\n".join(lines)+"\nTaxas iniciais: 0%. Alterações não são retroativas.",ephemeral=True)
 
+    @app_commands.command(name="issuecard", description="Emita seu cartão virtual interno de Gringotes.")
+    async def issue_card_command(self, interaction: discord.Interaction):
+        try:
+            card=await issue_card(interaction.user.id)
+            await interaction.response.send_message(
+                f"💳 Cartão virtual emitido: **•••• {card['last4']}**. Limite diário inicial: **{fmt(card['daily_limit'])}**. "
+                "Este cartão funciona apenas dentro da economia do servidor; não é um cartão de pagamento real.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="mycard", description="Consulte o estado e o limite do seu cartão virtual.")
+    async def my_card_command(self, interaction: discord.Interaction):
+        card=await card_details(interaction.user.id)
+        if not card:
+            await interaction.response.send_message("Você ainda não possui cartão. Use /issuecard.",ephemeral=True)
+            return
+        status="Ativo" if card["status"]=="active" else "Bloqueado"
+        await interaction.response.send_message(
+            f"💳 **Cartão de Gringotes •••• {card['last4']}**\n"
+            f"Estado: **{status}**\nLimite diário: **{fmt(card['daily_limit'])}**\n"
+            f"Utilizado hoje: **{fmt(card['spent_today'])}**\nDisponível hoje: **{fmt(card['available_today'])}**",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="lockcard", description="Bloqueie imediatamente seu cartão virtual.")
+    async def lock_card_command(self, interaction: discord.Interaction):
+        try:
+            await set_card_locked(interaction.user.id,True)
+            await interaction.response.send_message("🔒 Seu cartão virtual foi bloqueado. Novas compras foram suspensas.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="unlockcard", description="Desbloqueie seu cartão virtual.")
+    async def unlock_card_command(self, interaction: discord.Interaction):
+        try:
+            await set_card_locked(interaction.user.id,False)
+            await interaction.response.send_message("🔓 Seu cartão virtual foi reativado.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="cardlimit", description="Defina seu limite diário do cartão em Galeões, Sicles ou Nuques.")
+    async def card_limit_command(self, interaction: discord.Interaction, amount: str):
+        try:
+            value=parse_amount(amount)
+            await set_card_limit(interaction.user.id,value)
+            await interaction.response.send_message(f"Limite diário atualizado para **{fmt(value)}**.",ephemeral=True)
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
+    @app_commands.command(name="cardbuy", description="Compre artigos da loja usando seu cartão virtual.")
+    @app_commands.choices(item=[
+        app_commands.Choice(name="Permanent Ink",value="ink"),
+        app_commands.Choice(name="Eagle Quill",value="quill"),
+        app_commands.Choice(name="Potion Kit",value="potionkit"),
+        app_commands.Choice(name="Protection Amulet",value="safeguard"),
+        app_commands.Choice(name="Owl Post Stamps",value="owlpost"),
+    ])
+    async def card_buy_command(self, interaction: discord.Interaction, item: app_commands.Choice[str], quantity: app_commands.Range[int,1,10] = 1):
+        try:
+            result=await pay_with_card(interaction.user.id,item.value,quantity)
+            await interaction.response.send_message(
+                f"🧾 Compra aprovada no cartão: **{result['quantity']}x {result['name']}**. "
+                f"Total debitado da conta bancária: **{fmt(result['total'])}**.",
+                ephemeral=True,
+            )
+        except ValueError as error:
+            await interaction.response.send_message(str(error),ephemeral=True)
+
     @app_commands.command(name="statement", description="Consulte suas últimas movimentações bancárias.")
     async def extrato(self, i: discord.Interaction):
         rows = await history(i.user.id)
@@ -842,6 +913,7 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Events and Tournaments", value="events"),
         app_commands.Choice(name="Reputation", value="reputation"),
         app_commands.Choice(name="Magical Taxes", value="taxes"),
+        app_commands.Choice(name="Virtual Cards", value="cards"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
