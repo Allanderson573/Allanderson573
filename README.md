@@ -86,3 +86,8 @@ Cada cliente pode adquirir uma unidade de cada tipo. A compra é transacional e 
 ### Patrimônio e classificação
 - `/richest`: classificação dos dez maiores patrimônios.
 - `/networth`: patrimônio individual somando banco, carteira, poupança, cofres e valor de aquisição de imóveis.
+
+### Progressão
+- `/profile`: nível e experiência calculados pelo histórico real de atividades.
+- `/achievements`: marcos desbloqueados por atividades, empregos, cofres, propriedades e crédito.
+- A experiência é derivada do livro de transações; não existe comando para fabricar XP.
