@@ -51,7 +51,7 @@ class SlashCommandRegistrationTests(unittest.IsolatedAsyncioTestCase):
             await banco.setup(bot)
             registered = bot.tree.get_commands()
             names = [command.name for command in registered]
-            self.assertGreaterEqual(len(names), 20)
+            self.assertEqual(len(names), 79, "O inventário aprovado contém 79 comandos slash.")
             self.assertEqual(len(names), len(set(names)))
             self.assertTrue(all("_" not in name for name in names))
             for command in registered:
