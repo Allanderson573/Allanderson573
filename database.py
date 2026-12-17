@@ -28,6 +28,7 @@ async def init_db():
             amount INTEGER NOT NULL,
             fee INTEGER NOT NULL DEFAULT 0,
             note TEXT NOT NULL DEFAULT '',
+            operation_key TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS loans(
@@ -51,6 +52,13 @@ async def init_db():
         CREATE INDEX IF NOT EXISTS idx_loans_user_status ON loans(user_id,status);
         """)
         # Safe additive migrations for databases created by earlier versions.
+        transaction_columns = {row[1] for row in await (await db.execute("PRAGMA table_info(transactions)")).fetchall()}
+        if "operation_key" not in transaction_columns:
+            await db.execute("ALTER TABLE transactions ADD COLUMN operation_key TEXT")
+        await db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_operation_key "
+            "ON transactions(operation_key) WHERE operation_key IS NOT NULL"
+        )
         columns = {row[1] for row in await (await db.execute("PRAGMA table_info(loans)")).fetchall()}
         if "approved_by" not in columns:
             await db.execute("ALTER TABLE loans ADD COLUMN approved_by INTEGER")
@@ -79,12 +87,15 @@ async def balances(uid):
         return row
 
 
-async def move(uid, amount, source, dest, kind):
+async def move(uid, amount, source, dest, kind, operation_key=None):
     _validate_amount(amount)
     if source not in ("bank", "wallet") or dest not in ("bank", "wallet") or source == dest:
         raise ValueError("Conta de origem ou destino inválida.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if operation_key and await _operation_exists(db, operation_key):
+            await db.rollback()
+            raise ValueError("Esta operação já foi processada.")
         await ensure(db, uid)
         cur = await db.execute(f"SELECT {source} FROM accounts WHERE user_id=?", (uid,))
         if (await cur.fetchone())[0] < amount:
@@ -93,13 +104,13 @@ async def move(uid, amount, source, dest, kind):
         await db.execute(f"UPDATE accounts SET {source}={source}-? WHERE user_id=?", (amount, uid))
         await db.execute(f"UPDATE accounts SET {dest}={dest}+? WHERE user_id=?", (amount, uid))
         await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-            (uid, kind, amount, f"{source} -> {dest}"),
+            "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+            (uid, kind, amount, f"{source} -> {dest}", operation_key),
         )
         await db.commit()
 
 
-async def transfer(sender, recipient, amount, fee_pct):
+async def transfer(sender, recipient, amount, fee_pct, operation_key=None):
     _validate_amount(amount)
     if not isinstance(recipient, int) or recipient <= 0 or sender == recipient:
         raise ValueError("Destinatário inválido.")
@@ -110,6 +121,9 @@ async def transfer(sender, recipient, amount, fee_pct):
         raise ValueError("O valor excede o limite permitido.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if operation_key and await _operation_exists(db, operation_key):
+            await db.rollback()
+            raise ValueError("Esta operação já foi processada.")
         await ensure(db, sender)
         await ensure(db, recipient)
         cur = await db.execute("SELECT bank FROM accounts WHERE user_id=?", (sender,))
@@ -119,8 +133,8 @@ async def transfer(sender, recipient, amount, fee_pct):
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (amount + fee, sender))
         await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?", (amount, recipient))
         await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,fee,note) VALUES(?,?,?,?,?)",
-            (sender, "transferencia_enviada", amount, fee, f"Para {recipient}"),
+            "INSERT INTO transactions(user_id,kind,amount,fee,note,operation_key) VALUES(?,?,?,?,?,?)",
+            (sender, "transferencia_enviada", amount, fee, f"Para {recipient}", operation_key),
         )
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
@@ -130,7 +144,7 @@ async def transfer(sender, recipient, amount, fee_pct):
     return fee
 
 
-async def loan(uid, amount, interest, auto_limit):
+async def loan(uid, amount, interest, auto_limit, operation_key=None):
     """Create an automatically approved loan or a pending high-value request."""
     _validate_amount(amount)
     if not isinstance(interest, int) or not 0 <= interest <= 100:
@@ -142,6 +156,9 @@ async def loan(uid, amount, interest, auto_limit):
     status = "active" if amount <= auto_limit else "pending"
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if operation_key and await _operation_exists(db, operation_key):
+            await db.rollback()
+            raise ValueError("Esta operação já foi processada.")
         await ensure(db, uid)
         cur = await db.execute(
             "SELECT 1 FROM loans WHERE user_id=? AND status IN ('active','pending')",
@@ -158,13 +175,13 @@ async def loan(uid, amount, interest, auto_limit):
         if status == "active":
             await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?", (amount, uid))
             await db.execute(
-                "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-                (uid, "emprestimo", amount, f"Empréstimo #{loan_id}; total devido: {due} Nuques"),
+                "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+                (uid, "emprestimo", amount, f"Empréstimo #{loan_id}; total devido: {due} Nuques", operation_key),
             )
         else:
             await db.execute(
-                "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-                (uid, "emprestimo_solicitado", 0, f"Solicitação #{loan_id}; aguardando aprovação"),
+                "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+                (uid, "emprestimo_solicitado", 0, f"Solicitação #{loan_id}; aguardando aprovação", operation_key),
             )
         await db.commit()
     return {"id": loan_id, "status": status, "principal": amount, "due": due}
@@ -217,10 +234,13 @@ async def decide_loan(actor_id, loan_id, approve):
     return uid, principal, due
 
 
-async def pay_loan(uid, amount):
+async def pay_loan(uid, amount, operation_key=None):
     _validate_amount(amount)
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if operation_key and await _operation_exists(db, operation_key):
+            await db.rollback()
+            raise ValueError("Esta operação já foi processada.")
         await ensure(db, uid)
         cur = await db.execute(
             "SELECT id,due FROM loans WHERE user_id=? AND status='active' ORDER BY id LIMIT 1",
@@ -242,8 +262,8 @@ async def pay_loan(uid, amount):
             (remaining, "paid" if remaining == 0 else "active", loan_id),
         )
         await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-            (uid, "pagamento_emprestimo", amount, f"Empréstimo #{loan_id}; restante: {remaining} Nuques"),
+            "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+            (uid, "pagamento_emprestimo", amount, f"Empréstimo #{loan_id}; restante: {remaining} Nuques", operation_key),
         )
         await db.commit()
     return remaining
@@ -258,7 +278,7 @@ async def history(uid):
         return await cur.fetchall()
 
 
-async def adjust(admin, target, account, delta, reason):
+async def adjust(admin, target, account, delta, reason, operation_key=None):
     if account not in ("bank", "wallet") or not isinstance(delta, int) or delta == 0:
         raise ValueError("Dados do ajuste inválidos.")
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 300:
@@ -267,6 +287,9 @@ async def adjust(admin, target, account, delta, reason):
         raise ValueError("O ajuste excede o limite permitido.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        if operation_key and await _operation_exists(db, operation_key):
+            await db.rollback()
+            raise ValueError("Esta operação já foi processada.")
         await ensure(db, target)
         cur = await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?", (target,))
         if (await cur.fetchone())[0] + delta < 0:
@@ -278,8 +301,8 @@ async def adjust(admin, target, account, delta, reason):
             (admin, target, account, delta, reason.strip()),
         )
         await db.execute(
-            "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
-            (target, "ajuste_administrativo", delta, reason.strip()),
+            "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+            (target, "ajuste_administrativo", delta, reason.strip(), operation_key),
         )
         await db.commit()
 
@@ -318,6 +341,10 @@ async def economy_report():
             "outstanding_debt": outstanding,
             "transfer_fees": fees,
         }
+
+async def _operation_exists(db, operation_key):
+    cur = await db.execute("SELECT 1 FROM transactions WHERE operation_key=? LIMIT 1", (operation_key,))
+    return await cur.fetchone() is not None
 
 
 def _validate_amount(amount):
