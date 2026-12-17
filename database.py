@@ -261,11 +261,15 @@ async def balances(uid):
         return await cur.fetchone()
 
 
-async def move(uid, amount, source, dest, kind):
+async def move(uid, amount, source, dest, kind, idempotency_key=None, guild_id=None):
     if amount <= 0 or source not in ("bank", "wallet") or dest not in ("bank", "wallet"):
         raise ValueError("Valor ou conta inválida.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay = await idempotency_lookup(db,idempotency_key,"account_move",{"user_id":uid,"amount":amount,"source":source,"destination":dest,"kind":kind})
+        if replay is not None:
+            await db.rollback()
+            return None
         await assert_operation_allowed(db, "banking")
         await ensure(db, uid)
         cur = await db.execute(f"SELECT {source} FROM accounts WHERE user_id=?", (uid,))
@@ -280,12 +284,13 @@ async def move(uid, amount, source, dest, kind):
         )
         event_id = f"move:{uuid.uuid4().hex}"
         await db.executemany(
-            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
+            "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description,guild_id) VALUES(?,?,?,?,?,?)",
             [
-                (event_id, f"customer.{source}.{uid}", amount, "debit", f"Movimentação: {kind}"),
-                (event_id, f"customer.{dest}.{uid}", amount, "credit", f"Movimentação: {kind}"),
+                (event_id, f"customer.{source}.{uid}", amount, "debit", f"Movimentação: {kind}", guild_id),
+                (event_id, f"customer.{dest}.{uid}", amount, "credit", f"Movimentação: {kind}", guild_id),
             ]
         )
+        await idempotency_store(db,idempotency_key,"account_move",{"user_id":uid,"amount":amount,"source":source,"destination":dest,"kind":kind},{"ok":True})
         await db.commit()
 
 
