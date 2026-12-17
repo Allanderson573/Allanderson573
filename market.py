@@ -2,7 +2,7 @@
 import uuid
 import aiosqlite
 
-from database import DB, ensure, assert_operation_allowed
+from database import DB, ensure, assert_operation_allowed, idempotency_lookup, idempotency_store
 from shop import init_shop
 from taxes import init_taxes, get_tax_rate
 
@@ -26,13 +26,17 @@ async def init_market():
         """)
         await db.commit()
 
-async def create_listing(seller_id, item_code, quantity, unit_price):
+async def create_listing(seller_id, item_code, quantity, unit_price, idempotency_key=None):
     if not isinstance(quantity,int) or not 1 <= quantity <= 20 or not isinstance(unit_price,int) or unit_price <= 0:
         raise ValueError("Quantidade ou preço inválido.")
     await init_market()
     await init_taxes()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"market_listing_create",{"seller_id":seller_id,"item_code":item_code,"quantity":quantity,"unit_price":unit_price})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"market")
         cur=await db.execute("SELECT name FROM shop_items WHERE code=? AND active=1",(item_code,))
         item=await cur.fetchone()
@@ -53,8 +57,10 @@ async def create_listing(seller_id, item_code, quantity, unit_price):
             (seller_id,item_code,quantity,unit_price)
         )
         listing_id=cur.lastrowid
+        result={"id":listing_id,"name":item[0],"quantity":quantity,"unit_price":unit_price}
+        await idempotency_store(db,idempotency_key,"market_listing_create",{"seller_id":seller_id,"item_code":item_code,"quantity":quantity,"unit_price":unit_price},result)
         await db.commit()
-    return {"id":listing_id,"name":item[0],"quantity":quantity,"unit_price":unit_price}
+    return result
 
 async def list_listings(limit=15):
     await init_market()
@@ -66,11 +72,15 @@ async def list_listings(limit=15):
         )
         return await cur.fetchall()
 
-async def buy_listing(buyer_id, listing_id, guild_id=None):
+async def buy_listing(buyer_id, listing_id, guild_id=None, idempotency_key=None):
     await init_market()
     await init_taxes()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        replay=await idempotency_lookup(db,idempotency_key,"market_purchase",{"buyer_id":buyer_id,"listing_id":listing_id})
+        if replay is not None:
+            await db.rollback()
+            return replay
         await assert_operation_allowed(db,"market")
         cur=await db.execute(
             "SELECT seller_id,item_code,quantity,unit_price FROM market_listings WHERE id=? AND status='active'",
@@ -118,8 +128,10 @@ async def buy_listing(buyer_id, listing_id, guild_id=None):
         await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"venda_mercado",seller_net,f"Anúncio #{listing_id}"))
         if tax:
             await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller_id,"imposto_magico",tax,f"Tributo da venda #{listing_id}"))
+        result={"seller_id":seller_id,"total":total,"seller_net":seller_net,"tax":tax,"quantity":quantity}
+        await idempotency_store(db,idempotency_key,"market_purchase",{"buyer_id":buyer_id,"listing_id":listing_id},result)
         await db.commit()
-    return {"seller_id":seller_id,"total":total,"seller_net":seller_net,"tax":tax,"quantity":quantity}
+    return result
 
 async def cancel_listing(seller_id, listing_id):
     await init_market()
