@@ -171,8 +171,12 @@ async def get_bank_controls():
     async with aiosqlite.connect(DB) as db:
         cur = await db.execute("SELECT emergency_stop,updated_by,updated_at FROM bank_control_state WHERE id=1")
         emergency = await cur.fetchone()
-        cur = await db.execute("SELECT module,enabled,reason,updated_by,updated_at FROM module_controls ORDER BY module")
-        modules = await cur.fetchall()
+        cur = await db.execute("SELECT module,enabled,reason,updated_by,updated_at FROM module_controls")
+        configured = {row[0]: row[1:] for row in await cur.fetchall()}
+        modules = [
+            (module, *configured.get(module, (1, "", None, "Padrão")))
+            for module in sorted(MODULES)
+        ]
     return emergency, modules
 
 
