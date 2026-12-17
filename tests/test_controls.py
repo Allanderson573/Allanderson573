@@ -29,6 +29,12 @@ class BankControlTests(unittest.IsolatedAsyncioTestCase):
         bank, wallet = await database.balances(501)
         self.assertEqual((bank, wallet), (100 * database.GALEAO - 100, 100))
 
+    async def test_control_panel_lists_every_department_with_safe_defaults(self):
+        emergency, modules = await database.get_bank_controls()
+        self.assertEqual(emergency[0], 0)
+        self.assertEqual({row[0] for row in modules}, database.MODULES)
+        self.assertTrue(all(row[1] == 1 for row in modules))
+
     async def test_emergency_stop_blocks_financial_operations_and_is_audited(self):
         await database.balances(502)
         await database.balances(503)
