@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import aiosqlite
 from database import DB, ensure, assert_operation_allowed
 from shop import init_shop
+from taxes import init_taxes, get_tax_rate
 
 async def init_auctions():
     await init_shop()
@@ -116,6 +117,7 @@ async def place_bid(bidder_id,auction_id,amount):
 
 async def settle_auction(auction_id):
     await init_auctions()
+    await init_taxes()
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         await assert_operation_allowed(db,"auctions")
@@ -137,17 +139,27 @@ async def settle_auction(auction_id):
             await db.commit()
             return {"status":"no_bids","seller_id":seller,"quantity":quantity}
         await ensure(db,seller)
-        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(bid,seller))
+        tax_bps=await get_tax_rate(db,"auction")
+        tax=(bid*tax_bps)//10000
+        seller_net=bid-tax
+        await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?",(seller_net,seller))
+        if tax:
+            await db.execute("UPDATE treasury SET balance=balance+? WHERE id=1",(tax,))
         await db.execute("INSERT INTO inventory(user_id,item_code,quantity) VALUES(?,?,?) ON CONFLICT(user_id,item_code) DO UPDATE SET quantity=quantity+excluded.quantity,updated_at=CURRENT_TIMESTAMP",(bidder,code,quantity))
         await db.execute("UPDATE auctions SET status='sold',closed_at=CURRENT_TIMESTAMP WHERE id=?",(auction_id,))
         event=f"auctionsettle:{uuid.uuid4().hex}"
-        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",[
+        entries=[
             (event,f"auction.escrow.{auction_id}",bid,"debit",f"Liquidação do leilão #{auction_id}"),
-            (event,f"customer.wallet.{seller}",bid,"credit",f"Pagamento recebido no leilão #{auction_id}"),
-        ])
-        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller,"auction_sale",bid,f"Leilão #{auction_id}"))
+            (event,f"customer.wallet.{seller}",seller_net,"credit",f"Pagamento recebido no leilão #{auction_id}"),
+        ]
+        if tax:
+            entries.append((event,"treasury.reserve",tax,"credit",f"Imposto mágico do leilão #{auction_id}"))
+        await db.executemany("INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",entries)
+        await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller,"auction_sale",seller_net,f"Leilão #{auction_id}"))
+        if tax:
+            await db.execute("INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",(seller,"imposto_magico",tax,f"Tributo do leilão #{auction_id}"))
         await db.commit()
-    return {"status":"sold","seller_id":seller,"buyer_id":bidder,"amount":bid,"quantity":quantity}
+    return {"status":"sold","seller_id":seller,"buyer_id":bidder,"amount":seller_net,"gross_amount":bid,"tax":tax,"quantity":quantity}
 
 async def settle_expired_auctions():
     await init_auctions()
