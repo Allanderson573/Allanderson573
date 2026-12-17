@@ -27,6 +27,13 @@ from insurance import init_insurance
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 GUILD_ID = os.getenv("GUILD_ID")
+ENABLE_BOT = os.getenv("ENABLE_BOT", "false")
+
+
+def startup_enabled(value=None):
+    """Fail-closed startup switch; connecting and syncing commands require explicit opt-in."""
+    configured = ENABLE_BOT if value is None else value
+    return str(configured).strip().lower() in {"1", "true", "yes", "on"}
 
 
 class GringotesBot(commands.Bot):
@@ -158,6 +165,8 @@ async def on_ready():
 
 
 if __name__ == "__main__":
+    if not startup_enabled():
+        raise SystemExit("Inicialização bloqueada. Defina ENABLE_BOT=true somente após autorização expressa do Diretor-Geral.")
     if not TOKEN or TOKEN == "COLOQUE_SEU_TOKEN_AQUI":
         raise SystemExit("Configure DISCORD_TOKEN no arquivo .env.")
     bot.run(TOKEN)
