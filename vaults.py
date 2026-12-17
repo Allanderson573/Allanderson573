@@ -30,10 +30,6 @@ async def open_vault(uid,name,vault_type):
     if vault_type not in VAULT_TYPES: raise ValueError("Tipo de cofre inválido.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        replay = await idempotency_lookup(db,idempotency_key,"vault_deposit",{"user_id":uid,"vault_id":vault_id,"amount":amount})
-        if replay is not None:
-            await db.rollback()
-            return int(replay["amount"])
         await assert_operation_allowed(db,"vaults"); await ensure(db,uid)
         cur=await db.execute("SELECT COUNT(*) FROM personal_vaults WHERE user_id=?",(uid,))
         if (await cur.fetchone())[0]>=MAX_VAULTS:
