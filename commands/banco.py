@@ -10,7 +10,7 @@ from presentation import embed_color
 from config import env_int
 from database import (
     balances, move, transfer, loan, pay_loan, history, adjust,
-    pending_loans, decide_loan, parse_amount, fmt, GALEAO,
+    pending_loans, decide_loan, parse_amount, fmt, GALEAO, audit_history, economy_report,
 )
 
 FEE = env_int("TRANSFER_FEE_PERCENT", 5, 0, 100)
@@ -210,6 +210,51 @@ class Banco(commands.Cog):
             )
         except ValueError as exc:
             await interaction.response.send_message(str(exc), ephemeral=True)
+
+
+    @app_commands.command(name="auditlog", description="Proprietário: consulte os últimos ajustes financeiros.")
+    async def auditlog(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Apenas o proprietário global pode consultar a auditoria.", ephemeral=True)
+            return
+        rows = await audit_history(20)
+        if not rows:
+            await interaction.response.send_message("📚 O livro de auditoria ainda não possui ajustes.", ephemeral=True)
+            return
+        embed = discord.Embed(
+            title="🔏 Livro de Auditoria de Gringotes",
+            description="Últimos ajustes administrativos de saldo, com responsável e justificativa.",
+            color=embed_color("AUDIT_PANEL_COLOR", discord.Color.dark_gold()),
+        )
+        for admin_id, target_id, account, delta, reason, created in rows:
+            direction = "Crédito" if delta > 0 else "Débito"
+            embed.add_field(
+                name=f"{direction} • {created}",
+                value=f"Responsável: <@{admin_id}>\nTitular: <@{target_id}>\nConta: {account}\n"
+                      f"Variação: **{fmt(delta)}**\nMotivo: {reason[:180]}",
+                inline=False,
+            )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="economyreport", description="Proprietário: consulte o relatório da economia global.")
+    async def economyreport(self, interaction: discord.Interaction):
+        if not bank_admin(interaction):
+            await interaction.response.send_message("Apenas o proprietário global pode consultar este relatório.", ephemeral=True)
+            return
+        report = await economy_report()
+        embed = discord.Embed(
+            title="📊 Relatório da Economia Global",
+            description="Consolidação dos cofres, carteiras, dívidas e taxas registradas.",
+            color=embed_color("ECONOMY_PANEL_COLOR", discord.Color.dark_gold()),
+        )
+        embed.add_field(name="Contas cadastradas", value=str(report["accounts"]), inline=True)
+        embed.add_field(name="Empréstimos ativos", value=str(report["active_loans"]), inline=True)
+        embed.add_field(name="Moeda nos bancos", value=fmt(report["bank_total"]), inline=False)
+        embed.add_field(name="Moeda nas carteiras", value=fmt(report["wallet_total"]), inline=False)
+        embed.add_field(name="Oferta monetária", value=f"**{fmt(report['money_supply'])}**", inline=False)
+        embed.add_field(name="Dívida em aberto", value=fmt(report["outstanding_debt"]), inline=True)
+        embed.add_field(name="Taxas de transferência acumuladas", value=fmt(report["transfer_fees"]), inline=True)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
 async def setup(bot: commands.Bot):
