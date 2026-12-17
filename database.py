@@ -95,7 +95,7 @@ async def ensure(db, uid):
         await db.executemany(
             "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
             [
-                (f"initial:{uid}", "customer.bank", 100*GALEAO, "credit", "Saldo inicial de 100 Galeões"),
+                (f"initial:{uid}", f"customer.bank.{uid}", 100*GALEAO, "credit", "Saldo inicial de 100 Galeões"),
                 (f"initial:{uid}", "monetary_issuance", 100*GALEAO, "debit", "Emissão inicial autorizada"),
             ]
         )
@@ -129,8 +129,8 @@ async def move(uid, amount, source, dest, kind):
         await db.executemany(
             "INSERT INTO ledger_entries(event_id,account_code,amount,direction,description) VALUES(?,?,?,?,?)",
             [
-                (event_id, f"customer.{source}", amount, "debit", f"Movimentação: {kind}"),
-                (event_id, f"customer.{dest}", amount, "credit", f"Movimentação: {kind}"),
+                (event_id, f"customer.{source}.{uid}", amount, "debit", f"Movimentação: {kind}"),
+                (event_id, f"customer.{dest}.{uid}", amount, "credit", f"Movimentação: {kind}"),
             ]
         )
         await db.commit()
@@ -139,6 +139,8 @@ async def move(uid, amount, source, dest, kind):
 async def transfer(sender, recipient, amount, fee_pct):
     if sender == recipient or amount <= 0:
         raise ValueError("Destinatário ou valor inválido.")
+    if not isinstance(fee_pct, int) or not 0 <= fee_pct <= 100:
+        raise ValueError("A tarifa deve estar entre 0% e 100%.")
     fee = (amount * fee_pct + 99) // 100
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
