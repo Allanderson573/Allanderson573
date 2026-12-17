@@ -358,7 +358,8 @@ class Banco(commands.Cog):
         app_commands.Choice(name="Jobs", value="jobs"),
         app_commands.Choice(name="Vaults", value="vaults"),
         app_commands.Choice(name="Treasury", value="treasury"),
-        app_commands.Choice(name="Administration", value="administration"),\n        app_commands.Choice(name="Shop", value="shop"),
+        app_commands.Choice(name="Administration", value="administration"),
+        app_commands.Choice(name="Shop", value="shop"),
     ])
     async def module_control_command(
         self, interaction: discord.Interaction, module: app_commands.Choice[str],
