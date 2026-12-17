@@ -12,12 +12,15 @@ class MarketTests(unittest.IsolatedAsyncioTestCase):
         self.path=Path(self.tmp.name)/"market.db"
         self.patches=[patch.object(database,"DB",self.path),patch.object(shop,"DB",self.path),patch.object(market,"DB",self.path),patch.object(taxes,"DB",self.path)]
         for p in self.patches:p.start()
+        self.env_patch=patch.dict("os.environ",{"DIRECTOR_USER_ID":"900"})
+        self.env_patch.start()
         await database.init_db()
         await shop.init_shop()
         await market.init_market()
 
     async def asyncTearDown(self):
         for p in reversed(self.patches):p.stop()
+        self.env_patch.stop()
         self.tmp.cleanup()
 
     async def seed(self):
