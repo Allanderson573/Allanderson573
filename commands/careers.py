@@ -10,6 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import DB, ensure as ensure_account, fmt
+from presentation import embed_color
 
 DEPARTMENTS = {
     "banking": {
@@ -225,7 +226,7 @@ class Careers(commands.Cog):
         embed = discord.Embed(
             title="🏛️ Quadro de Carreiras de Gringotes",
             description="Três departamentos, três trajetórias independentes. Você pode evoluir nos três.",
-            color=discord.Color.gold(),
+            color=embed_color("CAREERS_PANEL_COLOR", discord.Color.gold()),
         )
         for key, info in DEPARTMENTS.items():
             embed.add_field(
@@ -255,7 +256,7 @@ class Careers(commands.Cog):
         embed = discord.Embed(
             title=f"{info['emoji']} {info['name']}",
             description=f"**{info['titles'][level - 1]}**\nSituação: **{status.upper()}**",
-            color=discord.Color.gold(),
+            color=embed_color("CAREER_PANEL_COLOR", discord.Color.gold()),
         )
         embed.add_field(name="Experiência", value=f"{xp:,} XP", inline=True)
         embed.add_field(name="Expedientes", value=str(completed), inline=True)
@@ -277,7 +278,7 @@ class Careers(commands.Cog):
             embed = discord.Embed(
                 title="📜 Expediente concluído",
                 description=f"{info['emoji']} **{info['name']}**\n{task}.",
-                color=discord.Color.green(),
+                color=embed_color("WORK_PANEL_COLOR", discord.Color.green()),
             )
             embed.add_field(name="Cargo", value=info["titles"][level - 1], inline=True)
             embed.add_field(name="Pagamento", value=fmt(salary), inline=True)
@@ -321,7 +322,7 @@ class Careers(commands.Cog):
         if not rows:
             await interaction.response.send_message("Ainda não há registros nesta carreira.", ephemeral=True)
             return
-        embed = discord.Embed(title="📚 Histórico profissional", color=discord.Color.blurple())
+        embed = discord.Embed(title="📚 Histórico profissional", color=embed_color("WORK_HISTORY_PANEL_COLOR", discord.Color.blurple()))
         for event, details, created in rows:
             embed.add_field(name=f"{event} · {created}", value=details, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
