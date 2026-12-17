@@ -17,7 +17,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Saldo inicial: 100 Galeões no banco.
 - Transferência: taxa de 5%.
 - Empréstimo: juros de 10%, cobrados uma única vez.
-- Empréstimos: política desejada de aprovação híbrida, automática para valores comuns e manual para valores altos.
+- Empréstimos: aprovação híbrida implementada; padrão automático até 500 Galeões e aprovação manual acima desse limite, configurável por `AUTO_LOAN_LIMIT_GALLEONS`.
 - Multa por atraso: prevista nas regras do produto, mas a taxa, o calendário e a política de cobrança precisam ser formalizados antes de automatizar.
 - Valores de salários e recompensas são configuráveis/propostas; os padrões atuais de recompensas são 7 Galeões diários, 30 semanais e 80 mensais.
 
@@ -30,12 +30,15 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Cooldown de quatro horas por departamento para limitar repetição.
 - Promoções exigem XP e número acumulado de expedientes; desempenho mínimo é verificado.
 - Comandos de carreira: `/careers`, `/career`, `/work`, `/promotion`, `/workhistory`, `/staffdiscipline`.
-- Ações de suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`.
-- Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`.
+- Ações de advertência, suspensão, reintegração e demissão por departamento, protegidas por `BOT_OWNER_ID`; advertências reduzem desempenho e expedientes válidos recuperam um ponto por vez.
+- Comandos financeiros em inglês: `/balance`, `/deposit`, `/withdraw`, `/transfer`, `/loan`, `/repayloan`, `/statement`, `/adjustbalance`, `/loanrequests`, `/approveloan`, `/rejectloan`, `/auditlog` e `/economyreport`.
 - `/adjustbalance` restrito ao ID global do proprietário configurado; permissões de administrador de servidor não concedem acesso financeiro.
 - Recompensas diária, semanal e mensal implementadas na extensão `commands/rewards.py`.
 - Comandos `/rewards`, `/dailyreward`, `/weeklyreward` e `/monthlyreward`.
 - Recompensas creditadas na mesma conta bancária e no mesmo extrato da economia.
+- Aprovação híbrida de empréstimos com fila pendente, decisão exclusiva do proprietário e registro no extrato.
+- Relatório de oferta monetária, dívida ativa e taxas; consulta do livro de auditoria.
+- Validação de valores e variáveis de ambiente com limites; cores de painéis configuráveis por comando.
 - Períodos UTC: dia UTC, semana ISO e mês UTC.
 - Resgate único por usuário/tipo/período garantido por restrição UNIQUE e transação `BEGIN IMMEDIATE`.
 - Sequência diária consecutiva com bônus incremental limitado por configuração.
@@ -46,6 +49,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 ### Ainda não validado
 - Testes automatizados e teste de inicialização com as versões reais das dependências.
 - Testes concorrentes comprovando que somente uma chamada de recompensa é creditada.
+- Testes de transferência concorrente, empréstimos híbridos, auditoria, relatório econômico e carreiras independentes.
 - Migração de uma base SQLite já usada em produção.
 - Sincronização de comandos em ambiente de teste e verificação de permissões no Discord.
 - Testes concorrentes de transferências, empréstimos e cooldowns de carreira.
@@ -164,12 +168,14 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Decisões ainda necessárias antes de automatizar regras irreversíveis
 
-1. Limite monetário que separa aprovação automática e manual de empréstimos.
+1. Limite monetário que separa aprovação automática e manual de empréstimos (padrão provisório: 500 Galeões, configurável).
 2. Valor e período da multa por atraso.
 3. Política de faltas, tolerância e justificativa nas carreiras.
 4. Se promoções são automáticas ou aprovadas por responsável em cada departamento.
 5. Valores finais de recompensas diárias, semanais e mensais.
 6. Política de fuso para calendário de recompensas: semana ISO em UTC é o padrão adotado nesta implementação.
+
+Advertências manuais e recuperação de desempenho estão implementadas. A disciplina automática por faltas permanece pendente: não será ativada até haver regra explícita de tolerância, justificativa e prazo, para evitar punições injustas por inatividade.
 
 ## Segurança da branch
 
