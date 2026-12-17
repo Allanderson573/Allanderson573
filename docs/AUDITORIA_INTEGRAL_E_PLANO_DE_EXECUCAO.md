@@ -21,7 +21,7 @@ Transformar Gringotes em uma única instituição bancária fictícia, global e 
 ## Estado inicial verificado nesta revisão
 
 Branch examinada: `desenvolvimento-gringotes`  
-Commit-base examinado: `bf70943ebb34925f77b47d2abbee602577999a6e`
+Commit-base examinado: `506c4a4c25fe628c067b2cbc06dc67ed0323bbfc` (auditoria revisada novamente após as alterações de idempotência e origem)
 
 A árvore contém módulos para banco, poupança, crédito, economia, cofres, loja, mercado, propriedades, leilões, missões, progressão, atendimento, eventos, reputação, impostos, cartões, seguros, Tesouraria, painel administrativo, monitoramento e backups, além de testes para grande parte desses módulos.
 
@@ -41,6 +41,15 @@ O README descrevia o Diretor-Geral como proprietário do servidor. Isso está de
 - O README e as mensagens dos comandos precisam ser confrontados com o comportamento real.
 - A autorização global precisa ser verificada em cada comando administrativo e em cada função de serviço sensível, não apenas na camada visual.
 - A sincronização de comandos e a configuração de produção não devem ser executadas durante esta fase.
+
+### Atualização de implementação — 17/12/2026
+
+- Transferências agora aceitam chave de idempotência, usam o ID da interação Discord no comando e rejeitam reutilização da chave com parâmetros diferentes.
+- A atribuição de origem por guild_id foi implementada e coberta por testes nos fluxos de transferências, recompensas diárias, folha de pagamento, poupança, cofres, compras da loja, compras do mercado, lances/liquidações de leilão e operações de crédito iniciadas/decididas no servidor.
+- O esquema do ledger recebe migração compatível para a coluna guild_id; operações automáticas globais (por exemplo, rendimento mensal e liquidação acionada pelo scheduler) permanecem sem guild de origem e são identificadas como tarefas do sistema.
+- Foram adicionados testes para idempotência concorrente de transferências, conflito de chave, migração, tarifa zero e atribuição de servidor em diversos módulos.
+- A CI do commit 506c4a4c25fe628c067b2cbc06dc67ed0323bbfc foi aprovada. As alterações posteriores de propagação de guild_id ainda precisam de CI verde antes de serem consideradas validadas.
+- **Não concluído:** idempotência geral de compras, lances, saques e pagamentos; auditoria de permissões em todos os serviços; teste real multi-servidor; recuperação e execução única dos schedulers; backup externo cifrado; homologação completa.
 
 ## Matriz de auditoria completa
 
