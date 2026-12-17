@@ -42,8 +42,10 @@ async def create_listing(seller_id, item_code, quantity, unit_price):
         if not row or row[0] < quantity:
             await db.rollback()
             raise ValueError("Você não possui essa quantidade disponível.")
-        await db.execute("UPDATE inventory SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND item_code=?",(quantity,seller_id,item_code))
-        await db.execute("DELETE FROM inventory WHERE user_id=? AND item_code=? AND quantity=0",(seller_id,item_code))
+        if row[0] == quantity:
+            await db.execute("DELETE FROM inventory WHERE user_id=? AND item_code=?",(seller_id,item_code))
+        else:
+            await db.execute("UPDATE inventory SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND item_code=?",(quantity,seller_id,item_code))
         cur=await db.execute(
             "INSERT INTO market_listings(seller_id,item_code,quantity,unit_price) VALUES(?,?,?,?)",
             (seller_id,item_code,quantity,unit_price)
