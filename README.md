@@ -10,6 +10,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - Transferências com taxa padrão de 5%.
 - Empréstimos com juros de 10% cobrados uma única vez.
 - Banco e carteira armazenam valores inteiros em Nuques.
+- Recompensas são creditadas na mesma conta bancária e registradas no extrato.
 
 ## Comandos de barra
 
@@ -31,6 +32,12 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/workhistory` — consulta histórico profissional.
 - `/staffdiscipline` — suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
 
+### Recompensas
+- `/rewards` — apresenta regras e valores das recompensas.
+- `/dailyreward` — resgate diário com sequência consecutiva.
+- `/weeklyreward` — resgate semanal após o mínimo de participações diárias.
+- `/monthlyreward` — resgate mensal após o mínimo de participações diárias.
+
 ## Três carreiras oficiais
 
 1. Departamento Bancário.
@@ -38,6 +45,15 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 3. Departamento de Serviços.
 
 As carreiras são independentes: a mesma pessoa pode evoluir nas três. Os salários são pagos por expediente válido, há cooldown de quatro horas por departamento e as promoções exigem XP e quantidade mínima de expedientes.
+
+## Recompensas
+
+Os resgates usam períodos UTC para manter o mesmo calendário em todos os servidores:
+- Diária: uma vez por dia UTC; sequência consecutiva com bônus limitado.
+- Semanal: uma vez por semana ISO, após pelo menos três resgates diários na semana.
+- Mensal: uma vez por mês UTC, após pelo menos dez resgates diários no mês.
+- Cada resgate usa restrição única no banco e transação atômica, impedindo pagamentos duplicados mesmo em chamadas simultâneas.
+- Valores e requisitos podem ser configurados por variáveis de ambiente.
 
 ## Segurança administrativa
 
@@ -49,7 +65,7 @@ A economia é global. Por isso, ser administrador de um servidor Discord não co
 2. Instale as dependências: `pip install -r requirements.txt`.
 3. Copie `.env.example` para `.env`.
 4. Configure `DISCORD_TOKEN` e `BOT_OWNER_ID`; os demais valores têm padrões documentados.
-5. Execute `python bot.py` em ambiente de teste.
+5. Execute `python bot.py` somente em ambiente de teste, depois de configurar o token.
 
 Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são ignorados pelo Git.
 
@@ -57,4 +73,4 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite.
 
-**Atenção:** esta branch contém uma primeira implementação das carreiras e da restrição de ações administrativas. Ela ainda precisa de testes automatizados, validação de migração e testes em servidor de staging. Não é uma declaração de prontidão para produção. A branch principal não é alterada por este trabalho.
+**Atenção:** esta branch contém a primeira implementação das carreiras e recompensas. Ainda precisa de testes automatizados, validação de migração, teste concorrente e teste em servidor de staging. Não é uma declaração de prontidão para produção. A branch principal não é alterada por este trabalho.
