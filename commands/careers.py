@@ -7,7 +7,7 @@ import random
 import aiosqlite
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from database import DB, ensure as ensure_account, fmt
 from presentation import embed_color
@@ -49,6 +49,9 @@ REQUIREMENTS = {
     6: (3700, 115), 7: (5600, 165), 8: (8000, 230),
 }
 COOLDOWN_HOURS = env_int("CAREER_COOLDOWN_HOURS", 4, 1, 168)
+WARNING_DAYS = env_int("CAREER_WARNING_DAYS", 7, 1, 90)
+SUSPENSION_DAYS = max(WARNING_DAYS + 1, env_int("CAREER_SUSPENSION_DAYS", 14, 2, 180))
+JUSTIFICATION_MAX_DAYS = env_int("CAREER_JUSTIFICATION_MAX_DAYS", 14, 1, 30)
 OWNER_ID = env_int("BOT_OWNER_ID", 0, 0, 9_223_372_036_854_775_807)
 
 
@@ -66,10 +69,20 @@ async def init_career_db():
                 status TEXT NOT NULL DEFAULT 'active'
                     CHECK(status IN ('active','suspended','dismissed')),
                 last_work_at TEXT,
+                last_activity_at TEXT,
+                absence_stage INTEGER NOT NULL DEFAULT 0 CHECK(absence_stage BETWEEN 0 AND 2),
+                last_justification_at TEXT,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY(user_id, department)
             )
         """)
+        columns = {row[1] for row in await (await db.execute("PRAGMA table_info(careers)")).fetchall()}
+        if "last_activity_at" not in columns:
+            await db.execute("ALTER TABLE careers ADD COLUMN last_activity_at TEXT")
+        if "absence_stage" not in columns:
+            await db.execute("ALTER TABLE careers ADD COLUMN absence_stage INTEGER NOT NULL DEFAULT 0")
+        if "last_justification_at" not in columns:
+            await db.execute("ALTER TABLE careers ADD COLUMN last_justification_at TEXT")
         await db.execute("""
             CREATE TABLE IF NOT EXISTS career_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,9 +150,10 @@ async def do_work(user_id: int, department: str):
             (user_id, "career_salary", salary, f"{department}: {task}"),
         )
         await db.execute(
-            "UPDATE careers SET xp=xp+?,completed=completed+1,performance=MIN(100,performance+1),last_work_at=?,"
-            "updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
-            (xp_gain, stamp, user_id, department),
+            "UPDATE careers SET xp=xp+?,completed=completed+1,performance=MIN(100,performance+1),"
+            "last_work_at=?,last_activity_at=?,absence_stage=0,updated_at=CURRENT_TIMESTAMP "
+            "WHERE user_id=? AND department=?",
+            (xp_gain, stamp, stamp, user_id, department),
         )
         await db.execute(
             "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
@@ -206,6 +220,13 @@ async def change_status(actor_id: int, target_id: int, department: str, action: 
                 'UPDATE careers SET performance=MAX(0,performance-10),updated_at=CURRENT_TIMESTAMP '
                 'WHERE user_id=? AND department=?', (target_id, department)
             )
+        elif action == "reinstate":
+            stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            await db.execute(
+                "UPDATE careers SET status='active',last_activity_at=?,absence_stage=0,"
+                "updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
+                (stamp, target_id, department),
+            )
         else:
             await db.execute(
                 'UPDATE careers SET status=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?',
@@ -218,9 +239,103 @@ async def change_status(actor_id: int, target_id: int, department: str, action: 
         await db.commit()
 
 
+async def justify_absence(user_id: int, department: str, days: int, reason: str):
+    if department not in DEPARTMENTS:
+        raise ValueError("Departamento inválido.")
+    if not isinstance(days, int) or days < 1 or days > JUSTIFICATION_MAX_DAYS:
+        raise ValueError(f"A justificativa deve cobrir de 1 a {JUSTIFICATION_MAX_DAYS} dias.")
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 300:
+        raise ValueError("Informe um motivo com até 300 caracteres.")
+    now = datetime.now(timezone.utc)
+    until = now + timedelta(days=days)
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        await ensure_career(db, user_id, department)
+        cur = await db.execute(
+            "SELECT status,last_justification_at FROM careers WHERE user_id=? AND department=?",
+            (user_id, department),
+        )
+        status, last_justified = await cur.fetchone()
+        if status != "active":
+            await db.rollback()
+            raise ValueError("A justificativa só pode ser registrada em um vínculo ativo.")
+        if last_justified and now - datetime.fromisoformat(last_justified) < timedelta(days=30):
+            await db.rollback()
+            raise ValueError("Você já utilizou uma justificativa nos últimos 30 dias.")
+        stamp = now.isoformat(timespec="seconds")
+        until_stamp = until.isoformat(timespec="seconds")
+        await db.execute(
+            "UPDATE careers SET last_activity_at=?,last_justification_at=?,updated_at=CURRENT_TIMESTAMP "
+            "WHERE user_id=? AND department=?",
+            (until_stamp, stamp, user_id, department),
+        )
+        await db.execute(
+            "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
+            (user_id, department, "justification", f"Ausência justificada por {days} dia(s), até {until_stamp}. Motivo: {reason.strip()}"),
+        )
+        await db.commit()
+    return until
+
+
+async def apply_absence_discipline(now: datetime | None = None):
+    now = now or datetime.now(timezone.utc)
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            "SELECT user_id,department,last_activity_at,absence_stage FROM careers "
+            "WHERE status='active' AND last_activity_at IS NOT NULL"
+        )
+        rows = await cur.fetchall()
+        for user_id, department, last_activity, stage in rows:
+            inactive_days = (now - datetime.fromisoformat(last_activity)).total_seconds() / 86400
+            if inactive_days >= SUSPENSION_DAYS and stage < 2:
+                if stage < 1:
+                    await db.execute(
+                        "UPDATE careers SET performance=MAX(0,performance-10) WHERE user_id=? AND department=?",
+                        (user_id, department),
+                    )
+                    await db.execute(
+                        "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
+                        (user_id, department, "absence_warning", f"Advertência automática após {WARNING_DAYS} dias sem expediente."),
+                    )
+                await db.execute(
+                    "UPDATE careers SET status='suspended',absence_stage=2,updated_at=CURRENT_TIMESTAMP "
+                    "WHERE user_id=? AND department=?",
+                    (user_id, department),
+                )
+                await db.execute(
+                    "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
+                    (user_id, department, "absence_suspension", f"Suspensão automática após {SUSPENSION_DAYS} dias sem expediente e sem justificativa válida."),
+                )
+            elif inactive_days >= WARNING_DAYS and stage < 1:
+                await db.execute(
+                    "UPDATE careers SET performance=MAX(0,performance-10),absence_stage=1,updated_at=CURRENT_TIMESTAMP "
+                    "WHERE user_id=? AND department=?",
+                    (user_id, department),
+                )
+                await db.execute(
+                    "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
+                    (user_id, department, "absence_warning", f"Advertência automática após {WARNING_DAYS} dias sem expediente."),
+                )
+        await db.commit()
+
+
+
 class Careers(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.absence_monitor.start()
+
+    def cog_unload(self):
+        self.absence_monitor.cancel()
+
+    @tasks.loop(hours=24)
+    async def absence_monitor(self):
+        await apply_absence_discipline()
+
+    @absence_monitor.before_loop
+    async def before_absence_monitor(self):
+        await self.bot.wait_until_ready()
 
     @app_commands.command(name="careers", description="Consulte os três departamentos e suas hierarquias.")
     async def careers(self, interaction: discord.Interaction):
@@ -340,6 +455,26 @@ class Careers(commands.Cog):
         app_commands.Choice(name="Demitir", value="dismiss"),
         app_commands.Choice(name="Advertir", value="warn"),
     ])
+    @app_commands.command(name="justifyabsence", description="Registre uma justificativa temporária de ausência.")
+    @app_commands.choices(department=[
+        app_commands.Choice(name="Departamento Bancário", value="banking"),
+        app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
+        app_commands.Choice(name="Departamento de Serviços", value="services"),
+    ])
+    async def justifyabsence(
+        self, interaction: discord.Interaction, department: app_commands.Choice[str],
+        days: app_commands.Range[int, 1, JUSTIFICATION_MAX_DAYS], reason: str,
+    ):
+        try:
+            until = await justify_absence(interaction.user.id, department.value, days, reason)
+            await interaction.response.send_message(
+                f"📜 Justificativa registrada no histórico de {DEPARTMENTS[department.value]['name']}. "
+                f"A proteção contra sanções por ausência ficará válida até {until:%d/%m/%Y}.",
+                ephemeral=True,
+            )
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+
     async def staffdiscipline(
         self, interaction: discord.Interaction, member: discord.User,
         department: app_commands.Choice[str], action: app_commands.Choice[str], reason: str,
