@@ -5,7 +5,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from database import DB, fmt
+from database import DB, balances, fmt
 from presentation import embed_color
 
 
@@ -17,11 +17,8 @@ class Portfolio(commands.Cog):
 
     @app_commands.command(name="profile", description="Consulte seu perfil financeiro e profissional em Gringotes.")
     async def profile(self, interaction: discord.Interaction):
+        bank, wallet = await balances(interaction.user.id)
         async with aiosqlite.connect(DB) as db:
-            cur = await db.execute(
-                "SELECT bank,wallet FROM accounts WHERE user_id=?", (interaction.user.id,)
-            )
-            account = await cur.fetchone()
             cur = await db.execute(
                 "SELECT COUNT(*),COALESCE(SUM(xp),0),COALESCE(SUM(completed),0) "
                 "FROM careers WHERE user_id=?", (interaction.user.id,)
@@ -32,7 +29,6 @@ class Portfolio(commands.Cog):
                 "WHERE user_id=? AND status='active'", (interaction.user.id,)
             )
             debt = (await cur.fetchone())[0]
-        bank, wallet = account or (0, 0)
         net_worth = bank + wallet - debt
         embed = discord.Embed(
             title="🪪 Registro do Titular • Gringotes",
@@ -51,18 +47,13 @@ class Portfolio(commands.Cog):
 
     @app_commands.command(name="networth", description="Calcule seu patrimônio líquido, descontando dívidas ativas.")
     async def networth(self, interaction: discord.Interaction):
+        bank, wallet = await balances(interaction.user.id)
         async with aiosqlite.connect(DB) as db:
-            cur = await db.execute(
-                "SELECT COALESCE(bank,0),COALESCE(wallet,0) FROM accounts WHERE user_id=?",
-                (interaction.user.id,),
-            )
-            account = await cur.fetchone()
             cur = await db.execute(
                 "SELECT COALESCE(SUM(due),0) FROM loans WHERE user_id=? AND status='active'",
                 (interaction.user.id,),
             )
             debt = (await cur.fetchone())[0]
-        bank, wallet = account or (0, 0)
         gross = bank + wallet
         embed = discord.Embed(
             title="⚖️ Câmara de Patrimônio",
