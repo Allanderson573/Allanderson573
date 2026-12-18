@@ -41,7 +41,9 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Aprovação híbrida de empréstimos com fila pendente, decisão exclusiva do proprietário e registro no extrato.
 - Relatório de oferta monetária, dívida ativa e taxas; consulta do livro de auditoria.
 - Backups SQLite automáticos a cada 24 horas, verificação de integridade, retenção de 14 dias, download restrito ao proprietário e utilitário de restauração offline.
-- Validação de valores e variáveis de ambiente com limites; cores de painéis configuráveis por comando.
+- Caminho do banco configurável para manter staging isolado da base de produção.
+- CodeQL e Dependabot configurados para análise estática e atualização de dependências.
+- Validação de valores e variáveis de ambiente com limites; limites máximos de saldo aplicados a todos os créditos; cores de painéis configuráveis por comando.
 - Chaves de idempotência derivadas do ID de interação do Discord em depósitos, saques, transferências, empréstimos, pagamentos e ajustes.
 - Períodos UTC: dia UTC, semana ISO e mês UTC.
 - Resgate único por usuário/tipo/período garantido por restrição UNIQUE e transação `BEGIN IMMEDIATE`.
@@ -52,7 +54,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
-- 26 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
+- 34 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
 - Migração aditiva das tabelas antigas de empréstimos e transações testada.
 - Backup SQLite com verificação de integridade e política de retenção testados.
 
@@ -169,7 +171,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Aceite: cada função administrativa só vê e executa o que lhe foi concedido.
 
 ### Fase F — Testes e lançamento
-- Testes unitários, integração, concorrência, migração e restauração.
+- Testes unitários, integração, concorrência, migração e restauração. A CI inclui análise CodeQL e Dependabot para dependências.
 - Roteiro operacional completo em `docs/STAGING.md`; execução real em servidor de staging ainda pendente.
 - Aprovação final do proprietário antes de qualquer deploy.
 
