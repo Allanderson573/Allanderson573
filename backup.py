@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sqlite3
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,7 +18,7 @@ def _create_backup() -> Path:
     if not DB.exists():
         raise FileNotFoundError("O banco de dados ainda não foi inicializado.")
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     destination = BACKUP_DIR / f"gringotes-{stamp}.sqlite3"
     source_db = sqlite3.connect(DB, timeout=10)
     target_db = sqlite3.connect(destination)
@@ -48,3 +49,52 @@ def _create_backup() -> Path:
 
 async def create_backup() -> Path:
     return await asyncio.to_thread(_create_backup)
+
+
+def _verify_database(path: Path) -> None:
+    connection = sqlite3.connect(path, timeout=10)
+    try:
+        result = connection.execute("PRAGMA integrity_check").fetchone()
+        if not result or result[0] != "ok":
+            raise sqlite3.DatabaseError("A verificação de integridade do banco falhou.")
+        quick = connection.execute("PRAGMA foreign_key_check").fetchall()
+        if quick:
+            raise sqlite3.DatabaseError("O banco contém referências inconsistentes.")
+    finally:
+        connection.close()
+
+
+def _restore_backup(source: Path, target: Path) -> Path:
+    source = source.expanduser().resolve()
+    target = target.expanduser().resolve()
+    if not source.is_file():
+        raise FileNotFoundError("Arquivo de backup não encontrado.")
+    if source == target:
+        raise ValueError("O backup e o banco de destino precisam ser arquivos diferentes.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _verify_database(source)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{target.name}.restore-", suffix=".sqlite3", dir=target.parent
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        source_db = sqlite3.connect(source, timeout=10)
+        target_db = sqlite3.connect(temporary, timeout=10)
+        try:
+            source_db.backup(target_db)
+            target_db.commit()
+        finally:
+            target_db.close()
+            source_db.close()
+        _verify_database(temporary)
+        os.replace(temporary, target)
+        return target
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+async def restore_backup(source: Path, target: Path = DB) -> Path:
+    """Restore a verified backup atomically. The bot must be stopped first."""
+    return await asyncio.to_thread(_restore_backup, Path(source), Path(target))
