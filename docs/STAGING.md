@@ -12,6 +12,8 @@ Este procedimento usa um aplicativo Discord e um banco SQLite separados. Não us
 ```dotenv
 DISCORD_TOKEN=TOKEN_DO_BOT_DE_TESTE
 GUILD_ID=ID_DO_SERVIDOR_DE_TESTE
+COMMAND_SYNC_MODE=guild
+ALLOW_GLOBAL_COMMAND_SYNC=false
 BOT_OWNER_ID=SEU_ID_DE_USUARIO
 DATABASE_PATH=staging/gringotes-staging.sqlite3
 BACKUP_DIR=staging/backups
@@ -34,7 +36,9 @@ python -m unittest discover -s tests -v
 python bot.py
 ```
 
-Com `GUILD_ID` definido, os comandos são sincronizados apenas no servidor de teste. Não remova essa variável para o teste inicial.
+Com `COMMAND_SYNC_MODE=guild` e `GUILD_ID` definidos, os comandos são sincronizados apenas no servidor de teste. O modo `guild` é o padrão e falha fechado se o ID estiver ausente ou inválido. Não remova essa variável para o teste inicial.
+
+A publicação global exige duas escolhas explícitas: `COMMAND_SYNC_MODE=global` e `ALLOW_GLOBAL_COMMAND_SYNC=true`. Não use essas opções no staging; elas só devem ser ativadas quando o proprietário aprovar a publicação global. O processo também recusa iniciar sem `DISCORD_TOKEN` e `BOT_OWNER_ID` válidos.
 
 ## 3. Roteiro funcional
 
