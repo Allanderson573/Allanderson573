@@ -71,6 +71,8 @@ async def init_db():
             await db.execute("ALTER TABLE loans ADD COLUMN requested_at TEXT")
             await db.execute("UPDATE loans SET requested_at=CURRENT_TIMESTAMP WHERE requested_at IS NULL")
         await db.commit()
+    if os.name == "posix":
+        os.chmod(DB, 0o600)
 
 
 async def ensure(db, uid):
