@@ -11,41 +11,53 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - Empréstimos com juros de 10% cobrados uma única vez; limite padrão de aprovação automática de 500 Galeões, configurável.
 - Banco e carteira armazenam valores inteiros em Nuques.
 - Recompensas são creditadas na mesma conta bancária e registradas no extrato.
+- A economia e os rankings são globais: o titular mantém a mesma conta em todos os servidores.
 
-## Comandos de barra
+## Comandos de barra implementados
 
-### Economia
+**32 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+
+### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
 - `/deposit` — deposita da carteira no banco.
 - `/withdraw` — saca do banco para a carteira.
 - `/transfer` — transfere para outro usuário.
-- `/loan` — solicita empréstimo; valores até 500 Galeões são aprovados automaticamente e valores superiores aguardam análise.
+- `/loan` — solicita empréstimo; valores até o limite configurado são aprovados automaticamente.
 - `/loanrequests` — lista solicitações pendentes (proprietário global).
 - `/approveloan` — aprova uma solicitação (proprietário global).
 - `/rejectloan` — recusa uma solicitação (proprietário global).
 - `/repayloan` — paga empréstimo.
 - `/loanstatus` — consulta dívida ou solicitação atual.
 - `/statement` — consulta as últimas movimentações.
-- `/adjustbalance` — ajuste administrativo, restrito ao proprietário global configurado.
-- `/auditlog` — consulta os últimos ajustes financeiros (proprietário global).
-- `/economyreport` — relatório consolidado da economia global (proprietário global).
-- `/backupdatabase` — gera e disponibiliza um backup verificado (proprietário global).
+- `/adjustbalance` — ajuste administrativo, restrito ao proprietário global.
+- `/auditlog` — consulta os últimos ajustes financeiros.
+- `/economyreport` — relatório consolidado da economia global.
 
-### Carreiras
+### Carreiras — 8
 - `/careers` — apresenta os três departamentos.
 - `/career` — mostra cargo, XP, expedientes e situação em um departamento.
 - `/work` — realiza expediente em um departamento.
 - `/promotion` — verifica requisitos e solicita promoção.
 - `/workhistory` — consulta histórico profissional.
-- `/staffdiscipline` — adverte, suspende, reintegra ou demite em um departamento; somente o proprietário configurado.
-- `/justifyabsence` — registra uma justificativa temporária de ausência, limitada a uma por 30 dias.
-- `/staffrecords` — consulta o histórico profissional de um titular (proprietário global).
+- `/staffdiscipline` — adverte, suspende, reintegra ou demite por departamento; proprietário global.
+- `/justifyabsence` — registra justificativa temporária de ausência.
+- `/staffrecords` — consulta o histórico profissional de um titular; proprietário global.
 
-### Recompensas
+### Recompensas — 4
 - `/rewards` — apresenta regras e valores das recompensas.
 - `/dailyreward` — resgate diário com sequência consecutiva.
 - `/weeklyreward` — resgate semanal após o mínimo de participações diárias.
 - `/monthlyreward` — resgate mensal após o mínimo de participações diárias.
+
+### Perfil, patrimônio e rankings — 5
+- `/profile` — painel privado com contas, dívidas, patrimônio e resumo profissional.
+- `/networth` — calcula patrimônio líquido (banco + carteira − dívidas ativas).
+- `/richest` — ranking global dos dez maiores patrimônios líquidos.
+- `/workrank` — ranking global de experiência e expedientes nas três carreiras.
+- `/myloans` — histórico dos empréstimos e solicitações do titular.
+
+### Manutenção — 1
+- `/backupdatabase` — gera e disponibiliza backup verificado; proprietário global.
 
 ## Três carreiras oficiais
 
@@ -53,7 +65,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 2. Departamento de Manutenção.
 3. Departamento de Serviços.
 
-As carreiras são independentes: a mesma pessoa pode evoluir nas três. Os salários são pagos por expediente válido, há cooldown configurável por departamento e as promoções exigem XP, quantidade mínima de expedientes e desempenho. Sem expediente por 7 dias, há advertência automática; após 14 dias, suspensão automática. Uma justificativa de 1 a 14 dias pode ser registrada a cada 30 dias.
+As carreiras são independentes: a mesma pessoa pode evoluir nas três. Os salários são pagos por expediente válido, há cooldown configurável por departamento e as promoções exigem XP, quantidade mínima de expedientes e desempenho. Os rankings somam a experiência das três carreiras, sem misturar os vínculos individuais. Sem expediente por 7 dias, há advertência automática; após 14 dias, suspensão automática. Uma justificativa de 1 a 14 dias pode ser registrada a cada 30 dias.
 
 ## Recompensas
 
@@ -63,6 +75,10 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 - Mensal: uma vez por mês UTC, após pelo menos dez resgates diários no mês.
 - Cada resgate usa restrição única no banco e transação atômica, impedindo pagamentos duplicados mesmo em chamadas simultâneas.
 - Valores e requisitos podem ser configurados por variáveis de ambiente.
+
+## Patrimônio e rankings
+
+O patrimônio líquido atualmente considera somente os ativos financeiros existentes (banco e carteira) menos o saldo de empréstimos ativos. Os rankings são globais e somente de consulta. Cofres remunerados, propriedades, itens, cartões, seguros, leilões e mercado ainda não fazem parte do cálculo nem devem ser tratados como funcionalidades implementadas.
 
 ## Personalização dos painéis
 
@@ -101,4 +117,4 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para fases e regras pendentes, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para limites do banco e migração de escala, [docs/SECURITY.md](docs/SECURITY.md) para segurança operacional e [docs/STAGING.md](docs/STAGING.md) para o roteiro de teste funcional e restauração.
 
-**Estado de validação:** a integração contínua executou `compileall` e 51 testes automatizados aprovados em Python 3.10, 3.11, 3.12 e 3.13, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. CodeQL passou no HEAD atual e pip-audit não encontrou vulnerabilidades conhecidas nas dependências auditadas. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
+**Estado de validação:** antes desta expansão, a CI executou 51 testes automatizados aprovados em Python 3.10, 3.11, 3.12 e 3.13, além de CodeQL e pip-audit sem vulnerabilidades conhecidas nas dependências auditadas. A nova extensão de perfil e rankings foi adicionada e sua suíte de registro foi atualizada; a CI desta revisão ainda precisa concluir. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. O bot não foi iniciado nem publicado. A branch `main` não é alterada.
