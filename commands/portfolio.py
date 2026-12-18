@@ -168,13 +168,13 @@ class Portfolio(commands.Cog):
         async with aiosqlite.connect(DB) as db:
             cur = await db.execute(
                 "SELECT user_id,level,xp,completed,performance,status FROM careers "
-                "WHERE department=? ORDER BY xp DESC,completed DESC,user_id ASC LIMIT 10",
+                "WHERE department=? AND status='active' ORDER BY xp DESC,completed DESC,user_id ASC LIMIT 10",
                 (department.value,),
             )
             rows = await cur.fetchall()
         embed = discord.Embed(
             title=f"🏅 Quadro de Mérito • {DEPARTMENTS[department.value]}",
-            description="Classificação por experiência, expedientes e desempenho registrado.",
+            description="Classificação dos vínculos ativos por experiência, expedientes e desempenho registrado.",
             color=embed_color("CAREERBOARD_PANEL_COLOR", discord.Color.blurple()),
         )
         if rows:
