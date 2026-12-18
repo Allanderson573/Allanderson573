@@ -25,10 +25,10 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "adjustbalance", "auditlog", "economyreport", "backupdatabase",
             "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence", "staffrecords",
             "rewards", "dailyreward", "weeklyreward", "monthlyreward",
-            "profile", "networth", "richest", "workrank", "myloans",
+            "profile", "networth", "richest", "workrank", "myloans", "careerboard",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 32)
+        self.assertEqual(len(names), 33)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
@@ -36,7 +36,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         }
         for command in bot.tree.get_commands():
             for option in command.parameters:
-                self.assertIn(option.name, allowed_options, f"Non-English or invalid option: {command.name}.{option.name}")
+                self.assertIn(option.name, allowed_options, f"Invalid option: {command.name}.{option.name}")
                 self.assertNotIn("_", option.name)
         await bot.close()
 
