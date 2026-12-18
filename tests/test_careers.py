@@ -31,6 +31,21 @@ class CareerSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(maintenance[2], 1)
         self.assertEqual(services[2], 0)
 
+    async def test_salary_credit_respects_account_balance_cap_and_rolls_back_shift(self):
+        user = 3008
+        await database.balances(user)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE accounts SET bank=? WHERE user_id=?",
+                (database.MAX_MONEY, user),
+            )
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await careers.do_work(user, "banking")
+        row = await careers.fetch_career(user, "banking")
+        self.assertEqual(row[2], 0)
+        self.assertIsNone(row[5])
+
     async def test_warning_reduces_performance_and_is_audited(self):
         user = 3002
         await careers.fetch_career(user, "services")
