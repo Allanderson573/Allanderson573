@@ -116,6 +116,13 @@ async def fetch_career(user_id: int, department: str):
         return await cur.fetchone()
 
 
+def _parse_utc_timestamp(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 async def do_work(user_id: int, department: str):
     if department not in DEPARTMENTS:
         raise ValueError('Departamento inválido.')
@@ -133,7 +140,7 @@ async def do_work(user_id: int, department: str):
             await db.rollback()
             raise ValueError("Seu vínculo neste departamento não está ativo. Consulte seu registro profissional.")
         if last_work:
-            previous = datetime.fromisoformat(last_work)
+            previous = _parse_utc_timestamp(last_work)
             remaining = timedelta(hours=COOLDOWN_HOURS) - (now - previous)
             if remaining.total_seconds() > 0:
                 await db.rollback()
@@ -242,7 +249,7 @@ async def change_status(actor_id: int, target_id: int, department: str, action: 
 async def justify_absence(user_id: int, department: str, days: int, reason: str):
     if department not in DEPARTMENTS:
         raise ValueError("Departamento inválido.")
-    if not isinstance(days, int) or days < 1 or days > JUSTIFICATION_MAX_DAYS:
+    if type(days) is not int or days < 1 or days > JUSTIFICATION_MAX_DAYS:
         raise ValueError(f"A justificativa deve cobrir de 1 a {JUSTIFICATION_MAX_DAYS} dias.")
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 300:
         raise ValueError("Informe um motivo com até 300 caracteres.")
@@ -259,7 +266,7 @@ async def justify_absence(user_id: int, department: str, days: int, reason: str)
         if status != "active":
             await db.rollback()
             raise ValueError("A justificativa só pode ser registrada em um vínculo ativo.")
-        if last_justified and now - datetime.fromisoformat(last_justified) < timedelta(days=30):
+        if last_justified and now - _parse_utc_timestamp(last_justified) < timedelta(days=30):
             await db.rollback()
             raise ValueError("Você já utilizou uma justificativa nos últimos 30 dias.")
         stamp = now.isoformat(timespec="seconds")
@@ -279,6 +286,9 @@ async def justify_absence(user_id: int, department: str, days: int, reason: str)
 
 async def apply_absence_discipline(now: datetime | None = None):
     now = now or datetime.now(timezone.utc)
+    if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("O horário de referência precisa conter fuso horário.")
+    now = now.astimezone(timezone.utc)
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
         cur = await db.execute(
@@ -287,7 +297,7 @@ async def apply_absence_discipline(now: datetime | None = None):
         )
         rows = await cur.fetchall()
         for user_id, department, last_activity, stage in rows:
-            inactive_days = (now - datetime.fromisoformat(last_activity)).total_seconds() / 86400
+            inactive_days = (now - _parse_utc_timestamp(last_activity)).total_seconds() / 86400
             if inactive_days >= SUSPENSION_DAYS and stage < 2:
                 if stage < 1:
                     await db.execute(
