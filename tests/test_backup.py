@@ -62,6 +62,35 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
             bank, _ = await database.balances(778)
             self.assertEqual(bank, 100 * database.GALEAO)
 
+    async def test_restore_rejects_valid_sqlite_file_with_wrong_schema(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "live.db"
+            database.DB = target
+            backup.DB = target
+            await database.init_db()
+            await database.balances(779)
+            invalid = root / "not_gringotes.sqlite3"
+            async with aiosqlite.connect(invalid) as db:
+                await db.execute("CREATE TABLE unrelated(id INTEGER PRIMARY KEY)")
+                await db.commit()
+            with self.assertRaisesRegex(Exception, "esquema mínimo"):
+                await backup.restore_backup(invalid, target)
+            bank, _ = await database.balances(779)
+            self.assertEqual(bank, 100 * database.GALEAO)
+
+    async def test_backup_file_permissions_are_private_on_posix(self):
+        if os.name != "posix":
+            self.skipTest("Permissões POSIX não se aplicam neste sistema.")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database.DB = root / "source.db"
+            backup.DB = database.DB
+            backup.BACKUP_DIR = root / "backups"
+            await database.init_db()
+            path = await backup.create_backup()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
     async def test_backup_retention_removes_expired_copies(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
