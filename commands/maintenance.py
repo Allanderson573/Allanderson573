@@ -34,15 +34,6 @@ class Maintenance(commands.Cog):
         except Exception:
             logger.exception("Falha ao criar backup diário do banco.")
 
-    @daily_backup.before_loop
-    async def before_daily_backup(self):
-        await self.bot.wait_until_ready()
-        try:
-            path = await create_backup()
-            logger.info("Backup inicial concluído: %s", path.name)
-        except Exception:
-            logger.exception("Falha ao criar backup inicial do banco.")
-
     @app_commands.command(name="backupdatabase", description="Proprietário: gere e baixe um backup verificado do banco.")
     async def backupdatabase(self, interaction: discord.Interaction):
         if not OWNER_ID or interaction.user.id != OWNER_ID:
