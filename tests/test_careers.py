@@ -128,6 +128,30 @@ class CareerSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stage, 0)
         self.assertIsNotNone(activity)
 
+    async def test_justification_rejects_boolean_day_count(self):
+        with self.assertRaisesRegex(ValueError, "justificativa deve cobrir"):
+            await careers.justify_absence(3010, "banking", True, "Valor booleano não é duração")
+
+    async def test_absence_monitor_requires_timezone_aware_reference(self):
+        with self.assertRaisesRegex(ValueError, "fuso horário"):
+            await careers.apply_absence_discipline(
+                now=careers.datetime(2026, 12, 17, 12, 0, 0)
+            )
+
+    async def test_legacy_naive_activity_timestamp_is_interpreted_as_utc(self):
+        user = 3011
+        await careers.fetch_career(user, "services")
+        old = (careers.datetime.now(careers.timezone.utc) - careers.timedelta(days=8))
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE careers SET last_activity_at=? WHERE user_id=? AND department='services'",
+                (old.replace(tzinfo=None).isoformat(), user),
+            )
+            await db.commit()
+        await careers.apply_absence_discipline()
+        row = await careers.fetch_career(user, "services")
+        self.assertEqual(row[3], 90)
+
     async def test_invalid_department_and_empty_reason_are_rejected(self):
         with self.assertRaises(ValueError):
             await careers.do_work(3003, "treasury")
