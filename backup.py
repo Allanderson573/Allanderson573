@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from config import env_int
-from database import DB
+from database import DB, MAX_MONEY
 
 _backup_dir = Path(os.getenv("BACKUP_DIR", str(Path(__file__).with_name("backups")))).expanduser()
 BACKUP_DIR = _backup_dir if _backup_dir.is_absolute() else Path(__file__).resolve().parent / _backup_dir
@@ -81,6 +81,44 @@ def _verify_database(path: Path) -> None:
                 raise sqlite3.DatabaseError(
                     f"O arquivo não possui o esquema mínimo de Gringotes: {table} ({missing})."
                 )
+
+        invalid_account = connection.execute(
+            "SELECT 1 FROM accounts WHERE bank<0 OR wallet<0 OR bank>? OR wallet>? LIMIT 1",
+            (MAX_MONEY, MAX_MONEY),
+        ).fetchone()
+        if invalid_account:
+            raise sqlite3.DatabaseError("O banco contém saldo negativo ou acima do limite permitido.")
+
+        invalid_loan = connection.execute(
+            "SELECT 1 FROM loans WHERE principal<=0 OR due<0 OR principal>? OR due>? "
+            "OR status NOT IN ('active','pending','rejected','paid') LIMIT 1",
+            (MAX_MONEY, MAX_MONEY),
+        ).fetchone()
+        if invalid_loan:
+            raise sqlite3.DatabaseError("O banco contém empréstimo com dados ou situação inválidos.")
+
+        optional_tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if "reward_claims" in optional_tables:
+            invalid_reward = connection.execute(
+                "SELECT 1 FROM reward_claims WHERE reward_type NOT IN ('daily','weekly','monthly') "
+                "OR amount<=0 OR amount>? LIMIT 1",
+                (MAX_MONEY,),
+            ).fetchone()
+            if invalid_reward:
+                raise sqlite3.DatabaseError("O banco contém recompensa com dados inválidos.")
+        if "careers" in optional_tables:
+            invalid_career = connection.execute(
+                "SELECT 1 FROM careers WHERE level NOT BETWEEN 1 AND 8 OR xp<0 OR completed<0 "
+                "OR performance NOT BETWEEN 0 AND 100 "
+                "OR status NOT IN ('active','suspended','dismissed') LIMIT 1"
+            ).fetchone()
+            if invalid_career:
+                raise sqlite3.DatabaseError("O banco contém registro profissional inválido.")
     finally:
         connection.close()
 
