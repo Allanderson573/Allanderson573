@@ -103,6 +103,16 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         bank, _ = await database.balances(user)
         self.assertEqual(bank, 100 * database.GALEAO)
 
+    async def test_financial_api_rejects_boolean_integer_values(self):
+        with self.assertRaises(ValueError):
+            await database.transfer(1, True, 1, 5)
+        with self.assertRaises(ValueError):
+            await database.transfer(1, 2, 1, True)
+        with self.assertRaises(ValueError):
+            await database.loan(1, 1, True, 100)
+        with self.assertRaises(ValueError):
+            await database.adjust(1, 2, "bank", True, "Boolean não é valor monetário")
+
     async def test_transfer_rejects_self_and_invalid_fee(self):
         with self.assertRaises(ValueError):
             await database.transfer(5, 5, 1, 5)
