@@ -89,10 +89,9 @@ A economia é global. Por isso, ser administrador de um servidor Discord não co
 1. Use Python 3.10 ou superior.
 2. Instale as dependências: `pip install -r requirements.txt`.
 3. Copie `.env.example` para `.env`.
-4. Configure `DISCORD_TOKEN` e `BOT_OWNER_ID`; os demais valores têm padrões documentados.
+4. Configure `DISCORD_TOKEN` e `BOT_OWNER_ID` com valores válidos.
 5. Para staging, configure `GUILD_ID`, mantenha `COMMAND_SYNC_MODE=guild` e `ALLOW_GLOBAL_COMMAND_SYNC=false`.
-6. Configure `BOT_OWNER_ID` com seu ID numérico de usuário Discord.
-7. Execute `python bot.py` somente em ambiente de teste, depois de configurar todos os valores obrigatórios.
+6. Execute `python bot.py` somente em ambiente de teste, depois de configurar todos os valores obrigatórios.
 
 A sincronização de comandos é restrita a um servidor por padrão. A sincronização global exige `COMMAND_SYNC_MODE=global` e `ALLOW_GLOBAL_COMMAND_SYNC=true`, além de token e proprietário válidos. Isso evita publicar comandos globais por acidente.
 
@@ -100,6 +99,6 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 ## Planejamento e estado
 
-Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite. O roteiro completo de teste funcional e restauração está em [docs/STAGING.md](docs/STAGING.md).
+Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para fases e regras pendentes, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para limites do banco e migração de escala, [docs/SECURITY.md](docs/SECURITY.md) para segurança operacional e [docs/STAGING.md](docs/STAGING.md) para o roteiro de teste funcional e restauração.
 
 **Estado de validação:** a integração contínua executou `compileall` e 37 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
