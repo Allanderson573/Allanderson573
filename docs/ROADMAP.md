@@ -54,7 +54,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
-- 34 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
+- 37 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
 - Migração aditiva das tabelas antigas de empréstimos e transações testada.
 - Backup SQLite com verificação de integridade e política de retenção testados; restauração offline e rejeição de backup corrompido cobertas por testes.
 - Limites máximos de saldo verificados em transferências, saques/depósitos, recompensas, salários, ajustes e aprovação de empréstimos.
