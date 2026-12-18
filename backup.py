@@ -19,6 +19,8 @@ def _create_backup() -> Path:
     if not DB.exists():
         raise FileNotFoundError("O banco de dados ainda não foi inicializado.")
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(BACKUP_DIR, 0o700)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     destination = BACKUP_DIR / f"gringotes-{stamp}.sqlite3"
     source_db = sqlite3.connect(DB, timeout=10)
