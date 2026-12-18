@@ -79,7 +79,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message("Contas de criaturas automatizadas não recebem transferências.", ephemeral=True)
             return
         try:
-            amount = parse_amount(valor)
+            amount = parse_amount(amount)
             fee = await transfer(interaction.user.id, recipient.id, amount, FEE, str(interaction.id))
             embed = discord.Embed(
                 title="✨ Transferência concluída",
@@ -96,7 +96,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="loan", description="Solicite crédito; valores altos exigem aprovação do proprietário.")
     async def emprestimo(self, interaction: discord.Interaction, amount: str):
         try:
-            amount = parse_amount(valor)
+            amount = parse_amount(amount)
             result = await loan(interaction.user.id, amount, INTEREST, AUTO_LOAN_LIMIT, str(interaction.id))
             if result["status"] == "pending":
                 await interaction.response.send_message(
@@ -118,7 +118,7 @@ class Banco(commands.Cog):
     @app_commands.command(name="repayloan", description="Pague total ou parcialmente seu empréstimo.")
     async def pagar_emprestimo(self, interaction: discord.Interaction, amount: str):
         try:
-            amount = parse_amount(valor)
+            amount = parse_amount(amount)
             remaining = await pay_loan(interaction.user.id, amount, str(interaction.id))
             await interaction.response.send_message(
                 f"🪙 **Pagamento registrado.** Saldo restante da dívida: **{fmt(remaining)}**.",
@@ -223,10 +223,10 @@ class Banco(commands.Cog):
         try:
             account = account.lower()
             operation = operation.lower()
-            if account not in ("bank", "wallet") or operation not in ("adicionar", "retirar"):
-                raise ValueError("Conta: bank ou wallet. Operação: adicionar ou retirar.")
-            amount = parse_amount(valor)
-            delta = amount if operation == "adicionar" else -amount
+            if account not in ("bank", "wallet") or operation not in ("add", "remove"):
+                raise ValueError("Conta: bank ou wallet. Operação: add ou remove.")
+            amount = parse_amount(amount)
+            delta = amount if operation == "add" else -amount
             await adjust(interaction.user.id, target.id, account, delta, reason, str(interaction.id))
             await interaction.response.send_message(
                 f"🔏 Ajuste contábil concluído para {target.mention}. Motivo registrado no livro de auditoria.",
