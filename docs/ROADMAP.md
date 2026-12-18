@@ -57,10 +57,10 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
-- A suíte foi ampliada para 50 testes; a nova execução da matriz de CI está pendente de conclusão, cobrindo também configuração segura de inicialização, sincronização global explícita, permissões de arquivos, esquema de backup, datas legadas, promoção por mérito e expedientes concorrentes.
+- A suíte foi ampliada para 51 testes passaram na matriz Python 3.10, 3.11, 3.12 e 3.13 no commit 297b6c9, cobrindo também configuração segura de inicialização, sincronização global explícita, permissões de arquivos, esquema de backup, datas legadas, promoção por mérito e expedientes concorrentes.
 - Migração aditiva das tabelas antigas de empréstimos e transações testada.
 - Backup SQLite com verificação de integridade, referências, esquema mínimo, permissões privadas e política de retenção testados; restauração offline e rejeição de backup corrompido ou incompatível cobertas por testes.
-- CI ampliada para Python 3.10, 3.11, 3.12 e 3.13, incluindo pip check, compilação e testes.
+- CI ampliada para Python 3.10, 3.11, 3.12 e 3.13, incluindo pip check, compilação e testes; pip-audit foi adicionado para verificar vulnerabilidades conhecidas nas dependências.
 - Limites máximos de saldo verificados em transferências, saques/depósitos, recompensas, salários, ajustes e aprovação de empréstimos.
 - Nomes de parâmetros dos comandos slash verificados como inglês e sem underscores.
 
