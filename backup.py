@@ -88,6 +88,9 @@ def _restore_backup(source: Path, target: Path) -> Path:
             target_db.close()
             source_db.close()
         _verify_database(temporary)
+        # The caller must stop the bot so no process holds these SQLite sidecars open.
+        Path(f"{target}-wal").unlink(missing_ok=True)
+        Path(f"{target}-shm").unlink(missing_ok=True)
         os.replace(temporary, target)
         return target
     except Exception:
