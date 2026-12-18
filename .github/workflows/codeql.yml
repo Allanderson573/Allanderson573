@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: "23 4 * * 1"
 
+concurrency:
+  group: gringotes-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   security-events: write
