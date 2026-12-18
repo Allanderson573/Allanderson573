@@ -38,6 +38,11 @@ class RuntimeConfigTests(unittest.TestCase):
         oversized_owner["BOT_OWNER_ID"] = "9223372036854775808"
         with self.assertRaises(ValueError):
             validate_runtime_config(oversized_owner)
+        for placeholder in ("COLOQUE_SEU_TOKEN_AQUI", "TOKEN_DO_BOT_DE_TESTE"):
+            invalid = dict(valid)
+            invalid["DISCORD_TOKEN"] = placeholder
+            with self.subTest(token=placeholder), self.assertRaises(ValueError):
+                validate_runtime_config(invalid)
         for key in ("DISCORD_TOKEN", "BOT_OWNER_ID", "GUILD_ID"):
             invalid = dict(valid)
             invalid[key] = ""
