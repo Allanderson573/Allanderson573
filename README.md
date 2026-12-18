@@ -82,7 +82,7 @@ O padrão é aprovar automaticamente solicitações de até 500 Galeões. Valore
 
 ## Segurança administrativa
 
-A economia é global. Por isso, ser administrador de um servidor Discord não concede automaticamente poder para ajustar saldos. Configure `BOT_OWNER_ID` com o ID numérico do proprietário para habilitar `/adjustbalance` e `/staffdiscipline`. Sem esse valor, as ações permanecem bloqueadas.
+A economia é global. Por isso, ser administrador de um servidor Discord não concede automaticamente poder para ajustar saldos. Configure `BOT_OWNER_ID` com o ID numérico do proprietário para habilitar ajustes financeiros, análise de empréstimos, relatórios, auditoria, administração e consulta de carreiras e download de backups. Sem esse valor, essas ações permanecem bloqueadas.
 
 ## Instalação
 
@@ -98,4 +98,4 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite. O roteiro completo de teste funcional e restauração está em [docs/STAGING.md](docs/STAGING.md).
 
-**Estado de validação:** a integração contínua executou `compileall` e 26 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam teste de inicialização e sincronização em um servidor Discord de staging, teste real de restauração do backup e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
+**Estado de validação:** a integração contínua executou `compileall` e 34 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
