@@ -30,6 +30,37 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result[0], "ok")
             self.assertEqual(account[0], 100 * database.GALEAO)
 
+    async def test_restore_replaces_database_only_after_verification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database.DB = root / "live.db"
+            backup.DB = database.DB
+            backup.BACKUP_DIR = root / "backups"
+            await database.init_db()
+            await database.balances(777)
+            saved = await backup.create_backup()
+            await database.adjust(999, 777, "bank", 25 * database.GALEAO, "Teste")
+            before_restore, _ = await database.balances(777)
+            self.assertEqual(before_restore, 125 * database.GALEAO)
+
+            await backup.restore_backup(saved, database.DB)
+            restored, _ = await database.balances(777)
+            self.assertEqual(restored, 100 * database.GALEAO)
+
+    async def test_restore_rejects_corrupt_backup_without_changing_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "live.db"
+            backup.DB = target
+            await database.init_db()
+            await database.balances(778)
+            corrupt = root / "corrupt.sqlite3"
+            corrupt.write_bytes(b"not a sqlite database")
+            with self.assertRaises(Exception):
+                await backup.restore_backup(corrupt, target)
+            bank, _ = await database.balances(778)
+            self.assertEqual(bank, 100 * database.GALEAO)
+
     async def test_backup_retention_removes_expired_copies(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
