@@ -54,6 +54,11 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Recompensa semanal exige três resgates diários na semana atual; mensal exige dez resgates diários no mês atual.
 - Valores e critérios configuráveis no `.env`.
 - Extensão de recompensas registrada no carregamento do bot.
+- Nova extensão `commands/portfolio.py` registrada no bot: `/profile`, `/networth`, `/richest`, `/workrank` e `/myloans`.
+- Perfil privado com saldos, dívida ativa, patrimônio líquido e resumo agregado das três carreiras.
+- Patrimônio líquido calculado sem ponto flutuante: banco + carteira − dívidas ativas; bens não implementados ficam explicitamente fora do cálculo.
+- Rankings globais somente de leitura: dez maiores patrimônios líquidos e dez titulares com maior XP acumulado.
+- Histórico dos dez empréstimos mais recentes por titular, incluindo solicitações pendentes, recusadas, ativas e quitadas.
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados; CodeQL passou no HEAD validado e pip-audit não encontrou vulnerabilidades conhecidas nas dependências auditadas.
@@ -64,12 +69,24 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Limites máximos de saldo verificados em transferências, saques/depósitos, recompensas, salários, ajustes e aprovação de empréstimos.
 - Nomes de parâmetros dos comandos slash verificados como inglês e sem underscores.
 
+### Próximas implementações planejadas
+- Cofres pessoais e contas de poupança, após definir regras de rendimento, resgate e risco; nenhum juro será inventado.
+- Mercado mágico, inventário, compra/venda e leilões com estoque e ledger transacional.
+- Propriedades, cartões e seguros somente após especificação de preços, taxas, limites e efeitos.
+- Missões, eventos e solicitações com recompensas idempotentes, prazos e moderação.
+- Painel administrativo de configurações, permissões granulares, manutenção seletiva e alertas.
+- Paginação e filtros em extratos, históricos e rankings; confirmação interativa de operações sensíveis.
+
 ### Ainda não validado em ambiente real
 - Login com token real e inicialização do bot conectado ao Discord.
 - Sincronização global dos comandos e teste das permissões em servidor de staging.
 - Utilitário de restauração offline com verificação de integridade implementado e coberto por teste automatizado; ainda falta executar o procedimento manual em uma instalação Discord de staging.
 - Carga, concorrência de múltiplas instâncias e migração para PostgreSQL antes de escala maior. O plano e as invariantes de migração estão documentados em docs/ARCHITECTURE.md.
 - Monitoramento prolongado dos ciclos automáticos de presença e backup.
+
+## Catálogo de comandos implementados
+
+A branch contém 32 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 5 de perfil/patrimônio/rankings e 1 de manutenção. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
