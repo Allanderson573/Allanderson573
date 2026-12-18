@@ -14,6 +14,15 @@ class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
             await database.init_db()
             self.assertTrue(database.DB.exists())
 
+    async def test_database_file_permissions_are_private_on_posix(self):
+        import os
+        if os.name != "posix":
+            self.skipTest("Permissões POSIX não se aplicam neste sistema.")
+        with tempfile.TemporaryDirectory() as directory:
+            database.DB = Path(directory) / "private.db"
+            await database.init_db()
+            self.assertEqual(database.DB.stat().st_mode & 0o777, 0o600)
+
     async def test_legacy_tables_receive_additive_columns(self):
         with tempfile.TemporaryDirectory() as directory:
             database.DB = Path(directory) / "legacy.db"
