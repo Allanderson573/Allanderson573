@@ -155,6 +155,22 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "já analisada"):
             await database.decide_loan(999, result["id"], True)
 
+    async def test_loan_approval_overflow_keeps_request_pending_atomically(self):
+        user = 2030
+        request = await database.loan(user, 600 * database.GALEAO, 10, 500 * database.GALEAO)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE accounts SET wallet=? WHERE user_id=?",
+                (database.MAX_MONEY, user),
+            )
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await database.decide_loan(999, request["id"], True)
+        status = await database.loan_status(user)
+        self.assertEqual(status[3], "pending")
+        _, wallet = await database.balances(user)
+        self.assertEqual(wallet, database.MAX_MONEY)
+
     async def test_rejected_loan_never_credits_wallet(self):
         user = 2003
         result = await database.loan(user, 700 * database.GALEAO, 10, 500 * database.GALEAO)
