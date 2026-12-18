@@ -42,7 +42,11 @@ def validate_runtime_config(env=None) -> dict:
     """Validate mandatory runtime secrets and publication safeguards before connecting."""
     env = os.environ if env is None else env
     token = str(env.get("DISCORD_TOKEN", "")).strip()
-    if not token or token.upper() in {"COLOQUE_SEU_TOKEN_AQUI", "TOKEN_DO_BOT"}:
+    if not token or token.upper() in {
+        "COLOQUE_SEU_TOKEN_AQUI",
+        "TOKEN_DO_BOT",
+        "TOKEN_DO_BOT_DE_TESTE",
+    }:
         raise ValueError("Configure DISCORD_TOKEN com o token do aplicativo Discord.")
     raw_owner = str(env.get("BOT_OWNER_ID", "")).strip()
     try:
