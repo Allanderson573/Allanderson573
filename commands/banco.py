@@ -213,21 +213,26 @@ class Banco(commands.Cog):
         await self._decide_loan(interaction, loanid, False)
 
     @app_commands.command(name="adjustbalance", description="Proprietário: ajuste o saldo de uma conta.")
+    @app_commands.choices(account=[
+        app_commands.Choice(name="Cofre bancário", value="bank"),
+        app_commands.Choice(name="Carteira", value="wallet"),
+    ])
+    @app_commands.choices(operation=[
+        app_commands.Choice(name="Adicionar", value="add"),
+        app_commands.Choice(name="Retirar", value="remove"),
+    ])
     async def ajustar_saldo(
         self, interaction: discord.Interaction, target: discord.User,
-        account: str, operation: str, amount: str, reason: str,
+        account: app_commands.Choice[str], operation: app_commands.Choice[str],
+        amount: str, reason: str,
     ):
         if not bank_admin(interaction):
             await interaction.response.send_message("Apenas o proprietário global pode ajustar saldos.", ephemeral=True)
             return
         try:
-            account = account.lower()
-            operation = operation.lower()
-            if account not in ("bank", "wallet") or operation not in ("add", "remove"):
-                raise ValueError("Conta: bank ou wallet. Operação: add ou remove.")
             amount = parse_amount(amount)
-            delta = amount if operation == "add" else -amount
-            await adjust(interaction.user.id, target.id, account, delta, reason, str(interaction.id))
+            delta = amount if operation.value == "add" else -amount
+            await adjust(interaction.user.id, target.id, account.value, delta, reason, str(interaction.id))
             await interaction.response.send_message(
                 f"🔏 Ajuste contábil concluído para {target.mention}. Motivo registrado no livro de auditoria.",
                 ephemeral=True,
