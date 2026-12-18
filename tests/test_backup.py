@@ -79,6 +79,29 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
             bank, _ = await database.balances(779)
             self.assertEqual(bank, 100 * database.GALEAO)
 
+    async def test_restore_rejects_database_with_invalid_financial_balances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "live.db"
+            database.DB = target
+            backup.DB = target
+            await database.init_db()
+            await database.balances(780)
+            invalid = root / "invalid-balance.sqlite3"
+            async with aiosqlite.connect(invalid) as db:
+                await db.executescript("""
+                    CREATE TABLE accounts(user_id INTEGER PRIMARY KEY, bank INTEGER, wallet INTEGER);
+                    CREATE TABLE transactions(user_id INTEGER, kind TEXT, amount INTEGER);
+                    CREATE TABLE loans(user_id INTEGER, principal INTEGER, due INTEGER, status TEXT);
+                    CREATE TABLE audit(admin_id INTEGER, target_id INTEGER, account TEXT, delta INTEGER, reason TEXT);
+                    INSERT INTO accounts(user_id,bank,wallet) VALUES(1,-1,0);
+                """)
+                await db.commit()
+            with self.assertRaisesRegex(Exception, "saldo negativo"):
+                await backup.restore_backup(invalid, target)
+            bank, _ = await database.balances(780)
+            self.assertEqual(bank, 100 * database.GALEAO)
+
     async def test_backup_file_permissions_are_private_on_posix(self):
         if os.name != "posix":
             self.skipTest("Permissões POSIX não se aplicam neste sistema.")
