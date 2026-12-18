@@ -80,6 +80,20 @@ async def ensure(db, uid):
         )
 
 
+async def credit_account(db, uid: int, account: str, amount: int) -> None:
+    """Credit an account without allowing balances to exceed the global money cap."""
+    if account not in ("bank", "wallet"):
+        raise ValueError("Conta de destino inválida.")
+    _validate_amount(amount)
+    cur = await db.execute(f"SELECT {account} FROM accounts WHERE user_id=?", (uid,))
+    row = await cur.fetchone()
+    if row is None:
+        raise ValueError("Conta não encontrada.")
+    if row[0] + amount > MAX_MONEY:
+        raise ValueError("O crédito excederia o limite máximo permitido para esta conta.")
+    await db.execute(f"UPDATE accounts SET {account}={account}+? WHERE user_id=?", (amount, uid))
+
+
 async def balances(uid):
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
@@ -105,7 +119,7 @@ async def move(uid, amount, source, dest, kind, operation_key=None):
             await db.rollback()
             raise ValueError("Saldo insuficiente.")
         await db.execute(f"UPDATE accounts SET {source}={source}-? WHERE user_id=?", (amount, uid))
-        await db.execute(f"UPDATE accounts SET {dest}={dest}+? WHERE user_id=?", (amount, uid))
+        await credit_account(db, uid, dest, amount)
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
             (uid, kind, amount, f"{source} -> {dest}", operation_key),
@@ -134,7 +148,7 @@ async def transfer(sender, recipient, amount, fee_pct, operation_key=None):
             await db.rollback()
             raise ValueError("Saldo bancário insuficiente para o valor e a taxa.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (amount + fee, sender))
-        await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?", (amount, recipient))
+        await credit_account(db, recipient, "bank", amount)
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,fee,note,operation_key) VALUES(?,?,?,?,?,?)",
             (sender, "transferencia_enviada", amount, fee, f"Para {recipient}", operation_key),
@@ -176,7 +190,7 @@ async def loan(uid, amount, interest, auto_limit, operation_key=None):
         )
         loan_id = cur.lastrowid
         if status == "active":
-            await db.execute("UPDATE accounts SET wallet=wallet+? WHERE user_id=?", (amount, uid))
+            await credit_account(db, uid, "wallet", amount)
             await db.execute(
                 "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
                 (uid, "emprestimo", amount, f"Empréstimo #{loan_id}; total devido: {due} Nuques", operation_key),
@@ -227,9 +241,7 @@ async def decide_loan(actor_id, loan_id, approve):
                 await db.rollback()
                 raise ValueError("O solicitante já possui empréstimo ativo.")
             await ensure(db, uid)
-            await db.execute(
-                "UPDATE accounts SET wallet=wallet+? WHERE user_id=?", (principal, uid)
-            )
+            await credit_account(db, uid, "wallet", principal)
             await db.execute(
                 "UPDATE loans SET status='active',approved_by=? WHERE id=?", (actor_id, loan_id)
             )
@@ -308,7 +320,10 @@ async def adjust(admin, target, account, delta, reason, operation_key=None):
         if (await cur.fetchone())[0] + delta < 0:
             await db.rollback()
             raise ValueError("O saldo não pode ficar negativo.")
-        await db.execute(f"UPDATE accounts SET {account}={account}+? WHERE user_id=?", (delta, target))
+        if delta > 0:
+            await credit_account(db, target, account, delta)
+        else:
+            await db.execute(f"UPDATE accounts SET {account}={account}+? WHERE user_id=?", (delta, target))
         await db.execute(
             "INSERT INTO audit(admin_id,target_id,account,delta,reason) VALUES(?,?,?,?,?)",
             (admin, target, account, delta, reason.strip()),
