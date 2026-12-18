@@ -49,6 +49,27 @@ class RewardSafetyTests(unittest.IsolatedAsyncioTestCase):
             bank = (await cur.fetchone())[0]
             self.assertEqual(bank, 100 * database.GALEAO + rewards.DAILY_REWARD * database.GALEAO)
 
+    async def test_reward_credit_respects_account_balance_cap_and_rolls_back_claim(self):
+        user_id = 444
+        await database.balances(user_id)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE accounts SET bank=? WHERE user_id=?",
+                (database.MAX_MONEY, user_id),
+            )
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await rewards.claim_reward(user_id, "daily")
+        async with aiosqlite.connect(self.db_path) as db:
+            claims = await (await db.execute(
+                "SELECT COUNT(*) FROM reward_claims WHERE user_id=?", (user_id,)
+            )).fetchone()
+            streak = await (await db.execute(
+                "SELECT current_streak FROM reward_streaks WHERE user_id=?", (user_id,)
+            )).fetchone()
+        self.assertEqual(claims[0], 0)
+        self.assertIsNone(streak)
+
     async def test_weekly_reward_requires_daily_participation(self):
         with self.assertRaisesRegex(ValueError, "resgates diários"):
             await rewards.claim_reward(222, "weekly")
