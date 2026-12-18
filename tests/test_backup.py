@@ -90,6 +90,7 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
             await database.init_db()
             path = await backup.create_backup()
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(backup.BACKUP_DIR.stat().st_mode & 0o777, 0o700)
 
     async def test_backup_retention_removes_expired_copies(self):
         with tempfile.TemporaryDirectory() as directory:
