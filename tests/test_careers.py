@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +46,42 @@ class CareerSafetyTests(unittest.IsolatedAsyncioTestCase):
         row = await careers.fetch_career(user, "banking")
         self.assertEqual(row[2], 0)
         self.assertIsNone(row[5])
+
+    async def test_concurrent_work_requests_pay_only_one_shift(self):
+        user = 3012
+        results = await asyncio.gather(
+            careers.do_work(user, "banking"),
+            careers.do_work(user, "banking"),
+            return_exceptions=True,
+        )
+        self.assertEqual(sum(not isinstance(item, Exception) for item in results), 1)
+        self.assertEqual(sum(isinstance(item, ValueError) for item in results), 1)
+        row = await careers.fetch_career(user, "banking")
+        self.assertEqual(row[2], 1)
+        bank, _ = await database.balances(user)
+        self.assertEqual(bank, 110 * database.GALEAO)
+
+    async def test_promotion_requires_xp_shifts_and_performance(self):
+        user = 3013
+        await careers.fetch_career(user, "banking")
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE careers SET xp=250,completed=10,performance=84 "
+                "WHERE user_id=? AND department='banking'",
+                (user,),
+            )
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "desempenho mínimo"):
+            await careers.promote_user(user, "banking")
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "UPDATE careers SET performance=85 WHERE user_id=? AND department='banking'",
+                (user,),
+            )
+            await db.commit()
+        self.assertEqual(await careers.promote_user(user, "banking"), 2)
+        row = await careers.fetch_career(user, "banking")
+        self.assertEqual(row[0], 2)
 
     async def test_work_cooldown_is_enforced_per_department(self):
         user = 3009
