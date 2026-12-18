@@ -71,6 +71,38 @@ class FinanceSafetyTests(unittest.IsolatedAsyncioTestCase):
         _, wallet = await database.balances(user)
         self.assertEqual(wallet, 20 * database.GALEAO)
 
+    async def test_transfer_cannot_overflow_recipient_and_rolls_back_sender(self):
+        sender, recipient = 2020, 2021
+        await database.balances(sender)
+        await database.balances(recipient)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("UPDATE accounts SET bank=? WHERE user_id=?", (database.MAX_MONEY, recipient))
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await database.transfer(sender, recipient, 1, 0)
+        sender_bank, _ = await database.balances(sender)
+        self.assertEqual(sender_bank, 100 * database.GALEAO)
+
+    async def test_wallet_move_cannot_overflow_destination(self):
+        user = 2022
+        await database.balances(user)
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("UPDATE accounts SET wallet=? WHERE user_id=?", (database.MAX_MONEY, user))
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await database.move(user, 1, "bank", "wallet", "deposit")
+        bank, wallet = await database.balances(user)
+        self.assertEqual(bank, 100 * database.GALEAO)
+        self.assertEqual(wallet, database.MAX_MONEY)
+
+    async def test_admin_credit_cannot_overflow_account(self):
+        user = 2023
+        await database.balances(user)
+        with self.assertRaisesRegex(ValueError, "limite máximo"):
+            await database.adjust(999, user, "bank", database.MAX_MONEY, "Limite")
+        bank, _ = await database.balances(user)
+        self.assertEqual(bank, 100 * database.GALEAO)
+
     async def test_transfer_rejects_self_and_invalid_fee(self):
         with self.assertRaises(ValueError):
             await database.transfer(5, 5, 1, 5)
