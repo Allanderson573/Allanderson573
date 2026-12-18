@@ -132,9 +132,9 @@ async def move(uid, amount, source, dest, kind, operation_key=None):
 
 async def transfer(sender, recipient, amount, fee_pct, operation_key=None):
     _validate_amount(amount)
-    if not isinstance(recipient, int) or recipient <= 0 or sender == recipient:
+    if type(recipient) is not int or recipient <= 0 or sender == recipient:
         raise ValueError("Destinatário inválido.")
-    if not isinstance(fee_pct, int) or not 0 <= fee_pct <= 100:
+    if type(fee_pct) is not int or not 0 <= fee_pct <= 100:
         raise ValueError("A taxa de transferência está configurada incorretamente.")
     fee = (amount * fee_pct + 99) // 100
     if amount + fee > MAX_MONEY:
@@ -167,7 +167,7 @@ async def transfer(sender, recipient, amount, fee_pct, operation_key=None):
 async def loan(uid, amount, interest, auto_limit, operation_key=None):
     """Create an automatically approved loan or a pending high-value request."""
     _validate_amount(amount)
-    if not isinstance(interest, int) or not 0 <= interest <= 100:
+    if type(interest) is not int or not 0 <= interest <= 100:
         raise ValueError("A taxa de juros está configurada incorretamente.")
     _validate_amount(auto_limit)
     due = amount + (amount * interest + 99) // 100
@@ -307,7 +307,7 @@ async def history(uid):
 
 
 async def adjust(admin, target, account, delta, reason, operation_key=None):
-    if account not in ("bank", "wallet") or not isinstance(delta, int) or delta == 0:
+    if account not in ("bank", "wallet") or type(delta) is not int or delta == 0:
         raise ValueError("Dados do ajuste inválidos.")
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 300:
         raise ValueError("Informe um motivo com até 300 caracteres.")
