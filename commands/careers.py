@@ -337,11 +337,6 @@ class Careers(commands.Cog):
     async def absence_monitor(self):
         await apply_absence_discipline()
 
-    @absence_monitor.before_loop
-    async def before_absence_monitor(self):
-        await self.bot.wait_until_ready()
-        await apply_absence_discipline()
-
     @app_commands.command(name="careers", description="Consulte os três departamentos e suas hierarquias.")
     async def careers(self, interaction: discord.Interaction):
         embed = discord.Embed(
