@@ -24,8 +24,8 @@ def command_sync_settings(env=None) -> tuple[str, int | None]:
             raise ValueError(
                 "GUILD_ID é obrigatório no modo guild. Configure o ID do servidor de teste."
             ) from None
-        if guild_id <= 0:
-            raise ValueError("GUILD_ID precisa ser um identificador numérico positivo.")
+        if guild_id <= 0 or guild_id > 9_223_372_036_854_775_807:
+            raise ValueError("GUILD_ID precisa ser um identificador positivo válido.")
         return mode, guild_id
     if mode == "global":
         allowed = str(env.get("ALLOW_GLOBAL_COMMAND_SYNC", "")).strip().lower()
@@ -49,8 +49,8 @@ def validate_runtime_config(env=None) -> dict:
         owner_id = int(raw_owner)
     except (TypeError, ValueError):
         raise ValueError("Configure BOT_OWNER_ID com seu ID numérico de usuário Discord.") from None
-    if owner_id <= 0:
-        raise ValueError("BOT_OWNER_ID precisa ser um identificador numérico positivo.")
+    if owner_id <= 0 or owner_id > 9_223_372_036_854_775_807:
+        raise ValueError("BOT_OWNER_ID precisa ser um identificador positivo válido.")
     sync_mode, guild_id = command_sync_settings(env)
     return {
         "token": token,
