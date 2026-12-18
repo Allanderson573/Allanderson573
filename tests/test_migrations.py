@@ -8,6 +8,12 @@ import database
 
 
 class DatabaseMigrationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_database_initialization_creates_configured_parent_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database.DB = Path(directory) / "isolated" / "staging.sqlite3"
+            await database.init_db()
+            self.assertTrue(database.DB.exists())
+
     async def test_legacy_tables_receive_additive_columns(self):
         with tempfile.TemporaryDirectory() as directory:
             database.DB = Path(directory) / "legacy.db"
