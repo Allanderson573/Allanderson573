@@ -40,7 +40,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Recompensas creditadas na mesma conta bancária e no mesmo extrato da economia.
 - Aprovação híbrida de empréstimos com fila pendente, decisão exclusiva do proprietário e registro no extrato.
 - Relatório de oferta monetária, dívida ativa e taxas; consulta do livro de auditoria.
-- Backups SQLite automáticos a cada 24 horas, verificação de integridade, retenção de 14 dias e download restrito ao proprietário.
+- Backups SQLite automáticos a cada 24 horas, verificação de integridade, retenção de 14 dias, download restrito ao proprietário e utilitário de restauração offline.
 - Validação de valores e variáveis de ambiente com limites; cores de painéis configuráveis por comando.
 - Chaves de idempotência derivadas do ID de interação do Discord em depósitos, saques, transferências, empréstimos, pagamentos e ajustes.
 - Períodos UTC: dia UTC, semana ISO e mês UTC.
@@ -59,7 +59,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 ### Ainda não validado em ambiente real
 - Login com token real e inicialização do bot conectado ao Discord.
 - Sincronização global dos comandos e teste das permissões em servidor de staging.
-- Restauração de um backup em uma instalação separada.
+- Utilitário de restauração offline com verificação de integridade implementado e coberto por teste automatizado; ainda falta executar o procedimento manual em uma instalação Discord de staging.
 - Carga, concorrência de múltiplas instâncias e migração para PostgreSQL antes de escala maior.
 - Monitoramento prolongado dos ciclos automáticos de presença e backup.
 
@@ -135,7 +135,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### 9. Operação e infraestrutura
 - SQLite pode permanecer no protótipo; avaliar PostgreSQL antes de escala global/concorrrência maior.
-- Backups automáticos diários com retenção configurável e verificação de integridade; restauração ainda precisa ser testada em ambiente separado.
+- Backups automáticos diários com retenção configurável e verificação de integridade; utilitário de restauração atômica offline implementado, com teste automatizado. O ensaio operacional em staging ainda está pendente.
 - Logs estruturados, monitoramento, alertas de falha e health check.
 - Ambiente de staging separado da produção.
 - Deploy gradual, rollback documentado e nenhum token no código.
@@ -170,7 +170,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Fase F — Testes e lançamento
 - Testes unitários, integração, concorrência, migração e restauração.
-- Teste em servidor de staging.
+- Roteiro operacional completo em `docs/STAGING.md`; execução real em servidor de staging ainda pendente.
 - Aprovação final do proprietário antes de qualquer deploy.
 
 ## Decisões ainda necessárias antes de automatizar regras irreversíveis
