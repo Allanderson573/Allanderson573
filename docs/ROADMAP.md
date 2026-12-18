@@ -42,6 +42,9 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Relatório de oferta monetária, dívida ativa e taxas; consulta do livro de auditoria.
 - Backups SQLite automáticos a cada 24 horas, verificação de integridade, retenção de 14 dias, download restrito ao proprietário e utilitário de restauração offline.
 - Caminho do banco configurável para manter staging isolado da base de produção.
+- Inicialização fail-closed: exige token, proprietário global e servidor de staging; sincronização global exige duas variáveis de ambiente explícitas.
+- Arquivos SQLite e backups com permissões restritas em sistemas POSIX; backup valida integridade, referências e esquema mínimo antes de ser aceito.
+- Documentação operacional de segurança, resposta a incidentes, limites do SQLite e plano de migração para PostgreSQL.
 - CodeQL e Dependabot configurados para análise estática e atualização de dependências.
 - Validação de valores e variáveis de ambiente com limites; limites máximos de saldo aplicados a todos os créditos; cores de painéis configuráveis por comando.
 - Chaves de idempotência derivadas do ID de interação do Discord em depósitos, saques, transferências, empréstimos, pagamentos e ajustes.
@@ -54,9 +57,10 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
-- 37 testes passaram na última execução confirmada, cobrindo transferências concorrentes, idempotência, empréstimos híbridos, auditoria, relatório econômico, recompensas, carreiras, presença, migrações, backups e registro dos comandos.
+- A suíte foi ampliada para 50 testes; a nova execução da matriz de CI está pendente de conclusão, cobrindo também configuração segura de inicialização, sincronização global explícita, permissões de arquivos, esquema de backup, datas legadas, promoção por mérito e expedientes concorrentes.
 - Migração aditiva das tabelas antigas de empréstimos e transações testada.
-- Backup SQLite com verificação de integridade e política de retenção testados; restauração offline e rejeição de backup corrompido cobertas por testes.
+- Backup SQLite com verificação de integridade, referências, esquema mínimo, permissões privadas e política de retenção testados; restauração offline e rejeição de backup corrompido ou incompatível cobertas por testes.
+- CI ampliada para Python 3.10, 3.11, 3.12 e 3.13, incluindo pip check, compilação e testes.
 - Limites máximos de saldo verificados em transferências, saques/depósitos, recompensas, salários, ajustes e aprovação de empréstimos.
 - Nomes de parâmetros dos comandos slash verificados como inglês e sem underscores.
 
@@ -64,7 +68,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Login com token real e inicialização do bot conectado ao Discord.
 - Sincronização global dos comandos e teste das permissões em servidor de staging.
 - Utilitário de restauração offline com verificação de integridade implementado e coberto por teste automatizado; ainda falta executar o procedimento manual em uma instalação Discord de staging.
-- Carga, concorrência de múltiplas instâncias e migração para PostgreSQL antes de escala maior.
+- Carga, concorrência de múltiplas instâncias e migração para PostgreSQL antes de escala maior. O plano e as invariantes de migração estão documentados em docs/ARCHITECTURE.md.
 - Monitoramento prolongado dos ciclos automáticos de presença e backup.
 
 ## Arquitetura desejada
