@@ -56,7 +56,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Extensão de recompensas registrada no carregamento do bot.
 
 ### Validado por automação
-- GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados.
+- GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados; CodeQL passou no HEAD validado e pip-audit não encontrou vulnerabilidades conhecidas nas dependências auditadas.
 - A suíte foi ampliada para 51 testes passaram na matriz Python 3.10, 3.11, 3.12 e 3.13 no commit 297b6c9, cobrindo também configuração segura de inicialização, sincronização global explícita, permissões de arquivos, esquema de backup, datas legadas, promoção por mérito e expedientes concorrentes.
 - Migração aditiva das tabelas antigas de empréstimos e transações testada.
 - Backup SQLite com verificação de integridade, referências, esquema mínimo, permissões privadas e política de retenção testados; restauração offline e rejeição de backup corrompido ou incompatível cobertas por testes.
