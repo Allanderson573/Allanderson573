@@ -70,7 +70,7 @@ As cores de cada painel podem ser configuradas individualmente no arquivo `.env`
 
 ## Backups e recuperação
 
-O bot cria um backup SQLite verificado ao ficar pronto e repete a operação a cada 24 horas. O padrão mantém 14 dias de cópias em `backups/`; o proprietário também pode solicitar uma cópia por `/backupdatabase`. O diretório é ignorado pelo Git. Antes de produção, a restauração deve ser testada em ambiente separado.
+O bot cria um backup SQLite verificado ao ficar pronto e repete a operação a cada 24 horas. O padrão mantém 14 dias de cópias em `backups/`; o proprietário também pode solicitar uma cópia por `/backupdatabase`. O diretório é ignorado pelo Git. Para restaurar, desligue o bot e use `python scripts/restore_backup.py CAMINHO_DO_BACKUP --confirm`; a rotina valida integridade e substitui o banco configurado em `DATABASE_PATH`. Faça isso primeiro em staging. Nunca restaure com o bot ligado.
 
 ## Segurança de operações
 
@@ -96,6 +96,6 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 ## Planejamento e estado
 
-Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite.
+Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para a arquitetura completa, fases, regras pendentes e critérios de aceite. O roteiro completo de teste funcional e restauração está em [docs/STAGING.md](docs/STAGING.md).
 
 **Estado de validação:** a integração contínua executou `compileall` e 26 testes automatizados com sucesso, incluindo concorrência financeira, idempotência, empréstimos, recompensas, carreiras, migrações, backups e registro dos comandos. Ainda faltam teste de inicialização e sincronização em um servidor Discord de staging, teste real de restauração do backup e avaliação de escala. Não é uma declaração de prontidão para produção. A branch `main` não é alterada.
