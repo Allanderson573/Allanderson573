@@ -9,7 +9,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from database import DB, ensure as ensure_account, fmt
+from database import DB, ensure as ensure_account, credit_account, fmt
 from presentation import embed_color
 from config import env_int
 
@@ -144,7 +144,7 @@ async def do_work(user_id: int, department: str):
         xp_gain = 60 + (level - 1) * 10
         task = random.choice(info["tasks"])
         stamp = now.isoformat(timespec="seconds")
-        await db.execute("UPDATE accounts SET bank=bank+? WHERE user_id=?", (salary, user_id))
+        await credit_account(db, user_id, "bank", salary)
         await db.execute(
             "INSERT INTO transactions(user_id,kind,amount,note) VALUES(?,?,?,?)",
             (user_id, "career_salary", salary, f"{department}: {task}"),
