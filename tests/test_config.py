@@ -6,7 +6,7 @@ from config import command_sync_settings, validate_runtime_config
 class RuntimeConfigTests(unittest.TestCase):
     def test_guild_sync_is_the_default_and_requires_a_positive_server_id(self):
         self.assertEqual(command_sync_settings({"GUILD_ID": "12345"}), ("guild", 12345))
-        for guild_id in ("", "0", "-1", "not-a-number"):
+        for guild_id in ("", "0", "-1", "not-a-number", "9223372036854775808"):
             with self.subTest(guild_id=guild_id), self.assertRaises(ValueError):
                 command_sync_settings({"GUILD_ID": guild_id})
 
@@ -34,6 +34,10 @@ class RuntimeConfigTests(unittest.TestCase):
         result = validate_runtime_config(valid)
         self.assertEqual(result["owner_id"], 123456789)
         self.assertEqual(result["sync_mode"], "guild")
+        oversized_owner = dict(valid)
+        oversized_owner["BOT_OWNER_ID"] = "9223372036854775808"
+        with self.assertRaises(ValueError):
+            validate_runtime_config(oversized_owner)
         for key in ("DISCORD_TOKEN", "BOT_OWNER_ID", "GUILD_ID"):
             invalid = dict(valid)
             invalid[key] = ""
