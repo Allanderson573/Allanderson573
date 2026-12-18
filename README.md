@@ -90,7 +90,11 @@ A economia é global. Por isso, ser administrador de um servidor Discord não co
 2. Instale as dependências: `pip install -r requirements.txt`.
 3. Copie `.env.example` para `.env`.
 4. Configure `DISCORD_TOKEN` e `BOT_OWNER_ID`; os demais valores têm padrões documentados.
-5. Execute `python bot.py` somente em ambiente de teste, depois de configurar o token.
+5. Para staging, configure `GUILD_ID`, mantenha `COMMAND_SYNC_MODE=guild` e `ALLOW_GLOBAL_COMMAND_SYNC=false`.
+6. Configure `BOT_OWNER_ID` com seu ID numérico de usuário Discord.
+7. Execute `python bot.py` somente em ambiente de teste, depois de configurar todos os valores obrigatórios.
+
+A sincronização de comandos é restrita a um servidor por padrão. A sincronização global exige `COMMAND_SYNC_MODE=global` e `ALLOW_GLOBAL_COMMAND_SYNC=true`, além de token e proprietário válidos. Isso evita publicar comandos globais por acidente.
 
 Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são ignorados pelo Git.
 
