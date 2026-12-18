@@ -7,6 +7,7 @@ from commands.banco import Banco
 from commands.careers import Careers
 from commands.rewards import Rewards
 from commands.maintenance import Maintenance
+from commands.portfolio import Portfolio
 
 
 class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
@@ -16,6 +17,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         await bot.add_cog(Careers(bot))
         await bot.add_cog(Rewards(bot))
         await bot.add_cog(Maintenance(bot))
+        await bot.add_cog(Portfolio(bot))
         names = {command.name for command in bot.tree.get_commands()}
         expected = {
             "balance", "deposit", "withdraw", "transfer", "loan", "repayloan", "loanstatus",
@@ -23,8 +25,10 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "adjustbalance", "auditlog", "economyreport", "backupdatabase",
             "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence", "staffrecords",
             "rewards", "dailyreward", "weeklyreward", "monthlyreward",
+            "profile", "networth", "richest", "workrank", "myloans",
         }
         self.assertEqual(names, expected)
+        self.assertEqual(len(names), 32)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
