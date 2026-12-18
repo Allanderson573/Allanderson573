@@ -48,9 +48,9 @@ class Banco(commands.Cog):
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="deposit", description="Deposite Galeões da carteira no banco.")
-    async def depositar(self, interaction: discord.Interaction, valor: str):
+    async def depositar(self, interaction: discord.Interaction, amount: str):
         try:
-            amount = parse_amount(valor)
+            amount = parse_amount(amount)
             await move(interaction.user.id, amount, "wallet", "bank", "deposito", str(interaction.id))
             await interaction.response.send_message(
                 f"🏦 **Depósito confirmado.** {fmt(amount)} foram guardados em seu cofre.",
@@ -60,9 +60,9 @@ class Banco(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
 
     @app_commands.command(name="withdraw", description="Retire Galeões do banco para sua carteira.")
-    async def sacar(self, interaction: discord.Interaction, valor: str):
+    async def sacar(self, interaction: discord.Interaction, amount: str):
         try:
-            amount = parse_amount(valor)
+            amount = parse_amount(amount)
             await move(interaction.user.id, amount, "bank", "wallet", "saque", str(interaction.id))
             await interaction.response.send_message(
                 f"🔐 **Saque autorizado.** {fmt(amount)} foram transferidos para sua carteira.",
@@ -73,17 +73,17 @@ class Banco(commands.Cog):
 
     @app_commands.command(name="transfer", description="Envie Galeões para outro bruxo.")
     async def transferir(
-        self, interaction: discord.Interaction, destinatario: discord.User, valor: str
+        self, interaction: discord.Interaction, recipient: discord.User, amount: str
     ):
-        if destinatario.bot:
+        if recipient.bot:
             await interaction.response.send_message("Contas de criaturas automatizadas não recebem transferências.", ephemeral=True)
             return
         try:
             amount = parse_amount(valor)
-            fee = await transfer(interaction.user.id, destinatario.id, amount, FEE, str(interaction.id))
+            fee = await transfer(interaction.user.id, recipient.id, amount, FEE, str(interaction.id))
             embed = discord.Embed(
                 title="✨ Transferência concluída",
-                description=f"Os cofres registraram o envio para {destinatario.mention}.",
+                description=f"Os cofres registraram o envio para {recipient.mention}.",
                 color=embed_color("TRANSFER_PANEL_COLOR", discord.Color.gold()),
             )
             embed.add_field(name="Valor enviado", value=fmt(amount), inline=True)
@@ -94,7 +94,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
 
     @app_commands.command(name="loan", description="Solicite crédito; valores altos exigem aprovação do proprietário.")
-    async def emprestimo(self, interaction: discord.Interaction, valor: str):
+    async def emprestimo(self, interaction: discord.Interaction, amount: str):
         try:
             amount = parse_amount(valor)
             result = await loan(interaction.user.id, amount, INTEREST, AUTO_LOAN_LIMIT, str(interaction.id))
@@ -116,7 +116,7 @@ class Banco(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
 
     @app_commands.command(name="repayloan", description="Pague total ou parcialmente seu empréstimo.")
-    async def pagar_emprestimo(self, interaction: discord.Interaction, valor: str):
+    async def pagar_emprestimo(self, interaction: discord.Interaction, amount: str):
         try:
             amount = parse_amount(valor)
             remaining = await pay_loan(interaction.user.id, amount, str(interaction.id))
@@ -205,31 +205,31 @@ class Banco(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
 
     @app_commands.command(name="approveloan", description="Proprietário: aprove uma solicitação de empréstimo.")
-    async def approveloan(self, interaction: discord.Interaction, loan_id: app_commands.Range[int, 1]):
-        await self._decide_loan(interaction, loan_id, True)
+    async def approveloan(self, interaction: discord.Interaction, loanid: app_commands.Range[int, 1]):
+        await self._decide_loan(interaction, loanid, True)
 
     @app_commands.command(name="rejectloan", description="Proprietário: recuse uma solicitação de empréstimo.")
-    async def rejectloan(self, interaction: discord.Interaction, loan_id: app_commands.Range[int, 1]):
-        await self._decide_loan(interaction, loan_id, False)
+    async def rejectloan(self, interaction: discord.Interaction, loanid: app_commands.Range[int, 1]):
+        await self._decide_loan(interaction, loanid, False)
 
     @app_commands.command(name="adjustbalance", description="Proprietário: ajuste o saldo de uma conta.")
     async def ajustar_saldo(
-        self, interaction: discord.Interaction, usuario: discord.User,
-        conta: str, operacao: str, valor: str, motivo: str,
+        self, interaction: discord.Interaction, target: discord.User,
+        account: str, operation: str, amount: str, reason: str,
     ):
         if not bank_admin(interaction):
             await interaction.response.send_message("Apenas o proprietário global pode ajustar saldos.", ephemeral=True)
             return
         try:
-            account = conta.lower()
-            operation = operacao.lower()
+            account = account.lower()
+            operation = operation.lower()
             if account not in ("bank", "wallet") or operation not in ("adicionar", "retirar"):
                 raise ValueError("Conta: bank ou wallet. Operação: adicionar ou retirar.")
             amount = parse_amount(valor)
             delta = amount if operation == "adicionar" else -amount
-            await adjust(interaction.user.id, usuario.id, account, delta, motivo, str(interaction.id))
+            await adjust(interaction.user.id, target.id, account, delta, reason, str(interaction.id))
             await interaction.response.send_message(
-                f"🔏 Ajuste contábil concluído para {usuario.mention}. Motivo registrado no livro de auditoria.",
+                f"🔏 Ajuste contábil concluído para {target.mention}. Motivo registrado no livro de auditoria.",
                 ephemeral=True,
             )
         except ValueError as exc:
