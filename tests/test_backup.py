@@ -51,6 +51,7 @@ class BackupTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / "live.db"
+            database.DB = target
             backup.DB = target
             await database.init_db()
             await database.balances(778)
