@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 import aiosqlite
 
-DB = Path(__file__).with_name("gringotes.db")
+_db_path = Path(os.getenv("DATABASE_PATH", str(Path(__file__).with_name("gringotes.db")))).expanduser()
+DB = _db_path if _db_path.is_absolute() else Path(__file__).resolve().parent / _db_path
 GALEAO, SICLE = 493, 29
 MAX_MONEY = 9_000_000_000_000_000
 AMOUNT_TOKEN = re.compile(r"^(0|[1-9][0-9]*)([gsn])$", re.IGNORECASE)
 
 
 async def init_db():
+    DB.parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(DB) as db:
         await db.execute("PRAGMA journal_mode=WAL")
         await db.execute("PRAGMA busy_timeout=5000")
