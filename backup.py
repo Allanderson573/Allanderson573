@@ -25,9 +25,6 @@ def _create_backup() -> Path:
     target_db = sqlite3.connect(destination)
     try:
         source_db.backup(target_db)
-        result = target_db.execute("PRAGMA integrity_check").fetchone()
-        if not result or result[0] != "ok":
-            raise sqlite3.DatabaseError("A verificação de integridade do backup falhou.")
         target_db.commit()
     except Exception:
         target_db.close()
@@ -37,6 +34,10 @@ def _create_backup() -> Path:
     else:
         target_db.close()
         source_db.close()
+
+    if os.name == "posix":
+        os.chmod(destination, 0o600)
+    _verify_database(destination)
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
     for old_backup in BACKUP_DIR.glob("gringotes-*.sqlite3"):
@@ -58,9 +59,26 @@ def _verify_database(path: Path) -> None:
         result = connection.execute("PRAGMA integrity_check").fetchone()
         if not result or result[0] != "ok":
             raise sqlite3.DatabaseError("A verificação de integridade do banco falhou.")
-        quick = connection.execute("PRAGMA foreign_key_check").fetchall()
-        if quick:
+        violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
             raise sqlite3.DatabaseError("O banco contém referências inconsistentes.")
+
+        required_columns = {
+            "accounts": {"user_id", "bank", "wallet"},
+            "transactions": {"user_id", "kind", "amount"},
+            "loans": {"user_id", "principal", "due", "status"},
+            "audit": {"admin_id", "target_id", "account", "delta", "reason"},
+        }
+        for table, required in required_columns.items():
+            columns = {
+                row[1]
+                for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+            }
+            if not required.issubset(columns):
+                missing = ", ".join(sorted(required - columns))
+                raise sqlite3.DatabaseError(
+                    f"O arquivo não possui o esquema mínimo de Gringotes: {table} ({missing})."
+                )
     finally:
         connection.close()
 
@@ -89,6 +107,8 @@ def _restore_backup(source: Path, target: Path) -> Path:
             target_db.close()
             source_db.close()
         _verify_database(temporary)
+        if os.name == "posix":
+            os.chmod(temporary, 0o600)
         # The caller must stop the bot so no process holds these SQLite sidecars open.
         Path(f"{target}-wal").unlink(missing_ok=True)
         Path(f"{target}-shm").unlink(missing_ok=True)
