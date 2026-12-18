@@ -10,7 +10,8 @@ from pathlib import Path
 from config import env_int
 from database import DB
 
-BACKUP_DIR = Path(os.getenv("BACKUP_DIR", str(Path(__file__).with_name("backups"))))
+_backup_dir = Path(os.getenv("BACKUP_DIR", str(Path(__file__).with_name("backups")))).expanduser()
+BACKUP_DIR = _backup_dir if _backup_dir.is_absolute() else Path(__file__).resolve().parent / _backup_dir
 RETENTION_DAYS = env_int("BACKUP_RETENTION_DAYS", 14, 1, 365)
 
 
