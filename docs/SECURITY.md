@@ -34,7 +34,8 @@ O processo também recusa iniciar sem token e ID do proprietário válidos. Não
 - Manter o SQLite em disco local persistente, fora de diretórios públicos.
 - Não executar múltiplas instâncias gravadoras sobre o mesmo arquivo.
 - Em sistemas POSIX, backups gerados pelo bot recebem permissão de arquivo 0600.
-- Cada backup é verificado quanto à integridade e ao esquema mínimo do banco.
+- Cada backup é verificado quanto à integridade, ao esquema mínimo e à consistência de saldos, empréstimos, recompensas e carreiras.
+- A CI executa CodeQL, Dependabot e auditoria de vulnerabilidades das dependências com pip-audit.
 - Restauração exige bot desligado, arquivo verificado e confirmação explícita.
 - Manter ao menos uma cópia externa, protegida e criptografada antes de produção.
 - Testar a restauração em staging; nunca experimentar com a única cópia de produção.
