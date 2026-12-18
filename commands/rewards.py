@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from database import DB, GALEAO, ensure as ensure_account, fmt
+from database import DB, GALEAO, ensure as ensure_account, credit_account, fmt
 from presentation import embed_color
 from config import env_int
 
@@ -57,7 +57,8 @@ async def claim_reward(user_id: int, reward_type: str) -> dict:
     if reward_type not in {"daily", "weekly", "monthly"}:
         raise ValueError("Tipo de recompensa inválido.")
 
-    day_key, week_key, month_key, stamp = periods()
+    now = datetime.now(timezone.utc)
+    day_key, week_key, month_key, stamp = periods(now)
     period_key = {"daily": day_key, "weekly": week_key, "monthly": month_key}[reward_type]
     base = {
         "daily": DAILY_REWARD,
@@ -81,7 +82,7 @@ async def claim_reward(user_id: int, reward_type: str) -> dict:
 
         if reward_type == "weekly":
             # Use the actual ISO week boundary rather than a rolling seven-day window.
-            iso = datetime.now(timezone.utc).isocalendar()
+            iso = now.isocalendar()
             monday = datetime.fromisocalendar(iso.year, iso.week, 1).date().isoformat()
             cur = await db.execute(
                 "SELECT COUNT(*) FROM reward_claims WHERE user_id=? AND reward_type='daily' "
@@ -144,10 +145,7 @@ async def claim_reward(user_id: int, reward_type: str) -> dict:
             streak = None
 
         total = (base + streak_bonus) * GALEAO
-        await db.execute(
-            "UPDATE accounts SET bank=bank+? WHERE user_id=?",
-            (total, user_id),
-        )
+        await credit_account(db, user_id, "bank", total)
         await db.execute(
             "INSERT INTO reward_claims(user_id,reward_type,period_key,amount) VALUES(?,?,?,?)",
             (user_id, reward_type, period_key, total),
