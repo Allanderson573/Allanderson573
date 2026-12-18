@@ -46,6 +46,12 @@ class CareerSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row[2], 0)
         self.assertIsNone(row[5])
 
+    async def test_work_cooldown_is_enforced_per_department(self):
+        user = 3009
+        await careers.do_work(user, "services")
+        with self.assertRaisesRegex(ValueError, "Novo expediente disponível"):
+            await careers.do_work(user, "services")
+
     async def test_warning_reduces_performance_and_is_audited(self):
         user = 3002
         await careers.fetch_career(user, "services")
