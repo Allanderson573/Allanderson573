@@ -25,6 +25,7 @@ class GringotesBot(commands.Bot):
         await self.load_extension("commands.careers")
         await self.load_extension("commands.rewards")
         await self.load_extension("commands.maintenance")
+        await self.load_extension("commands.portfolio")
         if RUNTIME_CONFIG["sync_mode"] == "guild":
             guild = discord.Object(id=RUNTIME_CONFIG["guild_id"])
             self.tree.copy_global_to(guild=guild)
