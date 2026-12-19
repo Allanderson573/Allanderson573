@@ -82,6 +82,20 @@ class GovernanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(articles[0][0], article_id)
         self.assertEqual(articles[0][1], "Comunicado da Câmara")
 
+    async def test_tournament_points_are_audited_and_ranked(self):
+        season_id = await governance.create_season(
+            900, "Copa de Gringotes", "Competição de teste com pontuação registrada pela administração.", 20,
+        )
+        await governance.join_season(101)
+        await governance.join_season(202)
+        self.assertEqual(await governance.award_season_points(900, season_id, 101, 20, "Vitória na etapa classificatória."), 20)
+        self.assertEqual(await governance.award_season_points(900, season_id, 202, 35, "Resultado da prova final."), 35)
+        rows = await governance.season_leaderboard(season_id)
+        self.assertEqual(rows[0][0], 202)
+        self.assertEqual(rows[0][1], 35)
+        with self.assertRaises(ValueError):
+            await governance.award_season_points(900, season_id, 303, 10, "Participante não inscrito no torneio.")
+
     async def test_expired_season_closes_and_new_season_can_start(self):
         season_id = await governance.create_season(
             900, "Temporada encerrada", "Temporada de teste para verificar encerramento automático.", 30,
