@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**49 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**51 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -62,6 +62,8 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ### Administração global — 1
 - `/adminpanel` — painel privado do proprietário com visão consolidada de contas, saldos, crédito, mercado, estoque oficial, atendimento e movimentações.
+- `/setbotcolor` — define uma única cor hexadecimal persistente para todos os painéis.
+- `/resetbotcolor` — remove a cor global e restaura os padrões individuais.
 
 ### Comércio mágico — 10
 - `/shop` — apresenta o catálogo oficial de Gringotes e o acesso ao mercado entre jogadores.
@@ -109,7 +111,7 @@ O patrimônio líquido atualmente considera somente os ativos financeiros existe
 
 ## Personalização dos painéis
 
-As cores de cada painel podem ser configuradas individualmente no arquivo `.env` por variáveis `*_PANEL_COLOR`, usando hexadecimal RGB (por exemplo, `DAA520` ou `#DAA520`). Valores inválidos usam a cor padrão do painel. O intervalo entre expedientes também é configurável por `CAREER_COOLDOWN_HOURS`.
+O proprietário pode definir uma cor única e persistente para todos os painéis com `/setbotcolor` (hexadecimal RGB, por exemplo `#DAA520`) e restaurar os padrões com `/resetbotcolor`. A escolha fica salva no SQLite e é carregada na inicialização. Sem uma cor global, cada painel usa as variáveis `*_PANEL_COLOR` do `.env` e seu fallback seguro. O intervalo entre expedientes também é configurável por `CAREER_COOLDOWN_HOURS`.
 
 ## Backups e recuperação
 
