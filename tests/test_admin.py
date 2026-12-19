@@ -1,0 +1,52 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import database
+from commands import admin, catalog, market, support
+
+
+class AdministrationDashboardTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.old_paths = (database.DB, admin.DB, catalog.DB, market.DB, support.DB)
+        path = Path(self.temp.name) / "admin-test.sqlite3"
+        database.DB = admin.DB = catalog.DB = market.DB = support.DB = path
+        await database.init_db()
+        await market.init_market_db()
+        await catalog.init_catalog_db()
+        await support.init_support_db()
+
+    async def asyncTearDown(self):
+        database.DB, admin.DB, catalog.DB, market.DB, support.DB = self.old_paths
+        self.temp.cleanup()
+
+    async def test_dashboard_summarizes_global_systems(self):
+        await database.balances(101)
+        await database.balances(202)
+        await market.create_listing(101, "Mapa antigo", "Mapa de colecionador", 2 * database.GALEAO)
+        await catalog.add_catalog_item(999, "Livro bancário", "Livro oficial de registros", 5, 7)
+        await support.open_request(
+            101, "Dúvida sobre transferência",
+            "Preciso confirmar uma movimentação que aparece no meu extrato.",
+        )
+        async with database.aiosqlite.connect(database.DB) as db:
+            await db.execute(
+                "INSERT INTO loans(user_id,principal,due,status) VALUES(?,?,?,'pending')",
+                (202, 10 * database.GALEAO, 11 * database.GALEAO),
+            )
+            await db.commit()
+
+        snapshot = await admin.admin_snapshot()
+        self.assertEqual(snapshot["accounts"], 2)
+        self.assertEqual(snapshot["bank_total"], 200 * database.GALEAO)
+        self.assertEqual(snapshot["active_listings"], 1)
+        self.assertEqual(snapshot["active_products"], 1)
+        self.assertEqual(snapshot["official_stock"], 7)
+        self.assertEqual(snapshot["open_requests"], 1)
+        self.assertEqual(snapshot["pending_loans"], 1)
+        self.assertEqual(snapshot["transaction_count"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
