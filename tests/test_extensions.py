@@ -44,7 +44,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "profile", "networth", "richest", "workrank", "myloans", "careerboard",
             "shop", "sellitem", "marketplace", "buylisting", "cancellisting", "inventory",
             "openrequest", "myrequests", "pendingrequests", "answerrequest", "closerequest",
-            "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",
+            "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "useitem", "adminpanel", "setbotcolor", "resetbotcolor",
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
             "casefile", "investigationlist", "investigationupdate", "caseappeal", "appeals", "appealdecide", "prophet", "publishnews",
             "seasonstatus", "seasonjoin", "seasoncreate", "tournamentrank", "seasonpoints",
@@ -54,7 +54,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "insuranceplans", "insurancecreate", "insurancefund", "policybuy", "mypolicies", "claimopen", "claimlist", "claimdecide",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 90)
+        self.assertEqual(len(names), 91)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
