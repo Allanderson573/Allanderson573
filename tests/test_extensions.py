@@ -14,6 +14,7 @@ from commands.catalog import Catalog
 from commands.admin import Administration
 from commands.governance import Governance
 from commands.estate import Estate
+from commands.contracts import Contracts
 
 
 class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
@@ -30,6 +31,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         await bot.add_cog(Administration(bot))
         await bot.add_cog(Governance(bot))
         await bot.add_cog(Estate(bot))
+        await bot.add_cog(Contracts(bot))
         names = {command.name for command in bot.tree.get_commands()}
         expected = {
             "balance", "deposit", "withdraw", "transfer", "loan", "repayloan", "loanstatus",
@@ -44,14 +46,14 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
             "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",
             "seasonstatus", "seasonjoin", "seasoncreate",
-            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
+            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",\n            "contractcreate", "contractinbox", "contractaccept", "contractreject",\n            "contractcomplete", "contractdispute", "contractresolve", "contractlist",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 69)
+        self.assertEqual(len(names), 77)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
-            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid",
+            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid", "terms", "contractid", "outcome",
         }
         for command in bot.tree.get_commands():
             for option in command.parameters:
