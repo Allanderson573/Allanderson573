@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**90 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**91 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -76,8 +76,9 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/catalogstock` — proprietário global repõe o estoque de um produto.
 - `/catalogremove` — proprietário global desativa um produto sem apagar o histórico.
 - `/buyshopitem` — compra produto oficial com quantidade e débito atômico.
+- `/useitem` — consome um produto funcional do inventário e aplica seu efeito em uma carreira ativa.
 
-As compras entre jogadores debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. A loja oficial usa catálogo separado, estoque controlado pelo proprietário, preço em Galeões, compra atômica, inventário e registro no extrato. Cadastro, reposição e desativação geram trilha administrativa. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
+As compras entre jogadores debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. A loja oficial usa catálogo separado, estoque, preço em Galeões, compra atômica, inventário e registro no extrato. Cadastro, reposição e desativação geram trilha administrativa. Três consumíveis são cadastrados automaticamente uma única vez: Poção de Recuperação (+10 de desempenho), Elixir de Aprendizagem (+100 XP) e Ampulheta de Turno (remove a espera do próximo expediente). O titular compra com `/buyshopitem`, consulta `/inventory` e utiliza com `/useitem`, selecionando um dos três departamentos. O item só é consumido quando o efeito é aplicado com sucesso; a utilização também é registrada no histórico profissional e no extrato. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
 
 ### Atendimento — 5
 - `/openrequest` — abre protocolo privado com assunto e descrição.
