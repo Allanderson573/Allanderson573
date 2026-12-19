@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,6 +38,21 @@ class SupportRequestTests(unittest.IsolatedAsyncioTestCase):
             await support.open_request(101, f"Pedido de suporte {index}", "Preciso de orientação sobre uma operação bancária.")
         with self.assertRaisesRegex(ValueError, "cinco solicitações"):
             await support.open_request(101, "Sexto pedido", "Preciso de mais uma orientação sobre minha conta.")
+
+    async def test_concurrent_requests_cannot_exceed_active_limit(self):
+        async def submit(index):
+            return await support.open_request(
+                303,
+                f"Solicitação simultânea {index}",
+                "Preciso de orientação sobre uma operação registrada na minha conta.",
+            )
+
+        results = await asyncio.gather(*(submit(index) for index in range(8)), return_exceptions=True)
+        created = [value for value in results if isinstance(value, int)]
+        rejected = [value for value in results if isinstance(value, ValueError)]
+        self.assertEqual(len(created), 5)
+        self.assertEqual(len(rejected), 3)
+        self.assertEqual(len(await support.user_requests(303)), 5)
 
     async def test_answer_requires_open_request(self):
         request_id = await support.open_request(101, "Consulta de protocolo", "Preciso consultar o andamento de uma solicitação.")
