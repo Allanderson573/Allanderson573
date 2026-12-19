@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**44 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**48 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -60,15 +60,19 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 ### Manutenção — 1
 - `/backupdatabase` — gera e disponibiliza backup verificado; proprietário global.
 
-### Comércio mágico — 6
-- `/shop` — apresenta o funcionamento do comércio mágico.
+### Comércio mágico — 10
+- `/shop` — apresenta o catálogo oficial de Gringotes e o acesso ao mercado entre jogadores.
 - `/sellitem` — publica um anúncio global com item, descrição e preço definido pelo vendedor.
 - `/marketplace` — lista anúncios ativos da economia global.
 - `/buylisting` — compra um anúncio; pagamento e transferência do item são atômicos.
 - `/cancellisting` — permite ao vendedor retirar o próprio anúncio.
-- `/inventory` — consulta os itens recebidos em compras no mercado.
+- `/inventory` — consulta os itens recebidos em compras no mercado ou na loja oficial.
+- `/catalogadd` — proprietário global cadastra produto, preço em Galeões e estoque inicial.
+- `/catalogstock` — proprietário global repõe o estoque de um produto.
+- `/catalogremove` — proprietário global desativa um produto sem apagar o histórico.
+- `/buyshopitem` — compra produto oficial com quantidade e débito atômico.
 
-As compras debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
+As compras entre jogadores debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. A loja oficial usa catálogo separado, estoque controlado pelo proprietário, preço em Galeões, compra atômica, inventário e registro no extrato. Cadastro, reposição e desativação geram trilha administrativa. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
 
 ### Atendimento — 5
 - `/openrequest` — abre protocolo privado com assunto e descrição.
@@ -137,4 +141,4 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para fases e regras pendentes, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para limites do banco e migração de escala, [docs/SECURITY.md](docs/SECURITY.md) para segurança operacional e [docs/STAGING.md](docs/STAGING.md) para o roteiro de teste funcional e restauração.
 
-**Estado de validação:** antes desta expansão, a CI executou 51 testes automatizados aprovados em Python 3.10, 3.11, 3.12 e 3.13, além de CodeQL e pip-audit sem vulnerabilidades conhecidas nas dependências auditadas. A nova extensão de perfil e rankings foi adicionada e sua suíte de registro foi atualizada; a CI desta revisão ainda precisa concluir. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. O bot não foi iniciado nem publicado. A branch `main` não é alterada.
+**Estado de validação:** a revisão anterior de 44 comandos concluiu a suíte de testes e CodeQL com sucesso. Esta revisão adiciona catálogo oficial, estoque, compras e novos testes automatizados; seus resultados de CI ainda precisam concluir. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. O bot não foi iniciado nem publicado. A branch `main` não é alterada.
