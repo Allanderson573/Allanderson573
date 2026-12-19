@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**39 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**44 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -69,6 +69,15 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/inventory` — consulta os itens recebidos em compras no mercado.
 
 As compras debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
+
+### Atendimento — 5
+- `/openrequest` — abre protocolo privado com assunto e descrição.
+- `/myrequests` — acompanha os próprios protocolos e respostas.
+- `/pendingrequests` — proprietário global consulta a fila de atendimento.
+- `/answerrequest` — proprietário global registra uma resposta.
+- `/closerequest` — titular encerra a própria solicitação; proprietário pode encerrar qualquer protocolo.
+
+O sistema limita cada titular a cinco solicitações abertas/em atendimento, mantém histórico e impede respostas a protocolos encerrados.
 
 ## Três carreiras oficiais
 
