@@ -68,3 +68,11 @@ O processo também recusa iniciar sem token e ID do proprietário válidos. Não
 - Publicações do Profeta Diário e criação de temporadas exigem autorização do proprietário.
 - Temporadas não distribuem prêmios automaticamente; recompensas e critérios competitivos precisam de definição e aprovação.
 - Indicadores do Banco Central são somente leitura; não existe emissão monetária implementada nesta etapa.
+
+
+## Recursos e revisão de casos
+
+- Um caso encerrado pode receber um único recurso do denunciante, com justificativa registrada.
+- O recurso não muda o resultado original até a decisão administrativa.
+- A aceitação reabre a investigação; a rejeição preserva a decisão anterior.
+- Todas as decisões ficam registradas na auditoria. O fluxo atual usa o proprietário global como revisor; independência e impedimento de conflito de interesse ainda são melhorias pendentes.
