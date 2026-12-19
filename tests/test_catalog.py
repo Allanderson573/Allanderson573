@@ -22,6 +22,10 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
         await market.init_market_db()
         await careers.init_career_db()
         await catalog.init_catalog_db()
+        # Keep ordinary unit tests isolated from the production starter catalog.
+        async with __import__("aiosqlite").connect(path) as db:
+            await db.execute("DELETE FROM shop_catalog")
+            await db.commit()
 
     async def asyncTearDown(self):
         database.DB = self.old_database_path
