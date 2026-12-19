@@ -46,7 +46,9 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
             "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",
             "seasonstatus", "seasonjoin", "seasoncreate",
-            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",\n            "contractcreate", "contractinbox", "contractaccept", "contractreject",\n            "contractcomplete", "contractdispute", "contractresolve", "contractlist",
+            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
+            "contractcreate", "contractinbox", "contractaccept", "contractreject",
+            "contractcomplete", "contractdispute", "contractresolve", "contractlist",
         }
         self.assertEqual(names, expected)
         self.assertEqual(len(names), 77)
