@@ -54,7 +54,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Recompensa semanal exige três resgates diários na semana atual; mensal exige dez resgates diários no mês atual.
 - Valores e critérios configuráveis no `.env`.
 - Extensão de recompensas registrada no carregamento do bot.
-- Nova extensão `commands/portfolio.py` registrada no bot: `/profile`, `/networth`, `/richest`, `/workrank` e `/myloans`.
+- Nova extensão `commands/portfolio.py` registrada no bot: `/profile`, `/networth`, `/richest`, `/workrank`, `/myloans` e `/careerboard`.
 - Perfil privado com saldos, dívida ativa, patrimônio líquido e resumo agregado das três carreiras.
 - Patrimônio líquido calculado sem ponto flutuante: banco + carteira − dívidas ativas; bens não implementados ficam explicitamente fora do cálculo.
 - Rankings globais somente de leitura: dez maiores patrimônios líquidos e dez titulares com maior XP acumulado.
@@ -86,7 +86,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 32 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 5 de perfil/patrimônio/rankings e 1 de manutenção. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 33 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings e 1 de manutenção. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
