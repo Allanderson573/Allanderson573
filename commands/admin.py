@@ -84,6 +84,12 @@ async def admin_snapshot() -> dict:
         pending_contracts, active_contracts, disputed_contracts = await cur.fetchone()
         cur = await db.execute("SELECT COUNT(*) FROM case_appeals WHERE status='pending'")
         pending_appeals = (await cur.fetchone())[0]
+        cur = await db.execute("SELECT balance FROM insurance_fund WHERE id=1")
+        insurance_reserve = (await cur.fetchone())[0]
+        cur = await db.execute("SELECT COUNT(*) FROM insurance_plans WHERE active=1")
+        insurance_plans = (await cur.fetchone())[0]
+        cur = await db.execute("SELECT COUNT(*) FROM insurance_claims WHERE status='pending'")
+        pending_claims = (await cur.fetchone())[0]
         await db.commit()
 
     return {
@@ -111,6 +117,9 @@ async def admin_snapshot() -> dict:
         "active_contracts": active_contracts or 0,
         "disputed_contracts": disputed_contracts or 0,
         "pending_appeals": pending_appeals,
+        "insurance_reserve": insurance_reserve,
+        "insurance_plans": insurance_plans,
+        "pending_claims": pending_claims,
     }
 
 
@@ -173,7 +182,10 @@ class Administration(commands.Cog):
                 f"> Escrituras registradas: **{snapshot['owned_properties']}**\n"
                 f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\n"
                 f"> Contratos em disputa: **{snapshot['disputed_contracts']}**\n"
-                f"> Recursos pendentes: **{snapshot['pending_appeals']}**"
+                f"> Recursos pendentes: **{snapshot['pending_appeals']}**\\n"
+                f"> Planos de seguro ativos: **{snapshot['insurance_plans']}**\\n"
+                f"> Sinistros pendentes: **{snapshot['pending_claims']}**\\n"
+                f"> Reserva da seguradora: **{fmt(snapshot['insurance_reserve'])}**"
             ),
             inline=False,
         )
