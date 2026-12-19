@@ -197,6 +197,10 @@ async def create_season(actor_id: int, name: str, description: str, duration: in
     now = datetime.now(timezone.utc)
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        await db.execute(
+            "UPDATE seasons SET status='closed' WHERE status='active' AND ends_at<=?",
+            (now.isoformat(),),
+        )
         cur = await db.execute("SELECT id FROM seasons WHERE status='active' LIMIT 1")
         if await cur.fetchone():
             await db.rollback()
@@ -217,6 +221,11 @@ async def create_season(actor_id: int, name: str, description: str, duration: in
 async def join_season(user_id: int) -> int:
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
+        now = datetime.now(timezone.utc).isoformat()
+        await db.execute(
+            "UPDATE seasons SET status='closed' WHERE status='active' AND ends_at<=?",
+            (now,),
+        )
         cur = await db.execute("SELECT id FROM seasons WHERE status='active' ORDER BY id DESC LIMIT 1")
         row = await cur.fetchone()
         if not row:
@@ -230,12 +239,19 @@ async def join_season(user_id: int) -> int:
 
 async def active_season():
     async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        await db.execute(
+            "UPDATE seasons SET status='closed' WHERE status='active' AND ends_at<=?",
+            (datetime.now(timezone.utc).isoformat(),),
+        )
         cur = await db.execute(
             "SELECT s.id,s.name,s.description,s.starts_at,s.ends_at,COUNT(e.user_id) "
             "FROM seasons s LEFT JOIN season_entries e ON e.season_id=s.id "
             "WHERE s.status='active' GROUP BY s.id ORDER BY s.id DESC LIMIT 1"
         )
-        return await cur.fetchone()
+        row = await cur.fetchone()
+        await db.commit()
+        return row
 
 
 class Governance(commands.Cog):
