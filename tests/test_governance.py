@@ -63,6 +63,22 @@ class GovernanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(articles[0][0], article_id)
         self.assertEqual(articles[0][1], "Comunicado da Câmara")
 
+    async def test_expired_season_closes_and_new_season_can_start(self):
+        season_id = await governance.create_season(
+            900, "Temporada encerrada", "Temporada de teste para verificar encerramento automático.", 30,
+        )
+        async with database.aiosqlite.connect(database.DB) as db:
+            await db.execute(
+                "UPDATE seasons SET ends_at='2000-01-01T00:00:00+00:00' WHERE id=?",
+                (season_id,),
+            )
+            await db.commit()
+        self.assertIsNone(await governance.active_season())
+        next_id = await governance.create_season(
+            900, "Nova temporada", "Uma nova temporada após o encerramento da anterior.", 10,
+        )
+        self.assertGreater(next_id, season_id)
+
     async def test_only_one_active_season_and_duplicate_join_is_safe(self):
         season_id = await governance.create_season(
             900, "Temporada inaugural", "Uma temporada de participação e desafios comunitários.", 30,
