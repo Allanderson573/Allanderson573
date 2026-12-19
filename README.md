@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**51 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**64 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -147,3 +147,19 @@ Nunca publique o token do Discord. O arquivo `.env` e os bancos SQLite são igno
 Consulte [docs/ROADMAP.md](docs/ROADMAP.md) para fases e regras pendentes, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para limites do banco e migração de escala, [docs/SECURITY.md](docs/SECURITY.md) para segurança operacional e [docs/STAGING.md](docs/STAGING.md) para o roteiro de teste funcional e restauração.
 
 **Estado de validação:** a revisão anterior de 44 comandos concluiu a suíte de testes e CodeQL com sucesso. Esta revisão adiciona catálogo oficial, estoque, compras e novos testes automatizados; seus resultados de CI ainda precisam concluir. Ainda faltam inicialização com credenciais reais, sincronização e testes funcionais em um servidor Discord de staging, ensaio operacional de restauração e avaliação de escala. O bot não foi iniciado nem publicado. A branch `main` não é alterada.
+
+
+## Governança, reputação e mundo mágico — primeira etapa
+
+A extensão `commands/governance.py` acrescenta 13 comandos:
+- `/centralbank` — indicadores de oferta monetária, titulares, dívida e taxas contabilizadas; somente leitura.
+- `/councilreport` — relatório reservado ao proprietário do Conselho Econômico.
+- `/reputation` e `/reputationadjust` — consulta e ajuste justificado de reputação, com auditoria e limites.
+- `/reportcase` e `/casefile` — denúncia privada e consulta do próprio protocolo.
+- `/investigationlist` e `/investigationupdate` — fila reservada e atualização fundamentada de casos.
+- `/prophet` e `/publishnews` — leitura e publicação de matérias do Profeta Diário.
+- `/seasonstatus`, `/seasonjoin` e `/seasoncreate` — temporadas globais com inscrição única por titular.
+
+Os relatos são alegações, não provas de culpa. O denunciante só consulta seus próprios protocolos; a fila e as decisões são reservadas ao proprietário global. Casos encerrados não podem ser reabertos pelo comando de atualização. Ajustes de reputação são limitados a dez pontos por operação e sempre auditados. Temporadas não distribuem recompensas automaticamente; valores e critérios precisam ser aprovados e configurados separadamente.
+
+Esta primeira etapa não implementa ainda o fluxo completo de tribunal com defesa e recurso, nem o mercado imobiliário, cartório contratual ou apólices. Esses módulos permanecem em desenvolvimento planejado e não devem ser considerados disponíveis.
