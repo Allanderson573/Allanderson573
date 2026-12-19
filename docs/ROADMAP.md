@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 82 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 90 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -241,7 +241,7 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 - Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
 - Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
 - Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
-- O catálogo de comandos passa a 82 comandos slash no código, ainda não sincronizados no Discord.
+- O catálogo de comandos passa a 90 comandos slash no código, ainda não sincronizados no Discord.
 
 ### Etapas ainda necessárias para completar as prioridades
 1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
@@ -292,3 +292,15 @@ A etapa implementada acima não equivale à conclusão de todas as prioridades. 
 - Lançamentos de pontos registrados na auditoria; não há premiação automática.
 - Migração aditiva adiciona coluna de pontos a bases existentes sem apagar inscrições.
 - Testes cobrem pontuação, classificação, participante não inscrito e expiração de temporada.
+
+
+### Seguradora Mágica — primeira entrega implementada
+- Catálogo de planos com prêmio, cobertura e duração definidos explicitamente pelo proprietário global.
+- Compra de apólice com débito do prêmio e crédito à reserva de seguros na mesma transação atômica.
+- Aporte administrativo à reserva debitado da conta bancária do próprio proprietário e registrado no ledger.
+- Abertura de sinistro limitada à cobertura remanescente da apólice, com uma solicitação pendente por apólice.
+- Aprovação de sinistro verifica a reserva, credita o titular, reduz a reserva e atualiza o valor indenizado em uma transação; sem reserva suficiente, o pedido permanece pendente.
+- Decisão de sinistro é exclusiva do proprietário global e auditada; pagamento duplicado é bloqueado pelo estado do sinistro.
+- Painel administrativo apresenta planos ativos, sinistros pendentes e saldo da reserva.
+- Testes cobrem contratação, limite de cobertura, reserva insuficiente, aporte e indenização atômica.
+- Não há valores padrão de prêmio/cobertura, nem renovação automática; o proprietário define as condições de cada plano.
