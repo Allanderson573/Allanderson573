@@ -10,6 +10,7 @@ from discord.ext import commands
 
 from database import DB, ensure, fmt, GALEAO, MAX_MONEY
 from presentation import embed_color
+from commands.careers import COOLDOWN_HOURS
 
 DEPARTMENTS = {
     "banking": "Departamento Bancário",
@@ -258,7 +259,7 @@ async def use_catalog_item(user_id: int, item_id: int, department: str, operatio
             except (TypeError, ValueError):
                 await db.rollback()
                 raise ValueError("O registro do expediente está inválido. O item não foi consumido.") from None
-            if datetime.now(timezone.utc) - previous >= timedelta(hours=24):
+            if datetime.now(timezone.utc) - previous >= timedelta(hours=COOLDOWN_HOURS):
                 await db.rollback()
                 raise ValueError("Seu tempo de espera já terminou. O item não seria necessário.")
         if effect == "career_xp":
