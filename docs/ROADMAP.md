@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 51 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 64 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -227,3 +227,30 @@ A disciplina automática usa parâmetros provisórios configuráveis: advertênc
 ## Segurança da branch
 
 As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A branch `main` não é alterada e o bot não é iniciado nem publicado por estas alterações.
+
+
+## Expansão institucional aprovada — estado de implementação
+
+### Primeira etapa implementada nesta branch
+- Nova extensão `commands/governance.py`, carregada no startup após as extensões-base.
+- Banco Central de Gringotes: painel de indicadores financeiros em modo somente leitura; nenhuma emissão ou retirada de moeda foi habilitada.
+- Conselho Econômico: relatório privado consolidando oferta monetária, titulares, dívida, casos recentes e temporada ativa.
+- Reputação bancária: pontuação inicial neutra de 50/100, limitada a 0–100; alterações administrativas limitadas a dez pontos por operação, com justificativa e auditoria. Não é usada automaticamente para negar crédito.
+- Denúncias: protocolo privado, limite de cinco casos abertos/em análise por denunciante e registro de auditoria.
+- Departamento de Investigação: fila privada para proprietário, atualização de estado e decisão fundamentada; casos encerrados não podem ser alterados pelo fluxo normal.
+- Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
+- Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
+- Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
+- O catálogo de comandos passa a 64 comandos slash no código, ainda não sincronizados no Discord.
+
+### Etapas ainda necessárias para completar as prioridades
+1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
+2. **Cartório:** contratos bilaterais com aceite das partes, prazos, escrow opcional, prova de cumprimento, inadimplência, disputa e recurso.
+3. **Seguradora:** produtos de seguro configuráveis, elegibilidade, cobertura, franquia, prêmio e sinistros; nada será ativado sem regras e valores aprovados.
+4. **Tribunal financeiro:** defesa do acusado, anexação de evidências, impedimento de conflito de interesse, decisão, recurso e trilha de revisão.
+5. **Temporadas e torneios:** categorias, critérios objetivos, pontuação, encerramento, desempates, premiação configurável e prevenção de manipulação.
+6. **Administração completa:** painel com filtros, paginação, permissões granulares, fila de aprovação, manutenção seletiva, relatórios exportáveis e visão de saúde.
+7. **Segurança transversal:** controles por ação, rate limits, idempotência em mutações, proteção contra menções maliciosas, sanitização de texto, auditoria append-only, backup/restore e testes de concorrência.
+8. **Conselho e Banco Central avançados:** séries históricas, orçamento, emissão/retirada controlada e simulações. Alterações monetárias exigem regras contábeis e autorização explícita.
+
+A etapa implementada acima não equivale à conclusão de todas as prioridades. Cada módulo restante só será marcado como pronto depois de código, migração, testes e documentação.
