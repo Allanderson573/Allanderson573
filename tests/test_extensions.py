@@ -44,14 +44,14 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "openrequest", "myrequests", "pendingrequests", "answerrequest", "closerequest",
             "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
-            "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",
+            "casefile", "investigationlist", "investigationupdate", "caseappeal", "appeals", "appealdecide", "prophet", "publishnews",
             "seasonstatus", "seasonjoin", "seasoncreate",
             "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
             "contractcreate", "contractinbox", "contractaccept", "contractreject",
             "contractcomplete", "contractdispute", "contractresolve", "contractlist",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 77)
+        self.assertEqual(len(names), 80)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
