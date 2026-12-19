@@ -1,0 +1,79 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import database
+from commands import governance
+
+
+class GovernanceTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.old_db = governance.DB
+        governance.DB = Path(self.temp.name) / "governance.sqlite3"
+        await database.init_db()
+        await governance.init_governance_db()
+
+    async def asyncTearDown(self):
+        governance.DB = self.old_db
+        self.temp.cleanup()
+
+    async def test_reputation_defaults_and_audited_bounded_adjustment(self):
+        self.assertEqual(await governance.get_reputation(101), 50)
+        score = await governance.adjust_reputation(900, 101, -8, "Decisão fundamentada após revisão.")
+        self.assertEqual(score, 42)
+        score = await governance.adjust_reputation(900, 101, -10, "Nova revisão documentada.")
+        self.assertEqual(score, 32)
+        with self.assertRaises(ValueError):
+            await governance.adjust_reputation(900, 101, -11, "Fora do limite permitido.")
+
+    async def test_case_is_private_by_owner_id_and_terminal_cases_cannot_reopen(self):
+        case_id = await governance.create_case(
+            101, 202, "Compra contestada",
+            "O pagamento foi realizado, mas o item não apareceu no inventário do comprador.",
+        )
+        case = await governance.case_detail(case_id)
+        self.assertEqual(case[1], 101)
+        self.assertEqual(case[2], 202)
+        await governance.update_case(900, case_id, "investigating", "Conferir o lançamento e o registro do inventário.")
+        await governance.update_case(900, case_id, "resolved", "A entrega foi confirmada pelo registro de estoque.")
+        with self.assertRaises(ValueError):
+            await governance.update_case(900, case_id, "investigating", "Tentativa de reabrir caso encerrado.")
+
+    async def test_case_submission_limit_is_enforced(self):
+        for index in range(5):
+            await governance.create_case(
+                101, None, f"Relato {index}",
+                "Há uma divergência documentada em uma operação comercial registrada.",
+            )
+        with self.assertRaises(ValueError):
+            await governance.create_case(
+                101, None, "Sexto relato",
+                "Há outra divergência documentada em uma operação comercial registrada.",
+            )
+
+    async def test_news_publication_persists_and_returns_latest(self):
+        article_id = await governance.publish_article(
+            900, "Comunicado da Câmara", "A Câmara informa que os indicadores econômicos foram atualizados.",
+        )
+        articles = await governance.latest_articles()
+        self.assertEqual(articles[0][0], article_id)
+        self.assertEqual(articles[0][1], "Comunicado da Câmara")
+
+    async def test_only_one_active_season_and_duplicate_join_is_safe(self):
+        season_id = await governance.create_season(
+            900, "Temporada inaugural", "Uma temporada de participação e desafios comunitários.", 30,
+        )
+        with self.assertRaises(ValueError):
+            await governance.create_season(
+                900, "Temporada paralela", "Esta temporada não deve substituir a temporada ativa.", 7,
+            )
+        self.assertEqual(await governance.join_season(101), season_id)
+        self.assertEqual(await governance.join_season(101), season_id)
+        season = await governance.active_season()
+        self.assertEqual(season[0], season_id)
+        self.assertEqual(season[5], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
