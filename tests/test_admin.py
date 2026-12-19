@@ -51,7 +51,7 @@ class AdministrationDashboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(snapshot["bank_total"], 200 * database.GALEAO)
         self.assertEqual(snapshot["active_listings"], 1)
         self.assertEqual(snapshot["active_products"], 4)  # three seeded products plus the test fixture
-        self.assertEqual(snapshot["official_stock"], 7)
+        self.assertEqual(snapshot["official_stock"], 307)  # 3 seeded products at 100 each plus 7 test units
         self.assertEqual(snapshot["open_requests"], 1)
         self.assertEqual(snapshot["pending_loans"], 1)
         self.assertEqual(snapshot["open_cases"], 1)
