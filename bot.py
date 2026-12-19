@@ -32,6 +32,7 @@ class GringotesBot(commands.Bot):
             "commands.market",
             "commands.catalog",
             "commands.admin",
+            "commands.governance",
             "commands.support",
         ):
             await self.load_extension(extension)
