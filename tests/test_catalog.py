@@ -62,6 +62,58 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
             xp = (await (await db.execute("SELECT xp FROM careers WHERE user_id=? AND department=?", (101, "banking"))).fetchone())[0]
         self.assertEqual(xp, 100)
 
+
+    async def test_performance_and_cooldown_items_apply_only_when_useful(self):
+        from datetime import datetime, timezone
+
+        await catalog.init_catalog_db()
+        products = {row[1]: row[0] for row in await catalog.catalog_items()}
+        async with aiosqlite.connect(database.DB) as db:
+            await db.execute(
+                "INSERT INTO careers(user_id,department,performance,last_work_at) VALUES(?,?,?,?)",
+                (202, "maintenance", 75, datetime.now(timezone.utc).isoformat()),
+            )
+            await db.execute(
+                "INSERT INTO market_inventory(user_id,item_name,quantity) VALUES(?,?,?)",
+                (202, "Poção de Recuperação", 1),
+            )
+            await db.execute(
+                "INSERT INTO market_inventory(user_id,item_name,quantity) VALUES(?,?,?)",
+                (202, "Ampulheta de Turno", 1),
+            )
+            await db.commit()
+        _, details, remaining = await catalog.use_catalog_item(
+            202, products["Poção de Recuperação"], "maintenance", "use-performance-1"
+        )
+        self.assertIn("10 pontos", details)
+        self.assertEqual(remaining, 0)
+        _, details, remaining = await catalog.use_catalog_item(
+            202, products["Ampulheta de Turno"], "maintenance", "use-cooldown-1"
+        )
+        self.assertIn("Tempo de espera removido", details)
+        self.assertEqual(remaining, 0)
+        async with aiosqlite.connect(database.DB) as db:
+            row = await (await db.execute(
+                "SELECT performance,last_work_at FROM careers WHERE user_id=? AND department=?",
+                (202, "maintenance"),
+            )).fetchone()
+        self.assertEqual(row[0], 85)
+        self.assertIsNone(row[1])
+
+    async def test_item_is_not_consumed_when_effect_would_do_nothing(self):
+        await catalog.init_catalog_db()
+        products = {row[1]: row[0] for row in await catalog.catalog_items()}
+        async with aiosqlite.connect(database.DB) as db:
+            await db.execute("INSERT INTO careers(user_id,department,performance) VALUES(?,?,100)", (303, "services"))
+            await db.execute(
+                "INSERT INTO market_inventory(user_id,item_name,quantity) VALUES(?,?,?)",
+                (303, "Poção de Recuperação", 1),
+            )
+            await db.commit()
+        with self.assertRaisesRegex(ValueError, "já está em 100%"):
+            await catalog.use_catalog_item(303, products["Poção de Recuperação"], "services", "no-effect-1")
+        self.assertEqual(await market.inventory(303), [("Poção de Recuperação", 1)])
+
     async def test_purchase_debits_balance_updates_stock_inventory_and_ledger(self):
         item_id = await catalog.add_catalog_item(999, "Varinha de treino", "Modelo seguro para estudantes.", 12, 5)
         before = (await database.balances(101))[0]
