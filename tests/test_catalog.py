@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 import database
-from commands import market, catalog
+from commands import market, catalog, careers
 
 
 class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
@@ -12,19 +12,45 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
         self.old_database_path = database.DB
         self.old_market_path = market.DB
         self.old_catalog_path = catalog.DB
+        self.old_careers_path = careers.DB
         path = Path(self.temp.name) / "catalog-test.sqlite3"
         database.DB = path
         market.DB = path
         catalog.DB = path
+        careers.DB = path
         await database.init_db()
         await market.init_market_db()
+        await careers.init_career_db()
         await catalog.init_catalog_db()
 
     async def asyncTearDown(self):
         database.DB = self.old_database_path
         market.DB = self.old_market_path
         catalog.DB = self.old_catalog_path
+        careers.DB = self.old_careers_path
         self.temp.cleanup()
+
+
+    async def test_seed_products_are_created_once_with_working_effects(self):
+        first = await catalog.catalog_items()
+        await catalog.init_catalog_db()
+        second = await catalog.catalog_items()
+        self.assertEqual(len(first), 3)
+        self.assertEqual(len(second), 3)
+        by_name = {row[1]: row[0] for row in second}
+        async with __import__("aiosqlite").connect(database.DB) as db:
+            await db.execute("INSERT INTO careers(user_id,department) VALUES(?,?)", (101, "banking"))
+            await db.execute(
+                "INSERT INTO market_inventory(user_id,item_name,quantity) VALUES(?,?,?)",
+                (101, "Elixir de Aprendizagem", 1),
+            )
+            await db.commit()
+        name, details, remaining = await catalog.use_catalog_item(
+            101, by_name["Elixir de Aprendizagem"], "banking", "use-xp-1"
+        )
+        self.assertEqual(name, "Elixir de Aprendizagem")
+        self.assertIn("+100 XP", details)
+        self.assertEqual(remaining, 0)
 
     async def test_purchase_debits_balance_updates_stock_inventory_and_ledger(self):
         item_id = await catalog.add_catalog_item(999, "Varinha de treino", "Modelo seguro para estudantes.", 12, 5)
