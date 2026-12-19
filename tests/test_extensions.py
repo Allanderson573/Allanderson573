@@ -45,17 +45,17 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
             "casefile", "investigationlist", "investigationupdate", "caseappeal", "appeals", "appealdecide", "prophet", "publishnews",
-            "seasonstatus", "seasonjoin", "seasoncreate",
+            "seasonstatus", "seasonjoin", "seasoncreate", "tournamentrank", "seasonpoints",
             "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
             "contractcreate", "contractinbox", "contractaccept", "contractreject",
             "contractcomplete", "contractdispute", "contractresolve", "contractlist",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 80)
+        self.assertEqual(len(names), 82)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
-            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid", "terms", "contractid", "outcome",
+            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid", "terms", "contractid", "outcome", "points",
         }
         for command in bot.tree.get_commands():
             for option in command.parameters:
