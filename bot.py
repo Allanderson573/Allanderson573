@@ -9,6 +9,7 @@ load_dotenv()
 
 from config import validate_runtime_config
 from database import init_db
+from presentation import init_presentation
 
 logging.basicConfig(
     level=logging.INFO,
@@ -21,6 +22,7 @@ RUNTIME_CONFIG = None
 class GringotesBot(commands.Bot):
     async def setup_hook(self):
         await init_db()
+        await init_presentation()
         for extension in (
             "commands.banco",
             "commands.careers",
