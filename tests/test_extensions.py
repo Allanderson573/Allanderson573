@@ -50,7 +50,8 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "seasonstatus", "seasonjoin", "seasoncreate", "tournamentrank", "seasonpoints",
             "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
             "contractcreate", "contractinbox", "contractaccept", "contractreject",
-            "contractcomplete", "contractdispute", "contractresolve", "contractlist",\n            "insuranceplans", "insurancecreate", "insurancefund", "policybuy", "mypolicies", "claimopen", "claimlist", "claimdecide",
+            "contractcomplete", "contractdispute", "contractresolve", "contractlist",
+            "insuranceplans", "insurancecreate", "insurancefund", "policybuy", "mypolicies", "claimopen", "claimlist", "claimdecide",
         }
         self.assertEqual(names, expected)
         self.assertEqual(len(names), 90)
