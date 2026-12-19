@@ -43,7 +43,8 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",
             "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
             "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",
-            "seasonstatus", "seasonjoin", "seasoncreate",\n            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
+            "seasonstatus", "seasonjoin", "seasoncreate",
+            "properties", "myproperties", "propertyadd", "propertyremove", "buyproperty",
         }
         self.assertEqual(names, expected)
         self.assertEqual(len(names), 69)
