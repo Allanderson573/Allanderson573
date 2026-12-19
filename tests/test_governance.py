@@ -43,6 +43,25 @@ class GovernanceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await governance.update_case(900, case_id, "investigating", "Tentativa de reabrir caso encerrado.")
 
+    async def test_appeal_can_reopen_a_closed_case_once(self):
+        case_id = await governance.create_case(
+            101, 202, "Compra contestada",
+            "O pagamento foi registrado, mas o produto não foi entregue ao comprador.",
+        )
+        await governance.update_case(900, case_id, "resolved", "O primeiro exame considerou a entrega confirmada.")
+        appeal_id = await governance.create_appeal(
+            101, case_id, "Apresento novo comprovante de pagamento e solicito revisão da decisão anterior.",
+        )
+        self.assertGreater(appeal_id, 0)
+        with self.assertRaises(ValueError):
+            await governance.create_appeal(
+                101, case_id, "Tento apresentar um segundo recurso para o mesmo protocolo encerrado.",
+            )
+        await governance.decide_appeal(900, case_id, True, "O novo documento justifica reabrir a análise do protocolo.")
+        case = await governance.case_detail(case_id)
+        self.assertEqual(case[5], "investigating")
+        self.assertIn("Reaberto após recurso", case[6])
+
     async def test_case_submission_limit_is_enforced(self):
         for index in range(5):
             await governance.create_case(
