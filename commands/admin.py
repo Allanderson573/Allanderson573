@@ -144,6 +144,17 @@ class Administration(commands.Cog):
             inline=True,
         )
         embed.add_field(
+            name="Investigação e reputação",
+            value=(
+                f"> Casos em aberto/análise: **{snapshot['open_cases']}**\\n"
+                f"> Casos resolvidos: **{snapshot['resolved_cases']}**\\n"
+                f"> Casos arquivados: **{snapshot['dismissed_cases']}**\\n"
+                f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\\n"
+                f"> Temporadas ativas: **{snapshot['active_seasons']}**"
+            ),
+            inline=False,
+        )
+        embed.add_field(
             name="Atendimento",
             value=(
                 f"> Aguardando resposta: **{snapshot['open_requests']}**\n"
