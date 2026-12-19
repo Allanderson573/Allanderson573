@@ -38,7 +38,10 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "profile", "networth", "richest", "workrank", "myloans", "careerboard",
             "shop", "sellitem", "marketplace", "buylisting", "cancellisting", "inventory",
             "openrequest", "myrequests", "pendingrequests", "answerrequest", "closerequest",
-            "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",\n            "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",\n            "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",\n            "seasonstatus", "seasonjoin", "seasoncreate",
+            "catalogadd", "catalogstock", "catalogremove", "buyshopitem", "adminpanel", "setbotcolor", "resetbotcolor",
+            "centralbank", "councilreport", "reputation", "reputationadjust", "reportcase",
+            "casefile", "investigationlist", "investigationupdate", "prophet", "publishnews",
+            "seasonstatus", "seasonjoin", "seasoncreate",
         }
         self.assertEqual(names, expected)
         self.assertEqual(len(names), 64)
