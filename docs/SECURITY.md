@@ -83,3 +83,12 @@ O processo também recusa iniciar sem token e ID do proprietário válidos. Não
 - Pontos só podem ser atribuídos pelo proprietário global, em temporada ativa e a usuário inscrito.
 - Cada lançamento é limitado a 1.000 pontos e exige justificativa registrada na auditoria.
 - A classificação é de consulta; não concede prêmio, saldo ou benefício automático.
+
+
+## Seguradora e indenizações
+
+- Prêmio e cobertura são valores configurados explicitamente por plano; não há taxa padrão implícita.
+- A reserva de seguros é uma conta contábil separada; aportes administrativos debitam a conta bancária do proprietário.
+- Sinistro só pode ser aprovado se estiver pendente, pertencer a uma apólice ativa, respeitar a cobertura remanescente e houver saldo suficiente na reserva.
+- Pagamento, redução da reserva, atualização da cobertura usada, estado do sinistro e ledger ocorrem na mesma transação.
+- A aprovação de sinistro é exclusiva do proprietário global e auditada; operações repetidas são bloqueadas pelo estado terminal.
