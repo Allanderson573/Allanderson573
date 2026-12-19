@@ -99,6 +99,10 @@ async def fund_insurance(actor_id: int, amount: int, operation_key: str) -> int:
         if (await cur.fetchone())[0] < amount:
             await db.rollback()
             raise ValueError("Saldo bancário insuficiente para financiar a seguradora.")
+        cur = await db.execute("SELECT balance FROM insurance_fund WHERE id=1")
+        if (await cur.fetchone())[0] + amount > MAX_MONEY:
+            await db.rollback()
+            raise ValueError("O aporte excederia o limite contábil da reserva.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (amount, actor_id))
         await db.execute("UPDATE insurance_fund SET balance=balance+? WHERE id=1", (amount,))
         await db.execute(
@@ -142,6 +146,10 @@ async def buy_policy(user_id: int, plan_id: int, operation_key: str) -> int:
         if (await cur.fetchone())[0] < premium:
             await db.rollback()
             raise ValueError("Saldo bancário insuficiente para o prêmio do seguro.")
+        cur = await db.execute("SELECT balance FROM insurance_fund WHERE id=1")
+        if (await cur.fetchone())[0] + premium > MAX_MONEY:
+            await db.rollback()
+            raise ValueError("A reserva atingiria o limite contábil permitido.")
         await db.execute("UPDATE accounts SET bank=bank-? WHERE user_id=?", (premium, user_id))
         await db.execute("UPDATE insurance_fund SET balance=balance+? WHERE id=1", (premium,))
         cur = await db.execute(
