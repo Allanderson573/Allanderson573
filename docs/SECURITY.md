@@ -56,3 +56,15 @@ O processo também recusa iniciar sem token e ID do proprietário válidos. Não
 - SQLite atende uma instância; PostgreSQL é o próximo passo para escala horizontal.
 - Backups locais precisam de cópia externa e teste operacional de recuperação.
 - Monitoramento, alertas e plano de hospedagem persistente precisam ser definidos.
+
+
+## Governança, denúncias e reputação
+
+- Denúncias são privadas por padrão; somente o denunciante e o proprietário global podem consultar o protocolo.
+- O envio de um relato não constitui prova nem determina culpa.
+- A fila investigativa e as decisões são restritas ao proprietário global nesta primeira etapa.
+- Toda alteração de reputação é limitada, justificada e registrada em trilha administrativa; a pontuação não deve bloquear crédito automaticamente.
+- Casos encerrados não podem ser reabertos pelo fluxo padrão de atualização.
+- Publicações do Profeta Diário e criação de temporadas exigem autorização do proprietário.
+- Temporadas não distribuem prêmios automaticamente; recompensas e critérios competitivos precisam de definição e aprovação.
+- Indicadores do Banco Central são somente leitura; não existe emissão monetária implementada nesta etapa.
