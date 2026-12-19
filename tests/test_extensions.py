@@ -8,6 +8,7 @@ from commands.careers import Careers
 from commands.rewards import Rewards
 from commands.maintenance import Maintenance
 from commands.portfolio import Portfolio
+from commands.market import Market
 
 
 class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
@@ -18,6 +19,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         await bot.add_cog(Rewards(bot))
         await bot.add_cog(Maintenance(bot))
         await bot.add_cog(Portfolio(bot))
+        await bot.add_cog(Market(bot))
         names = {command.name for command in bot.tree.get_commands()}
         expected = {
             "balance", "deposit", "withdraw", "transfer", "loan", "repayloan", "loanstatus",
@@ -26,13 +28,14 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
             "careers", "career", "work", "promotion", "workhistory", "staffdiscipline", "justifyabsence", "staffrecords",
             "rewards", "dailyreward", "weeklyreward", "monthlyreward",
             "profile", "networth", "richest", "workrank", "myloans", "careerboard",
+            "shop", "sellitem", "marketplace", "buylisting", "cancellisting", "inventory",
         }
         self.assertEqual(names, expected)
-        self.assertEqual(len(names), 33)
+        self.assertEqual(len(names), 39)
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
-            "department", "days", "member", "action",
+            "department", "days", "member", "action", "item", "price", "description", "listingid",
         }
         for command in bot.tree.get_commands():
             for option in command.parameters:
