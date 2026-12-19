@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**80 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**82 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -194,3 +194,8 @@ O sistema não movimenta Galeões nem cria caução/escrow, multas ou juros. O p
 ### Tribunal Financeiro — recursos
 
 O fluxo de denúncias agora permite que o denunciante apresente um recurso fundamentado contra um caso encerrado. O proprietário global pode aceitar o recurso e reabrir a investigação ou rejeitá-lo mantendo a decisão original. Cada protocolo aceita um único recurso, e envio/decisão ficam auditados. O painel administrativo contabiliza recursos pendentes.
+
+
+### Torneios e temporadas
+
+A temporada ativa agora permite inscrição, lançamento administrativo e auditado de pontos, classificação dos dez primeiros e encerramento automático após a data final quando consultada ou quando uma nova temporada é criada. Os pontos são lançados apenas em participantes inscritos, sem premiação automática. Os critérios de pontuação e recompensas continuam sob controle administrativo.
