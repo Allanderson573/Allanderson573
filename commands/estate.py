@@ -7,7 +7,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from database import DB, GALEAO, credit_account, ensure, parse_amount
+from database import DB, MAX_MONEY, ensure, parse_amount
 from presentation import embed_color
 
 
@@ -47,7 +47,7 @@ async def add_property(actor_id: int, name: str, description: str, price: int) -
     name, description = name.strip(), description.strip()
     if not 4 <= len(name) <= 80 or not 20 <= len(description) <= 700:
         raise ValueError("Nome: 4–80 caracteres. Descrição: 20–700 caracteres.")
-    if type(price) is not int or price <= 0:
+    if type(price) is not int or price <= 0 or price > MAX_MONEY:
         raise ValueError("O preço precisa ser um valor positivo em Nuques.")
     async with aiosqlite.connect(DB) as db:
         cur = await db.execute(
