@@ -63,6 +63,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Catálogo oficial em `commands/catalog.py`: `/catalogadd`, `/catalogstock`, `/catalogremove` e `/buyshopitem`; painel `/shop` consulta os produtos oficiais disponíveis.
 - Extensão `commands/support.py` com `/openrequest`, `/myrequests`, `/pendingrequests`, `/answerrequest` e `/closerequest`.
 - Painel global privado `/adminpanel` em `commands/admin.py`, com resumo de contas, oferta monetária, empréstimos, mercado, catálogo, atendimento e volume do ledger.
+- Identidade visual global persistente: `/setbotcolor` e `/resetbotcolor` controlam a cor de todos os embeds; valor armazenado em `app_settings`, carregado na inicialização e auditado.
 - Atendimento global com protocolo, histórico de resposta, limite de cinco solicitações ativas por titular e autorização do proprietário para consultar a fila e responder; o titular pode encerrar seus próprios pedidos.
 - Limite de solicitações de atendimento protegido por `BEGIN IMMEDIATE`, evitando ultrapassar cinco solicitações em chamadas concorrentes.
 - Painel administrativo agrega dados globais em uma leitura consistente e só pode ser consultado pelo proprietário global.
@@ -100,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 49 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 1 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 51 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
