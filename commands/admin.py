@@ -72,6 +72,10 @@ async def admin_snapshot() -> dict:
         rated_users, average_reputation = await cur.fetchone()
         cur = await db.execute("SELECT COUNT(*) FROM seasons WHERE status='active'")
         active_seasons = (await cur.fetchone())[0]
+        cur = await db.execute("SELECT COUNT(*) FROM property_catalog WHERE active=1")
+        available_properties = (await cur.fetchone())[0]
+        cur = await db.execute("SELECT COUNT(*) FROM property_ownership")
+        owned_properties = (await cur.fetchone())[0]
         await db.commit()
 
     return {
@@ -93,6 +97,8 @@ async def admin_snapshot() -> dict:
         "rated_users": rated_users,
         "average_reputation": round(average_reputation, 1),
         "active_seasons": active_seasons,
+        "available_properties": available_properties,
+        "owned_properties": owned_properties,
     }
 
 
@@ -150,7 +156,9 @@ class Administration(commands.Cog):
                 f"> Casos resolvidos: **{snapshot['resolved_cases']}**\\n"
                 f"> Casos arquivados: **{snapshot['dismissed_cases']}**\\n"
                 f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\\n"
-                f"> Temporadas ativas: **{snapshot['active_seasons']}**"
+                f"> Temporadas ativas: **{snapshot['active_seasons']}**\\n"
+                f"> Imóveis no catálogo: **{snapshot['available_properties']}**\\n"
+                f"> Escrituras registradas: **{snapshot['owned_properties']}**"
             ),
             inline=False,
         )
