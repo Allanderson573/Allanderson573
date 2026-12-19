@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**48 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**49 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -59,6 +59,9 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ### Manutenção — 1
 - `/backupdatabase` — gera e disponibiliza backup verificado; proprietário global.
+
+### Administração global — 1
+- `/adminpanel` — painel privado do proprietário com visão consolidada de contas, saldos, crédito, mercado, estoque oficial, atendimento e movimentações.
 
 ### Comércio mágico — 10
 - `/shop` — apresenta o catálogo oficial de Gringotes e o acesso ao mercado entre jogadores.
