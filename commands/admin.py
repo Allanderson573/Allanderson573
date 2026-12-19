@@ -182,9 +182,9 @@ class Administration(commands.Cog):
                 f"> Escrituras registradas: **{snapshot['owned_properties']}**\n"
                 f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\n"
                 f"> Contratos em disputa: **{snapshot['disputed_contracts']}**\n"
-                f"> Recursos pendentes: **{snapshot['pending_appeals']}**\\n"
-                f"> Planos de seguro ativos: **{snapshot['insurance_plans']}**\\n"
-                f"> Sinistros pendentes: **{snapshot['pending_claims']}**\\n"
+                f"> Recursos pendentes: **{snapshot['pending_appeals']}**\n"
+                f"> Planos de seguro ativos: **{snapshot['insurance_plans']}**\n"
+                f"> Sinistros pendentes: **{snapshot['pending_claims']}**\n"
                 f"> Reserva da seguradora: **{fmt(snapshot['insurance_reserve'])}**"
             ),
             inline=False,
