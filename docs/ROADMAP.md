@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 77 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 80 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -241,7 +241,7 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 - Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
 - Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
 - Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
-- O catálogo de comandos passa a 77 comandos slash no código, ainda não sincronizados no Discord.
+- O catálogo de comandos passa a 80 comandos slash no código, ainda não sincronizados no Discord.
 
 ### Etapas ainda necessárias para completar as prioridades
 1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
@@ -275,3 +275,11 @@ A etapa implementada acima não equivale à conclusão de todas as prioridades. 
 - Eventos relevantes são registrados na auditoria administrativa.
 - Testes cobrem aceite/rejeição, confirmação bilateral, disputa, decisão administrativa e autorização por titular.
 - Não há caução, escrow, multas, juros, alertas automáticos de vencimento nem movimentação de dinheiro; esses recursos aguardam regras de negócio aprovadas.
+
+
+### Tribunal Financeiro — primeira camada de recursos implementada
+- Denunciante pode recorrer uma vez de decisão encerrada, com justificativa de 30 a 1.000 caracteres.
+- Recurso é registrado em tabela própria e não altera a decisão original até análise.
+- Proprietário global pode aceitar e reabrir a investigação ou rejeitar e manter a decisão.
+- Ação de recurso e decisão são auditadas; painel administrativo contabiliza recursos pendentes.
+- Ainda faltam defesa formal do denunciado, anexos/evidências estruturadas, revisores independentes e política de impedimento/conflito de interesse.
