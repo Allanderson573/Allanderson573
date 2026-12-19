@@ -28,6 +28,7 @@ class GringotesBot(commands.Bot):
             "commands.maintenance",
             "commands.portfolio",
             "commands.market",
+            "commands.support",
         ):
             await self.load_extension(extension)
         if RUNTIME_CONFIG["sync_mode"] == "guild":
