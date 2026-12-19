@@ -172,7 +172,7 @@ class Administration(commands.Cog):
                 f"> Imóveis no catálogo: **{snapshot['available_properties']}**\n"
                 f"> Escrituras registradas: **{snapshot['owned_properties']}**\n"
                 f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\n"
-                f"> Contratos em disputa: **{snapshot['disputed_contracts']}**\\n"
+                f"> Contratos em disputa: **{snapshot['disputed_contracts']}**\n"
                 f"> Recursos pendentes: **{snapshot['pending_appeals']}**"
             ),
             inline=False,
