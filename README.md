@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**77 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**80 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -189,3 +189,8 @@ A extensão `commands/contracts.py` acrescenta oito comandos:
 - `/contractlist` — consulta privada do histórico de contratos do titular.
 
 O sistema não movimenta Galeões nem cria caução/escrow, multas ou juros. O prazo é registrado para acompanhamento, mas alertas e sanções automáticas ainda não estão habilitados. Toda criação, aceite, recusa, confirmação, disputa e decisão gera auditoria.
+
+
+### Tribunal Financeiro — recursos
+
+O fluxo de denúncias agora permite que o denunciante apresente um recurso fundamentado contra um caso encerrado. O proprietário global pode aceitar o recurso e reabrir a investigação ou rejeitá-lo mantendo a decisão original. Cada protocolo aceita um único recurso, e envio/decisão ficam auditados. O painel administrativo contabiliza recursos pendentes.
