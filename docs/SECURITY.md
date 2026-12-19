@@ -76,3 +76,10 @@ O processo também recusa iniciar sem token e ID do proprietário válidos. Não
 - O recurso não muda o resultado original até a decisão administrativa.
 - A aceitação reabre a investigação; a rejeição preserva a decisão anterior.
 - Todas as decisões ficam registradas na auditoria. O fluxo atual usa o proprietário global como revisor; independência e impedimento de conflito de interesse ainda são melhorias pendentes.
+
+
+## Temporadas e pontuação
+
+- Pontos só podem ser atribuídos pelo proprietário global, em temporada ativa e a usuário inscrito.
+- Cada lançamento é limitado a 1.000 pontos e exige justificativa registrada na auditoria.
+- A classificação é de consulta; não concede prêmio, saldo ou benefício automático.
