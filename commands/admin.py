@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import os
+
+import aiosqlite
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from database import DB, fmt
+from presentation import embed_color
+
+
+def owner_id() -> int:
+    try:
+        return int(os.getenv("BOT_OWNER_ID", "0") or 0)
+    except ValueError:
+        return 0
+
+
+def is_owner(interaction: discord.Interaction) -> bool:
+    configured = owner_id()
+    return bool(configured and interaction.user.id == configured)
+
+
+async def admin_snapshot() -> dict:
+    """Read a consistent, read-only overview of the global Gringotts economy."""
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN")
+        cur = await db.execute(
+            "SELECT COUNT(*),COALESCE(SUM(bank),0),COALESCE(SUM(wallet),0) FROM accounts"
+        )
+        accounts, bank_total, wallet_total = await cur.fetchone()
+
+        cur = await db.execute(
+            "SELECT "
+            "SUM(CASE WHEN status='active' THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),"
+            "COALESCE(SUM(CASE WHEN status='active' THEN due ELSE 0 END),0) "
+            "FROM loans"
+        )
+        active_loans, pending_loans, active_debt = await cur.fetchone()
+
+        cur = await db.execute(
+            "SELECT COUNT(*) FROM market_listings WHERE status='active'"
+        )
+        active_listings = (await cur.fetchone())[0]
+
+        cur = await db.execute(
+            "SELECT "
+            "SUM(CASE WHEN status='open' THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='answered' THEN 1 ELSE 0 END) "
+            "FROM support_requests"
+        )
+        open_requests, answered_requests = await cur.fetchone()
+
+        cur = await db.execute(
+            "SELECT COUNT(*),COALESCE(SUM(stock),0) FROM shop_catalog WHERE active=1"
+        )
+        active_products, official_stock = await cur.fetchone()
+
+        cur = await db.execute("SELECT COUNT(*) FROM transactions")
+        transaction_count = (await cur.fetchone())[0]
+        await db.commit()
+
+    return {
+        "accounts": accounts,
+        "bank_total": bank_total,
+        "wallet_total": wallet_total,
+        "active_loans": active_loans or 0,
+        "pending_loans": pending_loans or 0,
+        "active_debt": active_debt,
+        "active_listings": active_listings,
+        "open_requests": open_requests or 0,
+        "answered_requests": answered_requests or 0,
+        "active_products": active_products,
+        "official_stock": official_stock,
+        "transaction_count": transaction_count,
+    }
+
+
+class Administration(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+
+    @app_commands.command(name="adminpanel", description="Proprietário: abra o painel global de administração de Gringotes.")
+    async def adminpanel(self, interaction: discord.Interaction):
+        if not is_owner(interaction):
+            await interaction.response.send_message(
+                "Acesso restrito ao proprietário global de Gringotes.",
+                ephemeral=True,
+            )
+            return
+
+        snapshot = await admin_snapshot()
+        embed = discord.Embed(
+            title="🏛️ Câmara Central de Administração",
+            description="Visão consolidada da economia global e dos serviços de Gringotes.",
+            color=embed_color("ADMIN_PANEL_COLOR", discord.Color.dark_gold()),
+        )
+        embed.add_field(
+            name="Economia global",
+            value=(
+                f"> Titulares: **{snapshot['accounts']:,}**\n"
+                f"> Cofres bancários: **{fmt(snapshot['bank_total'])}**\n"
+                f"> Carteiras: **{fmt(snapshot['wallet_total'])}**\n"
+                f"> Movimentações registradas: **{snapshot['transaction_count']:,}**"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Crédito e empréstimos",
+            value=(
+                f"> Empréstimos ativos: **{snapshot['active_loans']}**\n"
+                f"> Solicitações pendentes: **{snapshot['pending_loans']}**\n"
+                f"> Dívida ativa: **{fmt(snapshot['active_debt'])}**"
+            ),
+            inline=True,
+        )
+        embed.add_field(
+            name="Comércio mágico",
+            value=(
+                f"> Anúncios entre jogadores: **{snapshot['active_listings']}**\n"
+                f"> Produtos oficiais: **{snapshot['active_products']}**\n"
+                f"> Unidades em estoque: **{snapshot['official_stock']}**"
+            ),
+            inline=True,
+        )
+        embed.add_field(
+            name="Atendimento",
+            value=(
+                f"> Aguardando resposta: **{snapshot['open_requests']}**\n"
+                f"> Respondidas: **{snapshot['answered_requests']}**"
+            ),
+            inline=True,
+        )
+        embed.set_footer(text="Painel privado • Dados globais • Valores contabilizados em Nuques")
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Administration(bot))
