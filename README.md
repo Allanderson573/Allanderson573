@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**32 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**33 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -49,11 +49,12 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 - `/weeklyreward` — resgate semanal após o mínimo de participações diárias.
 - `/monthlyreward` — resgate mensal após o mínimo de participações diárias.
 
-### Perfil, patrimônio e rankings — 5
+### Perfil, patrimônio e rankings — 6
 - `/profile` — painel privado com contas, dívidas, patrimônio e resumo profissional.
 - `/networth` — calcula patrimônio líquido (banco + carteira − dívidas ativas).
 - `/richest` — ranking global dos dez maiores patrimônios líquidos.
 - `/workrank` — ranking global de experiência e expedientes nas três carreiras.
+- `/careerboard` — quadro de mérito por departamento, considerando vínculos ativos.
 - `/myloans` — histórico dos empréstimos e solicitações do titular.
 
 ### Manutenção — 1
