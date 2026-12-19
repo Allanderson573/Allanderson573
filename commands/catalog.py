@@ -276,7 +276,7 @@ async def use_catalog_item(user_id: int, item_id: int, department: str, operatio
                 (user_id, name),
             )
         await db.execute(
-            "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?,?)",
+            "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?)",
             (user_id, department, "item_used", f"{name}: {details}"),
         )
         await db.execute(
@@ -303,8 +303,8 @@ class Catalog(commands.Cog):
         try:
             item_id = await add_catalog_item(interaction.user.id, name, description, price, stock)
             await interaction.response.send_message(
-                f"Produto cadastrado na loja oficial.\\n> Código: **#{item_id}**\\n"
-                f"> Preço: **{fmt(price * GALEAO)}**\\n> Estoque inicial: **{stock}**",
+                f"Produto cadastrado na loja oficial.\n> Código: **#{item_id}**\n"
+                f"> Preço: **{fmt(price * GALEAO)}**\n> Estoque inicial: **{stock}**",
                 ephemeral=True,
             )
         except ValueError as exc:
@@ -321,7 +321,7 @@ class Catalog(commands.Cog):
         try:
             stock = await restock_catalog_item(interaction.user.id, itemid, quantity)
             await interaction.response.send_message(
-                f"Estoque atualizado.\\n> Produto: **#{itemid}**\\n> Estoque disponível: **{stock}**",
+                f"Estoque atualizado.\n> Produto: **#{itemid}**\n> Estoque disponível: **{stock}**",
                 ephemeral=True,
             )
         except ValueError as exc:
@@ -351,9 +351,9 @@ class Catalog(commands.Cog):
                 interaction.user.id, itemid, quantity, str(interaction.id)
             )
             await interaction.response.send_message(
-                f"Compra oficial concluída!\\n> Produto: **{discord.utils.escape_markdown(name)}**\\n"
-                f"> Quantidade: **{bought}**\\n> Total: **{fmt(total)}**\\n"
-                f"> Estoque restante: **{remaining}**\\n"
+                f"Compra oficial concluída!\n> Produto: **{discord.utils.escape_markdown(name)}**\n"
+                f"> Quantidade: **{bought}**\n> Total: **{fmt(total)}**\n"
+                f"> Estoque restante: **{remaining}**\n"
                 "Os itens foram adicionados ao seu inventário e a operação consta no extrato.",
                 ephemeral=True,
             )
@@ -375,8 +375,8 @@ class Catalog(commands.Cog):
                 interaction.user.id, itemid, department.value, str(interaction.id)
             )
             await interaction.response.send_message(
-                f"✨ **{discord.utils.escape_markdown(name)}** foi utilizado!\\n"
-                f"> Efeito: **{details}**\\n> Unidades restantes: **{remaining}**",
+                f"✨ **{discord.utils.escape_markdown(name)}** foi utilizado!\n"
+                f"> Efeito: **{details}**\n> Unidades restantes: **{remaining}**",
                 ephemeral=True,
             )
         except ValueError as exc:
