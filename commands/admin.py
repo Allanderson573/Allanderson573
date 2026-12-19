@@ -152,12 +152,12 @@ class Administration(commands.Cog):
         embed.add_field(
             name="Investigação e reputação",
             value=(
-                f"> Casos em aberto/análise: **{snapshot['open_cases']}**\\n"
-                f"> Casos resolvidos: **{snapshot['resolved_cases']}**\\n"
-                f"> Casos arquivados: **{snapshot['dismissed_cases']}**\\n"
-                f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\\n"
-                f"> Temporadas ativas: **{snapshot['active_seasons']}**\\n"
-                f"> Imóveis no catálogo: **{snapshot['available_properties']}**\\n"
+                f"> Casos em aberto/análise: **{snapshot['open_cases']}**\n"
+                f"> Casos resolvidos: **{snapshot['resolved_cases']}**\n"
+                f"> Casos arquivados: **{snapshot['dismissed_cases']}**\n"
+                f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\n"
+                f"> Temporadas ativas: **{snapshot['active_seasons']}**\n"
+                f"> Imóveis no catálogo: **{snapshot['available_properties']}**\n"
                 f"> Escrituras registradas: **{snapshot['owned_properties']}**"
             ),
             inline=False,
