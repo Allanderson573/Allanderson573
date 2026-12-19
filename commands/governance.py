@@ -64,9 +64,14 @@ async def init_governance_db() -> None:
         CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_season ON seasons(status) WHERE status='active';
         CREATE TABLE IF NOT EXISTS season_entries(
             season_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
-            joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(season_id,user_id)
+            joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),
+            PRIMARY KEY(season_id,user_id)
         );
         """)
+        entry_columns = {row[1] for row in await (await db.execute("PRAGMA table_info(season_entries)")).fetchall()}
+        if "points" not in entry_columns:
+            await db.execute("ALTER TABLE season_entries ADD COLUMN points INTEGER NOT NULL DEFAULT 0")
         await db.commit()
 
 
@@ -317,6 +322,50 @@ async def join_season(user_id: int) -> int:
         return season_id
 
 
+async def award_season_points(actor_id: int, season_id: int, user_id: int, points: int, reason: str) -> int:
+    reason = reason.strip()
+    if type(points) is not int or not 1 <= points <= 1000:
+        raise ValueError("A pontuação precisa ficar entre 1 e 1.000 pontos por lançamento.")
+    if not 10 <= len(reason) <= 300:
+        raise ValueError("Informe uma justificativa entre 10 e 300 caracteres.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute("SELECT status FROM seasons WHERE id=?", (season_id,))
+        season = await cur.fetchone()
+        if not season or season[0] != "active":
+            await db.rollback()
+            raise ValueError("A pontuação só pode ser atribuída em temporada ativa.")
+        cur = await db.execute(
+            "SELECT points FROM season_entries WHERE season_id=? AND user_id=?",
+            (season_id, user_id),
+        )
+        entry = await cur.fetchone()
+        if not entry:
+            await db.rollback()
+            raise ValueError("O titular ainda não está inscrito nesta temporada.")
+        total = entry[0] + points
+        await db.execute(
+            "UPDATE season_entries SET points=? WHERE season_id=? AND user_id=?",
+            (total, season_id, user_id),
+        )
+        await db.execute(
+            "INSERT INTO governance_audit(actor_id,action,subject_id,details) VALUES(?,?,?,?)",
+            (actor_id, "season_points_awarded", season_id, f"user={user_id}; +{points}; {reason}"),
+        )
+        await db.commit()
+        return total
+
+
+async def season_leaderboard(season_id: int):
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            "SELECT user_id,points,joined_at FROM season_entries WHERE season_id=? "
+            "ORDER BY points DESC,joined_at ASC,user_id ASC LIMIT 10",
+            (season_id,),
+        )
+        return await cur.fetchall()
+
+
 async def active_season():
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
@@ -545,6 +594,38 @@ class Governance(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
             return
         await interaction.response.send_message(f"Inscrição confirmada na temporada **#{season_id}**.", ephemeral=True)
+
+    @app_commands.command(name="tournamentrank", description="Consulte a classificação da temporada mágica ativa.")
+    async def tournamentrank(self, interaction: discord.Interaction):
+        season = await active_season()
+        if not season:
+            await interaction.response.send_message("Não há temporada ativa.", ephemeral=True)
+            return
+        rows = await season_leaderboard(season[0])
+        lines = [f"**{i}.** <@{row[0]}> · **{row[1]} pontos**" for i, row in enumerate(rows, 1)]
+        embed = discord.Embed(
+            title=f"🏆 Torneio · {season[1]}",
+            description="\\n".join(lines) if lines else "Ainda não há pontuação registrada.",
+            color=embed_color("TOURNAMENT_PANEL_COLOR", discord.Color.gold()),
+        )
+        embed.set_footer(text="Pontuação lançada e auditada pela administração; não há premiação automática.")
+        await interaction.response.send_message(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+    @app_commands.command(name="seasonpoints", description="Proprietário: registre pontos de torneio com justificativa.")
+    async def seasonpoints(self, interaction: discord.Interaction, member: discord.Member, points: app_commands.Range[int, 1, 1000], reason: str):
+        if not is_owner(interaction):
+            await interaction.response.send_message("Acesso restrito ao proprietário global.", ephemeral=True)
+            return
+        season = await active_season()
+        if not season:
+            await interaction.response.send_message("Não há temporada ativa.", ephemeral=True)
+            return
+        try:
+            total = await award_season_points(interaction.user.id, season[0], member.id, points, reason)
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+            return
+        await interaction.response.send_message(f"Pontuação de {member.mention} atualizada para **{total} pontos**. Lançamento auditado.", ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
 
     @app_commands.command(name="seasoncreate", description="Proprietário: crie uma temporada global.")
     async def seasoncreate(self, interaction: discord.Interaction, name: str, description: str, duration: app_commands.Range[int, 1, 90]):
