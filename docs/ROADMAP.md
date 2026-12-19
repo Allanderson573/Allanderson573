@@ -60,6 +60,8 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Rankings globais somente de leitura: dez maiores patrimônios líquidos e dez titulares com maior XP acumulado.
 - Histórico dos dez empréstimos mais recentes por titular, incluindo solicitações pendentes, recusadas, ativas e quitadas.
 - Extensão `commands/market.py` com `/shop`, `/sellitem`, `/marketplace`, `/buylisting`, `/cancellisting` e `/inventory`.
+- Extensão `commands/support.py` com `/openrequest`, `/myrequests`, `/pendingrequests`, `/answerrequest` e `/closerequest`.
+- Atendimento global com protocolo, histórico de resposta, limite de cinco solicitações ativas por titular e autorização do proprietário para consultar a fila e responder; o titular pode encerrar seus próprios pedidos.
 - Mercado global entre jogadores: anúncios com descrição e preço em Galeões; compra atômica que debita o comprador, credita o vendedor, adiciona o item ao inventário e registra os dois lados no extrato.
 - Proteção contra auto-compra, anúncios encerrados e compra concorrente duplicada; cancelamento limitado ao vendedor original. Nenhuma taxa de mercado foi inventada.
 
@@ -79,6 +81,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Propriedades, cartões e seguros somente após especificação de preços, taxas, limites e efeitos.
 - Missões, eventos e solicitações com recompensas idempotentes, prazos e moderação.
 - Painel administrativo de configurações, permissões granulares, manutenção seletiva e alertas.
+- Catálogo oficial de loja com estoque e preços definidos pelo proprietário, avaliações, disputas comerciais e moderação do marketplace.
 - Paginação e filtros em extratos, históricos e rankings; confirmação interativa de operações sensíveis.
 
 ### Ainda não validado em ambiente real
@@ -90,7 +93,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 39 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção e 6 de comércio mágico. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 44 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 6 de comércio mágico e 5 de atendimento. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
