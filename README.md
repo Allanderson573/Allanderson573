@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**82 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**90 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -199,3 +199,10 @@ O fluxo de denúncias agora permite que o denunciante apresente um recurso funda
 ### Torneios e temporadas
 
 A temporada ativa agora permite inscrição, lançamento administrativo e auditado de pontos, classificação dos dez primeiros e encerramento automático após a data final quando consultada ou quando uma nova temporada é criada. Os pontos são lançados apenas em participantes inscritos, sem premiação automática. Os critérios de pontuação e recompensas continuam sob controle administrativo.
+
+
+### Seguradora Mágica — primeira entrega
+
+A extensão `commands/insurance.py` oferece sete comandos: `/insuranceplans`, `/insurancecreate`, `/insurancefund`, `/policybuy`, `/mypolicies`, `/claimopen`, `/claimlist` e `/claimdecide`.
+
+Os prêmios, limites de cobertura e prazos são definidos pelo proprietário ao cadastrar cada plano. A compra debita o prêmio e o credita ao fundo de seguros na mesma transação. O proprietário pode aportar recursos próprios à reserva. Sinistros exigem análise administrativa e só podem ser pagos quando a reserva possui saldo suficiente; a indenização é limitada à cobertura restante da apólice. Não há taxa ou cobertura padrão inventada.
