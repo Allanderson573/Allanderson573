@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 69 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 77 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -241,7 +241,7 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 - Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
 - Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
 - Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
-- O catálogo de comandos passa a 69 comandos slash no código, ainda não sincronizados no Discord.
+- O catálogo de comandos passa a 77 comandos slash no código, ainda não sincronizados no Discord.
 
 ### Etapas ainda necessárias para completar as prioridades
 1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
@@ -264,3 +264,14 @@ A etapa implementada acima não equivale à conclusão de todas as prioridades. 
 - Painel administrativo inclui quantidade de imóveis disponíveis e escrituras registradas.
 - Testes cobrem compra atômica, insuficiência de saldo, compra repetida, titularidade única e preservação da escritura após desativação.
 - Ainda faltam revenda, aluguel, copropriedade, contratos imobiliários, avaliação de preço e disputas; não há taxas ou rendimentos automáticos.
+
+
+### Cartório de Contratos — primeira entrega implementada
+- Propostas bilaterais com autor, contraparte, termos, prazo e estados pendente/ativo/em disputa/concluído/recusado/cancelado.
+- Apenas o destinatário pode aceitar ou recusar uma proposta.
+- Conclusão exige confirmação independente das duas partes.
+- Qualquer parte de um contrato ativo pode abrir disputa fundamentada; somente o proprietário global pode decidir o resultado.
+- Consultas são limitadas aos contratos em que o usuário é parte; fila de propostas recebidas é privada.
+- Eventos relevantes são registrados na auditoria administrativa.
+- Testes cobrem aceite/rejeição, confirmação bilateral, disputa, decisão administrativa e autorização por titular.
+- Não há caução, escrow, multas, juros, alertas automáticos de vencimento nem movimentação de dinheiro; esses recursos aguardam regras de negócio aprovadas.
