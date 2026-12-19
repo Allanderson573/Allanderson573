@@ -167,8 +167,8 @@ class Administration(commands.Cog):
                 f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\n"
                 f"> Temporadas ativas: **{snapshot['active_seasons']}**\n"
                 f"> Imóveis no catálogo: **{snapshot['available_properties']}**\n"
-                f"> Escrituras registradas: **{snapshot['owned_properties']}**\\n"
-                f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\\n"
+                f"> Escrituras registradas: **{snapshot['owned_properties']}**\n"
+                f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\n"
                 f"> Contratos em disputa: **{snapshot['disputed_contracts']}**"
             ),
             inline=False,
