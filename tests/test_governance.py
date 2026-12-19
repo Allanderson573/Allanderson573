@@ -10,12 +10,15 @@ class GovernanceTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.old_db = governance.DB
-        governance.DB = Path(self.temp.name) / "governance.sqlite3"
+        self.old_database_db = database.DB
+        database.DB = Path(self.temp.name) / "governance.sqlite3"
+        governance.DB = database.DB
         await database.init_db()
         await governance.init_governance_db()
 
     async def asyncTearDown(self):
         governance.DB = self.old_db
+        database.DB = self.old_database_db
         self.temp.cleanup()
 
     async def test_reputation_defaults_and_audited_bounded_adjustment(self):
