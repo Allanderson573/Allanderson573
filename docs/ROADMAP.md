@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 64 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 69 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -241,7 +241,7 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 - Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
 - Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
 - Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
-- O catálogo de comandos passa a 64 comandos slash no código, ainda não sincronizados no Discord.
+- O catálogo de comandos passa a 69 comandos slash no código, ainda não sincronizados no Discord.
 
 ### Etapas ainda necessárias para completar as prioridades
 1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
@@ -254,3 +254,13 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 8. **Conselho e Banco Central avançados:** séries históricas, orçamento, emissão/retirada controlada e simulações. Alterações monetárias exigem regras contábeis e autorização explícita.
 
 A etapa implementada acima não equivale à conclusão de todas as prioridades. Cada módulo restante só será marcado como pronto depois de código, migração, testes e documentação.
+
+
+### Registro imobiliário — primeira entrega implementada
+- Extensão `commands/estate.py` com catálogo global de propriedades, escrituras por titular e cadastro/desativação administrativos.
+- Compra de imóvel em uma transação `BEGIN IMMEDIATE`: valida disponibilidade, titularidade, saldo, debita a conta bancária, cria a escritura e registra a operação no extrato.
+- Chave de idempotência derivada do ID da interação Discord; um imóvel não pode ter dois titulares.
+- Desativar um imóvel retira-o do catálogo sem apagar a escritura histórica.
+- Painel administrativo inclui quantidade de imóveis disponíveis e escrituras registradas.
+- Testes cobrem compra atômica, insuficiência de saldo, compra repetida, titularidade única e preservação da escritura após desativação.
+- Ainda faltam revenda, aluguel, copropriedade, contratos imobiliários, avaliação de preço e disputas; não há taxas ou rendimentos automáticos.
