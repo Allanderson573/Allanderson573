@@ -10,6 +10,19 @@ from discord.ext import commands
 from database import DB, ensure, fmt, GALEAO, MAX_MONEY
 from presentation import embed_color
 
+DEPARTMENTS = {
+    "banking": "Departamento Bancário",
+    "maintenance": "Departamento de Manutenção",
+    "services": "Departamento de Serviços",
+}
+
+# These are functional consumables. Effects are applied by /useitem, not merely described.
+STARTER_PRODUCTS = (
+    ("Poção de Recuperação", "Recupera 10 pontos de desempenho em uma carreira ativa.", 50, 100, "performance", 10),
+    ("Elixir de Aprendizagem", "Concede 100 XP em uma carreira ativa, respeitando o limite do sistema.", 75, 100, "career_xp", 100),
+    ("Ampulheta de Turno", "Remove o tempo de espera do próximo expediente em uma carreira ativa.", 90, 100, "cooldown_reset", 0),
+)
+
 
 def owner_id() -> int:
     try:
@@ -38,7 +51,19 @@ async def init_catalog_db() -> None:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        columns = {row[1] for row in await (await db.execute("PRAGMA table_info(shop_catalog)")).fetchall()}
+        if "effect" not in columns:
+            await db.execute("ALTER TABLE shop_catalog ADD COLUMN effect TEXT NOT NULL DEFAULT 'none'")
+        if "effect_value" not in columns:
+            await db.execute("ALTER TABLE shop_catalog ADD COLUMN effect_value INTEGER NOT NULL DEFAULT 0")
         await db.execute("CREATE INDEX IF NOT EXISTS idx_shop_catalog_active ON shop_catalog(active,id)")
+        # Idempotent seed: rerunning startup never duplicates products or resets stock/prices.
+        for name, description, price, stock, effect, value in STARTER_PRODUCTS:
+            await db.execute(
+                "INSERT OR IGNORE INTO shop_catalog(name,description,price,stock,created_by,effect,effect_value) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (name, description, price * GALEAO, stock, 0, effect, value),
+            )
         await db.commit()
 
 
@@ -87,9 +112,7 @@ async def restock_catalog_item(actor_id: int, item_id: int, quantity: int) -> in
         raise ValueError("A reposição deve ser de 1 a 1.000.000 unidades.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        cur = await db.execute(
-            "SELECT name,stock FROM shop_catalog WHERE id=? AND active=1", (item_id,)
-        )
+        cur = await db.execute("SELECT name,stock FROM shop_catalog WHERE id=? AND active=1", (item_id,))
         row = await cur.fetchone()
         if row is None:
             await db.rollback()
@@ -113,9 +136,7 @@ async def restock_catalog_item(actor_id: int, item_id: int, quantity: int) -> in
 async def deactivate_catalog_item(actor_id: int, item_id: int) -> None:
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        cur = await db.execute(
-            "SELECT name FROM shop_catalog WHERE id=? AND active=1", (item_id,)
-        )
+        cur = await db.execute("SELECT name FROM shop_catalog WHERE id=? AND active=1", (item_id,))
         row = await cur.fetchone()
         if row is None:
             await db.rollback()
@@ -137,9 +158,7 @@ async def buy_catalog_item(buyer_id: int, item_id: int, quantity: int, operation
         raise ValueError("Não foi possível identificar esta operação. Tente novamente.")
     async with aiosqlite.connect(DB) as db:
         await db.execute("BEGIN IMMEDIATE")
-        cur = await db.execute(
-            "SELECT 1 FROM transactions WHERE operation_key=?", (operation_key,)
-        )
+        cur = await db.execute("SELECT 1 FROM transactions WHERE operation_key=?", (operation_key,))
         if await cur.fetchone():
             await db.rollback()
             raise ValueError("Esta compra já foi processada.")
@@ -186,6 +205,88 @@ async def buy_catalog_item(buyer_id: int, item_id: int, quantity: int, operation
         return name, quantity, total, stock - quantity
 
 
+async def use_catalog_item(user_id: int, item_id: int, department: str, operation_key: str):
+    if department not in DEPARTMENTS:
+        raise ValueError("Escolha um dos três departamentos válidos.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute("SELECT 1 FROM transactions WHERE operation_key=?", (operation_key,))
+        if await cur.fetchone():
+            await db.rollback()
+            raise ValueError("Esta utilização já foi processada.")
+        cur = await db.execute(
+            "SELECT name,effect,effect_value FROM shop_catalog WHERE id=? AND active=1",
+            (item_id,),
+        )
+        product = await cur.fetchone()
+        if product is None:
+            await db.rollback()
+            raise ValueError("Produto não encontrado ou desativado.")
+        name, effect, value = product
+        cur = await db.execute(
+            "SELECT quantity FROM market_inventory WHERE user_id=? AND item_name=?",
+            (user_id, name),
+        )
+        inventory_row = await cur.fetchone()
+        if inventory_row is None or inventory_row[0] < 1:
+            await db.rollback()
+            raise ValueError("Você não possui este produto no inventário.")
+        cur = await db.execute(
+            "SELECT level,status FROM careers WHERE user_id=? AND department=?",
+            (user_id, department),
+        )
+        career = await cur.fetchone()
+        if career is None:
+            await db.rollback()
+            raise ValueError("Você ainda não possui vínculo neste departamento. Inicie sua carreira antes.")
+        if career[1] != "active":
+            await db.rollback()
+            raise ValueError("O vínculo precisa estar ativo para utilizar este produto.")
+        if effect == "career_xp":
+            await db.execute(
+                "UPDATE careers SET xp=xp+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
+                (value, user_id, department),
+            )
+            details = f"+{value} XP em {DEPARTMENTS[department]}"
+        elif effect == "performance":
+            await db.execute(
+                "UPDATE careers SET performance=MIN(100,performance+?),updated_at=CURRENT_TIMESTAMP "
+                "WHERE user_id=? AND department=?",
+                (value, user_id, department),
+            )
+            details = f"Desempenho recuperado em até {value} pontos em {DEPARTMENTS[department]}"
+        elif effect == "cooldown_reset":
+            await db.execute(
+                "UPDATE careers SET last_work_at=NULL,updated_at=CURRENT_TIMESTAMP "
+                "WHERE user_id=? AND department=?",
+                (user_id, department),
+            )
+            details = f"Tempo de espera removido em {DEPARTMENTS[department]}"
+        else:
+            await db.rollback()
+            raise ValueError("Este produto ainda não possui um efeito utilizável.")
+        if inventory_row[0] == 1:
+            await db.execute(
+                "DELETE FROM market_inventory WHERE user_id=? AND item_name=?",
+                (user_id, name),
+            )
+        else:
+            await db.execute(
+                "UPDATE market_inventory SET quantity=quantity-1 WHERE user_id=? AND item_name=?",
+                (user_id, name),
+            )
+        await db.execute(
+            "INSERT INTO career_history(user_id,department,event,details) VALUES(?,?,?,?,?)",
+            (user_id, department, "item_used", f"{name}: {details}"),
+        )
+        await db.execute(
+            "INSERT INTO transactions(user_id,kind,amount,note,operation_key) VALUES(?,?,?,?,?)",
+            (user_id, "uso_item", 0, f"{name}: {details}", operation_key),
+        )
+        await db.commit()
+        return name, details, inventory_row[0] - 1
+
+
 class Catalog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -202,8 +303,8 @@ class Catalog(commands.Cog):
         try:
             item_id = await add_catalog_item(interaction.user.id, name, description, price, stock)
             await interaction.response.send_message(
-                f"Produto cadastrado na loja oficial.\n> Código: **#{item_id}**\n"
-                f"> Preço: **{fmt(price * GALEAO)}**\n> Estoque inicial: **{stock}**",
+                f"Produto cadastrado na loja oficial.\\n> Código: **#{item_id}**\\n"
+                f"> Preço: **{fmt(price * GALEAO)}**\\n> Estoque inicial: **{stock}**",
                 ephemeral=True,
             )
         except ValueError as exc:
@@ -220,7 +321,7 @@ class Catalog(commands.Cog):
         try:
             stock = await restock_catalog_item(interaction.user.id, itemid, quantity)
             await interaction.response.send_message(
-                f"Estoque atualizado.\n> Produto: **#{itemid}**\n> Estoque disponível: **{stock}**",
+                f"Estoque atualizado.\\n> Produto: **#{itemid}**\\n> Estoque disponível: **{stock}**",
                 ephemeral=True,
             )
         except ValueError as exc:
@@ -250,10 +351,32 @@ class Catalog(commands.Cog):
                 interaction.user.id, itemid, quantity, str(interaction.id)
             )
             await interaction.response.send_message(
-                f"Compra oficial concluída!\n> Produto: **{discord.utils.escape_markdown(name)}**\n"
-                f"> Quantidade: **{bought}**\n> Total: **{fmt(total)}**\n"
-                f"> Estoque restante: **{remaining}**\n"
+                f"Compra oficial concluída!\\n> Produto: **{discord.utils.escape_markdown(name)}**\\n"
+                f"> Quantidade: **{bought}**\\n> Total: **{fmt(total)}**\\n"
+                f"> Estoque restante: **{remaining}**\\n"
                 "Os itens foram adicionados ao seu inventário e a operação consta no extrato.",
+                ephemeral=True,
+            )
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+
+    @app_commands.command(name="useitem", description="Utilize um consumível do seu inventário em uma carreira.")
+    @app_commands.choices(department=[
+        app_commands.Choice(name="Departamento Bancário", value="banking"),
+        app_commands.Choice(name="Departamento de Manutenção", value="maintenance"),
+        app_commands.Choice(name="Departamento de Serviços", value="services"),
+    ])
+    async def useitem(
+        self, interaction: discord.Interaction, itemid: app_commands.Range[int, 1],
+        department: app_commands.Choice[str],
+    ):
+        try:
+            name, details, remaining = await use_catalog_item(
+                interaction.user.id, itemid, department.value, str(interaction.id)
+            )
+            await interaction.response.send_message(
+                f"✨ **{discord.utils.escape_markdown(name)}** foi utilizado!\\n"
+                f"> Efeito: **{details}**\\n> Unidades restantes: **{remaining}**",
                 ephemeral=True,
             )
         except ValueError as exc:
