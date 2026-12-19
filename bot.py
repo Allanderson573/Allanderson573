@@ -21,11 +21,15 @@ RUNTIME_CONFIG = None
 class GringotesBot(commands.Bot):
     async def setup_hook(self):
         await init_db()
-        await self.load_extension("commands.banco")
-        await self.load_extension("commands.careers")
-        await self.load_extension("commands.rewards")
-        await self.load_extension("commands.maintenance")
-        await self.load_extension("commands.portfolio")
+        for extension in (
+            "commands.banco",
+            "commands.careers",
+            "commands.rewards",
+            "commands.maintenance",
+            "commands.portfolio",
+            "commands.market",
+        ):
+            await self.load_extension(extension)
         if RUNTIME_CONFIG["sync_mode"] == "guild":
             guild = discord.Object(id=RUNTIME_CONFIG["guild_id"])
             self.tree.copy_global_to(guild=guild)
