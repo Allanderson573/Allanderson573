@@ -8,7 +8,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import DB, fmt
-from presentation import embed_color
+from presentation import embed_color, reset_global_color, set_global_color
 
 
 def owner_id() -> int:
@@ -136,6 +136,31 @@ class Administration(commands.Cog):
         )
         embed.set_footer(text="Painel privado • Dados globais • Valores contabilizados em Nuques")
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="setbotcolor", description="Proprietário: defina uma cor única para todos os painéis de Gringotes.")
+    async def setbotcolor(self, interaction: discord.Interaction, color: str):
+        if not is_owner(interaction):
+            await interaction.response.send_message("Apenas o proprietário global pode alterar a identidade visual.", ephemeral=True)
+            return
+        try:
+            selected = await set_global_color(interaction.user.id, color)
+            await interaction.response.send_message(
+                f"Identidade visual atualizada. Todos os painéis usarão **{selected}**.",
+                ephemeral=True,
+            )
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+
+    @app_commands.command(name="resetbotcolor", description="Proprietário: restaure as cores padrão configuradas para cada painel.")
+    async def resetbotcolor(self, interaction: discord.Interaction):
+        if not is_owner(interaction):
+            await interaction.response.send_message("Apenas o proprietário global pode alterar a identidade visual.", ephemeral=True)
+            return
+        await reset_global_color(interaction.user.id)
+        await interaction.response.send_message(
+            "As cores globais foram removidas. Cada painel voltou à sua cor padrão configurada.",
+            ephemeral=True,
+        )
 
 
 async def setup(bot: commands.Bot):
