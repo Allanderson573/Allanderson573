@@ -2,7 +2,7 @@
 
 ## Visão atual
 
-O bot é um único processo Python com quatro extensões Discord: banco, carreiras, recompensas e manutenção. Os servidores Discord são apenas interfaces; os registros financeiros são indexados pelo ID global do usuário, sem separar saldos por servidor.
+O bot é um único processo Python com extensões Discord separadas por domínio: banco, carreiras, recompensas, manutenção, patrimônio, mercado, catálogo, administração, governança, imóveis, contratos, seguros e atendimento. Os servidores Discord são apenas interfaces; os registros financeiros são indexados pelo ID global do usuário, sem separar saldos por servidor.
 
 O armazenamento atual é SQLite em modo WAL, com transações BEGIN IMMEDIATE, chaves de idempotência e restrições únicas. Isso é adequado para desenvolvimento, staging e uma implantação pequena com **um único processo gravador** e armazenamento local persistente.
 
@@ -56,3 +56,14 @@ Não implementar dual-write entre SQLite e PostgreSQL como atalho: sem protocolo
 ## Estado
 
 A implementação atual usa SQLite. A migração PostgreSQL está documentada como requisito de escala, mas não foi executada nem simulada contra um servidor real.
+
+
+## Domínios institucionais adicionados
+
+- `commands/governance.py`: indicadores do Banco Central, Conselho Econômico, reputação, denúncias, investigação, recursos, Profeta Diário e temporadas/torneios.
+- `commands/estate.py`: catálogo global de imóveis, escrituras e compras atômicas.
+- `commands/contracts.py`: propostas bilaterais, aceite, confirmação de cumprimento e disputas.
+- `commands/insurance.py`: planos configuráveis, reserva segregada, apólices e sinistros com pagamento condicionado à reserva.
+- `commands/admin.py`: painel de leitura consolidada que depende das tabelas criadas pelas extensões institucionais; por isso, é consultado após a inicialização de todas as extensões.
+
+Os módulos compartilham o mesmo SQLite global e registram operações administrativas na trilha de governança. As mutações financeiras permanecem em transações SQLite; não existe execução de comandos ou conexão Discord nesta etapa de desenvolvimento.
