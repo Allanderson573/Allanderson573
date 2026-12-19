@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**33 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**39 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -60,6 +60,16 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 ### Manutenção — 1
 - `/backupdatabase` — gera e disponibiliza backup verificado; proprietário global.
 
+### Comércio mágico — 6
+- `/shop` — apresenta o funcionamento do comércio mágico.
+- `/sellitem` — publica um anúncio global com item, descrição e preço definido pelo vendedor.
+- `/marketplace` — lista anúncios ativos da economia global.
+- `/buylisting` — compra um anúncio; pagamento e transferência do item são atômicos.
+- `/cancellisting` — permite ao vendedor retirar o próprio anúncio.
+- `/inventory` — consulta os itens recebidos em compras no mercado.
+
+As compras debitam o comprador e creditam o vendedor na mesma transação SQLite, registram os dois lados no extrato e impedem a venda duplicada do mesmo anúncio. Não foi criada taxa de mercado, pois ainda não há uma taxa definida pelo proprietário.
+
 ## Três carreiras oficiais
 
 1. Departamento Bancário.
@@ -79,7 +89,7 @@ Os resgates usam períodos UTC para manter o mesmo calendário em todos os servi
 
 ## Patrimônio e rankings
 
-O patrimônio líquido atualmente considera somente os ativos financeiros existentes (banco e carteira) menos o saldo de empréstimos ativos. Os rankings são globais e somente de consulta. Cofres remunerados, propriedades, itens, cartões, seguros, leilões e mercado ainda não fazem parte do cálculo nem devem ser tratados como funcionalidades implementadas.
+O patrimônio líquido atualmente considera somente os ativos financeiros existentes (banco e carteira) menos o saldo de empréstimos ativos. Os rankings são globais e somente de consulta. Cofres remunerados, propriedades, cartões, seguros e leilões ainda não fazem parte do cálculo. O mercado e inventário básicos já estão implementados; valores de itens não entram no patrimônio líquido.
 
 ## Personalização dos painéis
 
