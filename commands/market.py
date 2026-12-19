@@ -165,9 +165,9 @@ class Market(commands.Cog):
     @app_commands.command(name="sellitem", description="Anuncie um item no mercado mágico.")
     async def sellitem(
         self, interaction: discord.Interaction,
-        item: app_commands.Range[str, 2, 60],
+        item: str,
         price: app_commands.Range[int, 1, 1000000],
-        description: app_commands.Range[str, 0, 250] = "",
+        description: str = "",
     ):
         try:
             listing_id = await create_listing(interaction.user.id, item, description, price * GALEAO)
