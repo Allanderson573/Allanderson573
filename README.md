@@ -203,6 +203,6 @@ A temporada ativa agora permite inscrição, lançamento administrativo e audita
 
 ### Seguradora Mágica — primeira entrega
 
-A extensão `commands/insurance.py` oferece sete comandos: `/insuranceplans`, `/insurancecreate`, `/insurancefund`, `/policybuy`, `/mypolicies`, `/claimopen`, `/claimlist` e `/claimdecide`.
+A extensão `commands/insurance.py` oferece oito comandos: `/insuranceplans`, `/insurancecreate`, `/insurancefund`, `/policybuy`, `/mypolicies`, `/claimopen`, `/claimlist` e `/claimdecide`.
 
 Os prêmios, limites de cobertura e prazos são definidos pelo proprietário ao cadastrar cada plano. A compra debita o prêmio e o credita ao fundo de seguros na mesma transação. O proprietário pode aportar recursos próprios à reserva. Sinistros exigem análise administrativa e só podem ser pagos quando a reserva possui saldo suficiente; a indenização é limitada à cobertura restante da apólice. Não há taxa ou cobertura padrão inventada.
