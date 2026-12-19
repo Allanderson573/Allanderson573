@@ -76,6 +76,12 @@ async def admin_snapshot() -> dict:
         available_properties = (await cur.fetchone())[0]
         cur = await db.execute("SELECT COUNT(*) FROM property_ownership")
         owned_properties = (await cur.fetchone())[0]
+        cur = await db.execute(
+            "SELECT SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='active' THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='disputed' THEN 1 ELSE 0 END) FROM contracts"
+        )
+        pending_contracts, active_contracts, disputed_contracts = await cur.fetchone()
         await db.commit()
 
     return {
@@ -99,6 +105,9 @@ async def admin_snapshot() -> dict:
         "active_seasons": active_seasons,
         "available_properties": available_properties,
         "owned_properties": owned_properties,
+        "pending_contracts": pending_contracts or 0,
+        "active_contracts": active_contracts or 0,
+        "disputed_contracts": disputed_contracts or 0,
     }
 
 
@@ -158,7 +167,9 @@ class Administration(commands.Cog):
                 f"> Titulares avaliados: **{snapshot['rated_users']}** · média **{snapshot['average_reputation']}/100**\n"
                 f"> Temporadas ativas: **{snapshot['active_seasons']}**\n"
                 f"> Imóveis no catálogo: **{snapshot['available_properties']}**\n"
-                f"> Escrituras registradas: **{snapshot['owned_properties']}**"
+                f"> Escrituras registradas: **{snapshot['owned_properties']}**\\n"
+                f"> Contratos pendentes/ativos: **{snapshot['pending_contracts']} / {snapshot['active_contracts']}**\\n"
+                f"> Contratos em disputa: **{snapshot['disputed_contracts']}**"
             ),
             inline=False,
         )
