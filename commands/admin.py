@@ -61,6 +61,17 @@ async def admin_snapshot() -> dict:
 
         cur = await db.execute("SELECT COUNT(*) FROM transactions")
         transaction_count = (await cur.fetchone())[0]
+
+        cur = await db.execute(
+            "SELECT SUM(CASE WHEN status IN ('open','investigating') THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='resolved' THEN 1 ELSE 0 END),"
+            "SUM(CASE WHEN status='dismissed' THEN 1 ELSE 0 END) FROM financial_cases"
+        )
+        open_cases, resolved_cases, dismissed_cases = await cur.fetchone()
+        cur = await db.execute("SELECT COUNT(*),COALESCE(AVG(score),0) FROM reputation")
+        rated_users, average_reputation = await cur.fetchone()
+        cur = await db.execute("SELECT COUNT(*) FROM seasons WHERE status='active'")
+        active_seasons = (await cur.fetchone())[0]
         await db.commit()
 
     return {
@@ -76,6 +87,12 @@ async def admin_snapshot() -> dict:
         "active_products": active_products,
         "official_stock": official_stock,
         "transaction_count": transaction_count,
+        "open_cases": open_cases or 0,
+        "resolved_cases": resolved_cases or 0,
+        "dismissed_cases": dismissed_cases or 0,
+        "rated_users": rated_users,
+        "average_reputation": round(average_reputation, 1),
+        "active_seasons": active_seasons,
     }
 
 
