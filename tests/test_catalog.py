@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+
+import aiosqlite
 from pathlib import Path
 
 import database
@@ -23,7 +25,7 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
         await careers.init_career_db()
         await catalog.init_catalog_db()
         # Keep ordinary unit tests isolated from the production starter catalog.
-        async with __import__("aiosqlite").connect(path) as db:
+        async with aiosqlite.connect(path) as db:
             await db.execute("DELETE FROM shop_catalog")
             await db.commit()
 
@@ -36,13 +38,14 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
 
 
     async def test_seed_products_are_created_once_with_working_effects(self):
+        await catalog.init_catalog_db()
         first = await catalog.catalog_items()
         await catalog.init_catalog_db()
         second = await catalog.catalog_items()
         self.assertEqual(len(first), 3)
         self.assertEqual(len(second), 3)
         by_name = {row[1]: row[0] for row in second}
-        async with __import__("aiosqlite").connect(database.DB) as db:
+        async with aiosqlite.connect(database.DB) as db:
             await db.execute("INSERT INTO careers(user_id,department) VALUES(?,?)", (101, "banking"))
             await db.execute(
                 "INSERT INTO market_inventory(user_id,item_name,quantity) VALUES(?,?,?)",
@@ -55,6 +58,9 @@ class OfficialCatalogTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(name, "Elixir de Aprendizagem")
         self.assertIn("+100 XP", details)
         self.assertEqual(remaining, 0)
+        async with aiosqlite.connect(database.DB) as db:
+            xp = (await (await db.execute("SELECT xp FROM careers WHERE user_id=? AND department=?", (101, "banking"))).fetchone())[0]
+        self.assertEqual(xp, 100)
 
     async def test_purchase_debits_balance_updates_stock_inventory_and_ledger(self):
         item_id = await catalog.add_catalog_item(999, "Varinha de treino", "Modelo seguro para estudantes.", 12, 5)
