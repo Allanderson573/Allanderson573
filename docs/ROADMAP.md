@@ -59,6 +59,9 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 - Patrimônio líquido calculado sem ponto flutuante: banco + carteira − dívidas ativas; bens não implementados ficam explicitamente fora do cálculo.
 - Rankings globais somente de leitura: dez maiores patrimônios líquidos e dez titulares com maior XP acumulado.
 - Histórico dos dez empréstimos mais recentes por titular, incluindo solicitações pendentes, recusadas, ativas e quitadas.
+- Extensão `commands/market.py` com `/shop`, `/sellitem`, `/marketplace`, `/buylisting`, `/cancellisting` e `/inventory`.
+- Mercado global entre jogadores: anúncios com descrição e preço em Galeões; compra atômica que debita o comprador, credita o vendedor, adiciona o item ao inventário e registra os dois lados no extrato.
+- Proteção contra auto-compra, anúncios encerrados e compra concorrente duplicada; cancelamento limitado ao vendedor original. Nenhuma taxa de mercado foi inventada.
 
 ### Validado por automação
 - GitHub Actions executa `python -m compileall -q .` e a suíte de testes automatizados; CodeQL passou no HEAD validado e pip-audit não encontrou vulnerabilidades conhecidas nas dependências auditadas.
@@ -71,7 +74,8 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ### Próximas implementações planejadas
 - Cofres pessoais e contas de poupança, após definir regras de rendimento, resgate e risco; nenhum juro será inventado.
-- Mercado mágico, inventário, compra/venda e leilões com estoque e ledger transacional.
+- Leilões com estoque e ledger transacional.
+- Evolução do mercado mágico: catálogo oficial da loja, estoque verificável, avaliações, disputas e moderação; o marketplace básico de anúncios, compras e inventário já foi implementado.
 - Propriedades, cartões e seguros somente após especificação de preços, taxas, limites e efeitos.
 - Missões, eventos e solicitações com recompensas idempotentes, prazos e moderação.
 - Painel administrativo de configurações, permissões granulares, manutenção seletiva e alertas.
@@ -86,7 +90,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 33 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings e 1 de manutenção. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 39 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção e 6 de comércio mágico. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
