@@ -101,7 +101,7 @@ Este documento separa o que já existe no código, o que entrou nesta branch e o
 
 ## Catálogo de comandos implementados
 
-A branch contém 80 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
+A branch contém 82 comandos slash no código: 14 de economia/administração financeira, 8 de carreiras, 4 de recompensas, 6 de perfil/patrimônio/rankings, 1 de manutenção, 10 de comércio mágico, 5 de atendimento e 3 de administração global. A sincronização/publicação no Discord ainda não foi realizada.
 
 ## Arquitetura desejada
 
@@ -241,7 +241,7 @@ As mudanças desta etapa ficam isoladas em `feat/gringotes-careers-security`. A 
 - Profeta Diário: publicação administrativa e leitura das últimas cinco matérias.
 - Temporadas: uma temporada ativa por vez, inscrição única por usuário e datas UTC; não existem prêmios automáticos nem pontuação competitiva sem regras aprovadas.
 - Testes dedicados cobrem reputação, limites, auditoria, ciclo de casos, limite de denúncias, publicação e inscrições concorrentes/repetidas.
-- O catálogo de comandos passa a 80 comandos slash no código, ainda não sincronizados no Discord.
+- O catálogo de comandos passa a 82 comandos slash no código, ainda não sincronizados no Discord.
 
 ### Etapas ainda necessárias para completar as prioridades
 1. **Imobiliário:** catálogo de propriedades, compra/venda, aluguel, escritura, copropriedade, transferência e inventário patrimonial.
@@ -283,3 +283,12 @@ A etapa implementada acima não equivale à conclusão de todas as prioridades. 
 - Proprietário global pode aceitar e reabrir a investigação ou rejeitar e manter a decisão.
 - Ação de recurso e decisão são auditadas; painel administrativo contabiliza recursos pendentes.
 - Ainda faltam defesa formal do denunciado, anexos/evidências estruturadas, revisores independentes e política de impedimento/conflito de interesse.
+
+
+### Temporadas e torneios — primeira camada implementada
+- Temporada única ativa, inscrições únicas e encerramento automático quando o prazo termina.
+- Pontuação administrativa entre 1 e 1.000 pontos por lançamento, limitada a participantes inscritos e acompanhada de justificativa.
+- Classificação dos dez primeiros, com desempate estável por data de inscrição e ID.
+- Lançamentos de pontos registrados na auditoria; não há premiação automática.
+- Migração aditiva adiciona coluna de pontos a bases existentes sem apagar inscrições.
+- Testes cobrem pontuação, classificação, participante não inscrito e expiração de temporada.
