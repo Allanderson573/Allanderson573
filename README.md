@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**64 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**69 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -163,3 +163,15 @@ A extensão `commands/governance.py` acrescenta 13 comandos:
 Os relatos são alegações, não provas de culpa. O denunciante só consulta seus próprios protocolos; a fila e as decisões são reservadas ao proprietário global. Casos encerrados não podem ser reabertos pelo comando de atualização. Ajustes de reputação são limitados a dez pontos por operação e sempre auditados. Temporadas não distribuem recompensas automaticamente; valores e critérios precisam ser aprovados e configurados separadamente.
 
 Esta primeira etapa não implementa ainda o fluxo completo de tribunal com defesa e recurso, nem o mercado imobiliário, cartório contratual ou apólices. Esses módulos permanecem em desenvolvimento planejado e não devem ser considerados disponíveis.
+
+
+### Registro imobiliário mágico — primeira entrega
+
+A extensão `commands/estate.py` acrescenta cinco comandos:
+- `/properties` — catálogo global de imóveis com preço e situação de titularidade.
+- `/myproperties` — consulta privada das escrituras do titular.
+- `/propertyadd` — cadastro administrativo com nome, descrição e preço definido pelo proprietário.
+- `/propertyremove` — desativação de anúncio sem apagar a escritura ou o histórico.
+- `/buyproperty` — aquisição com débito bancário, registro de titularidade e lançamento no extrato na mesma transação atômica.
+
+Cada imóvel possui um único titular. A chave da interação protege contra compra repetida e concorrência. Não há taxa de transferência, aluguel, valorização ou imposto imobiliário inventado; revenda e contratos de locação dependem da próxima etapa.
