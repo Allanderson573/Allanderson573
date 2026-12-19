@@ -15,7 +15,7 @@ Bot global de Discord em Python, com economia mágica inspirada no universo de H
 
 ## Comandos de barra implementados
 
-**69 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
+**77 comandos estão registrados no código** (isso não significa que já foram publicados/sincronizados no Discord).
 
 ### Economia e administração financeira — 14
 - `/balance` — consulta banco e carteira.
@@ -175,3 +175,17 @@ A extensão `commands/estate.py` acrescenta cinco comandos:
 - `/buyproperty` — aquisição com débito bancário, registro de titularidade e lançamento no extrato na mesma transação atômica.
 
 Cada imóvel possui um único titular. A chave da interação protege contra compra repetida e concorrência. Não há taxa de transferência, aluguel, valorização ou imposto imobiliário inventado; revenda e contratos de locação dependem da próxima etapa.
+
+
+### Cartório de Contratos — primeira entrega
+
+A extensão `commands/contracts.py` acrescenta oito comandos:
+- `/contractcreate` — cria proposta bilateral com termos e prazo.
+- `/contractinbox` — lista propostas recebidas.
+- `/contractaccept` e `/contractreject` — somente a parte destinatária pode aceitar ou recusar.
+- `/contractcomplete` — cada parte confirma seu próprio cumprimento; a conclusão exige as duas confirmações.
+- `/contractdispute` — qualquer parte pode abrir disputa fundamentada durante um contrato ativo.
+- `/contractresolve` — decisão administrativa restrita ao proprietário global.
+- `/contractlist` — consulta privada do histórico de contratos do titular.
+
+O sistema não movimenta Galeões nem cria caução/escrow, multas ou juros. O prazo é registrado para acompanhamento, mas alertas e sanções automáticas ainda não estão habilitados. Toda criação, aceite, recusa, confirmação, disputa e decisão gera auditoria.
