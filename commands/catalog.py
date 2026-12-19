@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timedelta, timezone
 
 import aiosqlite
 import discord
@@ -232,16 +233,34 @@ async def use_catalog_item(user_id: int, item_id: int, department: str, operatio
             await db.rollback()
             raise ValueError("Você não possui este produto no inventário.")
         cur = await db.execute(
-            "SELECT level,status FROM careers WHERE user_id=? AND department=?",
+            "SELECT performance,status,last_work_at FROM careers WHERE user_id=? AND department=?",
             (user_id, department),
         )
         career = await cur.fetchone()
         if career is None:
             await db.rollback()
             raise ValueError("Você ainda não possui vínculo neste departamento. Inicie sua carreira antes.")
-        if career[1] != "active":
+        performance, status, last_work_at = career
+        if status != "active":
             await db.rollback()
             raise ValueError("O vínculo precisa estar ativo para utilizar este produto.")
+        if effect == "performance" and performance >= 100:
+            await db.rollback()
+            raise ValueError("Seu desempenho já está em 100%. Guarde a poção para quando precisar.")
+        if effect == "cooldown_reset":
+            if not last_work_at:
+                await db.rollback()
+                raise ValueError("Você não possui um expediente em espera neste departamento.")
+            try:
+                previous = datetime.fromisoformat(last_work_at)
+                if previous.tzinfo is None:
+                    previous = previous.replace(tzinfo=timezone.utc)
+            except (TypeError, ValueError):
+                await db.rollback()
+                raise ValueError("O registro do expediente está inválido. O item não foi consumido.") from None
+            if datetime.now(timezone.utc) - previous >= timedelta(hours=24):
+                await db.rollback()
+                raise ValueError("Seu tempo de espera já terminou. O item não seria necessário.")
         if effect == "career_xp":
             await db.execute(
                 "UPDATE careers SET xp=xp+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND department=?",
