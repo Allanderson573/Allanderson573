@@ -7,6 +7,7 @@ from discord.ext import commands
 
 from database import DB, ensure, fmt, GALEAO, MAX_MONEY
 from commands.catalog import catalog_items
+from presentation import embed_color
 
 
 async def init_market_db():
@@ -155,7 +156,7 @@ class Market(commands.Cog):
                 "Cada vendedor define o nome, a descrição e o preço do próprio item. "
                 "A compra transfere o pagamento diretamente ao vendedor e registra ambos os lados no livro-caixa."
             ),
-            color=discord.Color.gold(),
+            color=embed_color("MARKET_PANEL_COLOR", discord.Color.gold()),
         )
         official = await catalog_items()
         if official:
@@ -242,7 +243,7 @@ class Market(commands.Cog):
     @app_commands.command(name="inventory", description="Consulte os itens que pertencem a você.")
     async def inventory(self, interaction: discord.Interaction):
         rows = await inventory(interaction.user.id)
-        embed = discord.Embed(title="Inventário Mágico", color=discord.Color.blurple())
+        embed = discord.Embed(title="Inventário Mágico", color=embed_color("INVENTORY_PANEL_COLOR", discord.Color.blurple()))
         if rows:
             for item, quantity in rows:
                 embed.add_field(name=discord.utils.escape_markdown(item), value=f"> Quantidade: **{quantity}**", inline=False)
