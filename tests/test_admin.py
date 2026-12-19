@@ -3,23 +3,24 @@ import unittest
 from pathlib import Path
 
 import database
-from commands import admin, catalog, governance, market, support
+from commands import admin, catalog, estate, governance, market, support
 
 
 class AdministrationDashboardTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.old_paths = (database.DB, admin.DB, catalog.DB, governance.DB, market.DB, support.DB)
+        self.old_paths = (database.DB, admin.DB, catalog.DB, estate.DB, governance.DB, market.DB, support.DB)
         path = Path(self.temp.name) / "admin-test.sqlite3"
-        database.DB = admin.DB = catalog.DB = governance.DB = market.DB = support.DB = path
+        database.DB = admin.DB = catalog.DB = estate.DB = governance.DB = market.DB = support.DB = path
         await database.init_db()
         await market.init_market_db()
         await catalog.init_catalog_db()
         await support.init_support_db()
         await governance.init_governance_db()
+        await estate.init_estate_db()
 
     async def asyncTearDown(self):
-        database.DB, admin.DB, catalog.DB, governance.DB, market.DB, support.DB = self.old_paths
+        database.DB, admin.DB, catalog.DB, estate.DB, governance.DB, market.DB, support.DB = self.old_paths
         self.temp.cleanup()
 
     async def test_dashboard_summarizes_global_systems(self):
@@ -27,6 +28,7 @@ class AdministrationDashboardTests(unittest.IsolatedAsyncioTestCase):
         await database.balances(202)
         await market.create_listing(101, "Mapa antigo", "Mapa de colecionador", 2 * database.GALEAO)
         await catalog.add_catalog_item(999, "Livro bancário", "Livro oficial de registros", 5, 7)
+        await estate.add_property(900, "Residência de teste", "Uma residência mágica usada no teste administrativo.", 20 * database.GALEAO)
         await governance.create_case(101, 202, 'Pagamento contestado', 'O pagamento foi registrado, mas o produto não foi entregue ao comprador.')
         await governance.get_reputation(101)
         await support.open_request(
@@ -51,6 +53,8 @@ class AdministrationDashboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(snapshot["open_cases"], 1)
         self.assertEqual(snapshot["rated_users"], 1)
         self.assertEqual(snapshot["active_seasons"], 0)
+        self.assertEqual(snapshot["available_properties"], 1)
+        self.assertEqual(snapshot["owned_properties"], 0)
         self.assertEqual(snapshot["transaction_count"], 2)
 
 
