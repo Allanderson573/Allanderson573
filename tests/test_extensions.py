@@ -58,7 +58,7 @@ class ExtensionRegistrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all("_" not in name and " " not in name for name in names))
         allowed_options = {
             "amount", "recipient", "loanid", "target", "account", "operation", "reason",
-            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid", "terms", "contractid", "outcome", "points", "premium", "coverage", "claimid",
+            "department", "days", "member", "action", "item", "price", "description", "listingid", "subject", "details", "requestid", "response", "name", "stock", "itemid", "quantity", "color", "member", "delta", "caseid", "status", "decision", "category", "details", "title", "body", "duration", "propertyid", "terms", "contractid", "outcome", "points", "premium", "coverage", "claimid", "policyid",
         }
         for command in bot.tree.get_commands():
             for option in command.parameters:
