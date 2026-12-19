@@ -50,11 +50,13 @@ async def open_request(user_id: int, subject: str, details: str) -> int:
     if not 20 <= len(details) <= 1500:
         raise ValueError("Descreva a solicitação em 20 a 1.500 caracteres.")
     async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
         cur = await db.execute(
             "SELECT COUNT(*) FROM support_requests WHERE user_id=? AND status IN ('open','answered')",
             (user_id,),
         )
         if (await cur.fetchone())[0] >= 5:
+            await db.rollback()
             raise ValueError("Você já possui cinco solicitações em andamento. Aguarde o atendimento.")
         cur = await db.execute(
             "INSERT INTO support_requests(user_id,subject,details) VALUES(?,?,?)",
@@ -149,8 +151,8 @@ class Support(commands.Cog):
         for request_id, subject, status, response, created in rows:
             detail = f"> Estado: **{status}**\n> Aberta: {created}"
             if response:
-                detail += f"\n**Resposta:** {response[:700]}"
-            embed.add_field(name=f"#{request_id} • {subject}", value=detail, inline=False)
+                detail += f"\n**Resposta:** {discord.utils.escape_markdown(response[:700])}"
+            embed.add_field(name=f"#{request_id} • {discord.utils.escape_markdown(subject)}", value=detail, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="pendingrequests", description="Proprietário: consulte a fila de atendimento.")
@@ -164,8 +166,8 @@ class Support(commands.Cog):
             embed.description = "Não há solicitações pendentes."
         for request_id, user_id, subject, details, status, created in rows:
             embed.add_field(
-                name=f"#{request_id} • {subject} • {status}",
-                value=f"> Titular: <@{user_id}>\n> Aberta: {created}\n{details[:700]}",
+                name=f"#{request_id} • {discord.utils.escape_markdown(subject)} • {status}",
+                value=f"> Titular: <@{user_id}>\n> Aberta: {created}\n{discord.utils.escape_markdown(details[:700])}",
                 inline=False,
             )
         await interaction.response.send_message(embed=embed, ephemeral=True)
