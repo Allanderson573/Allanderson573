@@ -6,6 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import DB, ensure, fmt, GALEAO, MAX_MONEY
+from commands.catalog import catalog_items
 
 
 async def init_market_db():
@@ -156,10 +157,27 @@ class Market(commands.Cog):
             ),
             color=discord.Color.gold(),
         )
-        embed.add_field(name="Anunciar", value="/sellitem", inline=True)
-        embed.add_field(name="Consultar", value="/marketplace", inline=True)
+        official = await catalog_items()
+        if official:
+            embed.add_field(
+                name="🏛️ Catálogo oficial de Gringotes",
+                value="Produtos controlados pelo banco, com preço e estoque oficiais.",
+                inline=False,
+            )
+            for item_id, name, details, price, stock in official[:10]:
+                value = f"> Código: **#{item_id}**\\n> Preço: **{fmt(price)}**\\n> Estoque: **{stock}**\\n> Comprar: /buyshopitem itemid:{item_id}"
+                if details:
+                    value += f"\\n{discord.utils.escape_markdown(details[:180])}"
+                embed.add_field(name=discord.utils.escape_markdown(name), value=value, inline=False)
+        else:
+            embed.add_field(
+                name="🏛️ Catálogo oficial",
+                value="Nenhum produto oficial disponível no momento. O proprietário pode cadastrar produtos e estoque.",
+                inline=False,
+            )
+        embed.add_field(name="Mercado entre jogadores", value="/marketplace • /sellitem", inline=True)
         embed.add_field(name="Seus itens", value="/inventory", inline=True)
-        embed.set_footer(text="Confira o anúncio antes de comprar. Gringotes registra cada negociação.")
+        embed.set_footer(text="Produtos oficiais e anúncios de jogadores são sistemas separados. Todas as compras são registradas.")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="sellitem", description="Anuncie um item no mercado mágico.")
