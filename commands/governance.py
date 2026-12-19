@@ -36,6 +36,17 @@ async def init_governance_db() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_financial_cases_status ON financial_cases(status,id DESC);
         CREATE INDEX IF NOT EXISTS idx_financial_cases_reporter ON financial_cases(reporter_id,id DESC);
+        CREATE TABLE IF NOT EXISTS case_appeals(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            case_id INTEGER NOT NULL UNIQUE,
+            appellant_id INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','rejected')),
+            decision TEXT NOT NULL DEFAULT '',
+            decided_by INTEGER,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_case_appeals_status ON case_appeals(status,id DESC);
         CREATE TABLE IF NOT EXISTS governance_audit(
             id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER NOT NULL, action TEXT NOT NULL,
             subject_id INTEGER, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -160,6 +171,75 @@ async def update_case(actor_id: int, case_id: int, status: str, decision: str) -
         await db.execute(
             "INSERT INTO governance_audit(actor_id,action,subject_id,details) VALUES(?,?,?,?)",
             (actor_id, "case_status_changed", case_id, f"{status}; {decision}"),
+        )
+        await db.commit()
+
+
+async def create_appeal(user_id: int, case_id: int, reason: str) -> int:
+    reason = reason.strip()
+    if not 30 <= len(reason) <= 1000:
+        raise ValueError("A justificativa do recurso precisa ter entre 30 e 1.000 caracteres.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            "SELECT reporter_id,status FROM financial_cases WHERE id=?", (case_id,)
+        )
+        case = await cur.fetchone()
+        if not case or case[0] != user_id or case[1] not in {"resolved", "dismissed"}:
+            await db.rollback()
+            raise ValueError("Somente o denunciante de um caso encerrado pode apresentar recurso.")
+        cur = await db.execute("SELECT 1 FROM case_appeals WHERE case_id=?", (case_id,))
+        if await cur.fetchone():
+            await db.rollback()
+            raise ValueError("Este protocolo já possui um recurso registrado.")
+        cur = await db.execute(
+            "INSERT INTO case_appeals(case_id,appellant_id,reason) VALUES(?,?,?)",
+            (case_id, user_id, reason),
+        )
+        appeal_id = cur.lastrowid
+        await db.execute(
+            "INSERT INTO governance_audit(actor_id,action,subject_id,details) VALUES(?,?,?,?)",
+            (user_id, "case_appeal_submitted", case_id, reason),
+        )
+        await db.commit()
+        return appeal_id
+
+
+async def list_appeals():
+    async with aiosqlite.connect(DB) as db:
+        cur = await db.execute(
+            "SELECT id,case_id,appellant_id,reason,status,decision FROM case_appeals "
+            "ORDER BY id DESC LIMIT 30"
+        )
+        return await cur.fetchall()
+
+
+async def decide_appeal(actor_id: int, case_id: int, accepted: bool, decision: str) -> None:
+    decision = decision.strip()
+    if not 20 <= len(decision) <= 700:
+        raise ValueError("A decisão precisa ter entre 20 e 700 caracteres.")
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN IMMEDIATE")
+        cur = await db.execute(
+            "SELECT id,status FROM case_appeals WHERE case_id=?", (case_id,)
+        )
+        appeal = await cur.fetchone()
+        if not appeal or appeal[1] != "pending":
+            await db.rollback()
+            raise ValueError("Recurso inexistente ou já analisado.")
+        status = "accepted" if accepted else "rejected"
+        await db.execute(
+            "UPDATE case_appeals SET status=?,decision=?,decided_by=? WHERE id=?",
+            (status, decision, actor_id, appeal[0]),
+        )
+        if accepted:
+            await db.execute(
+                "UPDATE financial_cases SET status='investigating',decision=?,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (f"Reaberto após recurso: {decision}", actor_id, case_id),
+            )
+        await db.execute(
+            "INSERT INTO governance_audit(actor_id,action,subject_id,details) VALUES(?,?,?,?)",
+            (actor_id, "case_appeal_decided", case_id, f"{status}; {decision}"),
         )
         await db.commit()
 
@@ -378,6 +458,45 @@ class Governance(commands.Cog):
             await interaction.response.send_message(str(exc), ephemeral=True)
             return
         await interaction.response.send_message(f"Protocolo **GF-{caseid:06d}** atualizado e auditado.", ephemeral=True)
+
+    @app_commands.command(name="caseappeal", description="Apresente recurso contra a decisão de um protocolo encerrado.")
+    async def caseappeal(self, interaction: discord.Interaction, caseid: app_commands.Range[int, 1], reason: str):
+        try:
+            appeal_id = await create_appeal(interaction.user.id, caseid, reason)
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+            return
+        await interaction.response.send_message(f"Recurso **RA-{appeal_id:06d}** registrado. A decisão original permanece até a análise.", ephemeral=True)
+
+    @app_commands.command(name="appeals", description="Proprietário: consulte recursos pendentes e decisões.")
+    async def appeals(self, interaction: discord.Interaction):
+        if not is_owner(interaction):
+            await interaction.response.send_message("Acesso restrito ao proprietário global.", ephemeral=True)
+            return
+        rows = await list_appeals()
+        lines = [f"**RA-{r[0]:06d}** · caso GF-{r[1]:06d} · {r[4]} · titular {r[2]}" for r in rows]
+        embed = discord.Embed(
+            title="⚖️ Recursos do Tribunal Financeiro",
+            description="\\n".join(lines) if lines else "Nenhum recurso registrado.",
+            color=embed_color("APPEALS_PANEL_COLOR", discord.Color.dark_gold()),
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="appealdecide", description="Proprietário: decida um recurso com fundamentação.")
+    @app_commands.choices(outcome=[
+        app_commands.Choice(name="Aceitar e reabrir investigação", value="accepted"),
+        app_commands.Choice(name="Manter decisão original", value="rejected"),
+    ])
+    async def appealdecide(self, interaction: discord.Interaction, caseid: app_commands.Range[int, 1], outcome: app_commands.Choice[str], decision: str):
+        if not is_owner(interaction):
+            await interaction.response.send_message("Acesso restrito ao proprietário global.", ephemeral=True)
+            return
+        try:
+            await decide_appeal(interaction.user.id, caseid, outcome.value == "accepted", decision)
+        except ValueError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+            return
+        await interaction.response.send_message(f"Recurso do protocolo **GF-{caseid:06d}** decidido e auditado.", ephemeral=True)
 
     @app_commands.command(name="prophet", description="Leia as últimas publicações do Profeta Diário.")
     async def prophet(self, interaction: discord.Interaction):
